@@ -99,6 +99,17 @@ table.pnl td.nw{white-space:nowrap}
 .dlg{position:fixed;inset:0;background:rgba(20,33,61,.45);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;z-index:50;overflow:auto}
 .dlg .panel{width:100%;max-width:440px}
 .dlg h3{font-size:14px;margin:16px 0 6px}
+.dlg .panel.usr-p{max-width:900px}
+.subt{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.subt button{border:1px solid var(--line);background:#fff;color:var(--ink2);padding:7px 14px;border-radius:999px;font-weight:500}
+.subt button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+details.pctl{margin-bottom:14px}
+details.pctl>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-weight:600;font-size:16px}
+details.pctl>summary::-webkit-details-marker{display:none}
+details.pctl>summary::before{content:'\25B8';color:var(--acc);transition:transform .15s}
+details.pctl[open]>summary::before{transform:rotate(90deg)}
+details.pctl>summary .hint{font-weight:400;margin-left:auto}
+details.pctl[open]>summary{margin-bottom:12px}
 .bnd .top .acc{display:flex;gap:6px}
 nav{overflow-x:auto;white-space:nowrap;max-width:100%}
 nav button{flex:0 0 auto}
@@ -377,15 +388,19 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
     <span class="sp"></span>
     <select id="selPer" class="hidden" aria-label="Periodo"></select>
     <select id="selCc" class="hidden" aria-label="Centro de costo"></select>
+    <button id="bPanel" class="hidden" type="button">Panel general</button>
     <button id="bHist" type="button" aria-pressed="false">Historial</button>
     <button id="bExp" class="hidden" type="button">Descargar Excel</button>
-    <button id="bClave" type="button">Contraseña</button>
+    <button id="bClave" type="button">Contraseñas</button>
+    <button id="bUsr" class="hidden" type="button">Usuarios</button>
     <button id="bOut">Salir</button>
   </header>
   <nav>
-    <button data-t="prog" class="on">Programación POI (PM1 / PM2 / PM3)</button>
-    <button data-t="nmp">Modificaciones (NMP)</button>
-    <button data-t="cmn">Cuadro de Necesidades (CMN)</button>
+    <button data-t="nmp">Bandeja</button>
+    <button data-t="prog" class="on">Programación</button>
+    <button data-t="cmn">CMN</button>
+    <button data-t="pei">PEI 2024–2030</button>
+    <button data-t="seg">Seguimiento</button>
   </nav>
   <main>
     <div id="tProg">
@@ -410,6 +425,9 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
     </div>
     <div id="tCmn" class="hidden"><div id="cmnBox"></div></div>
     <div id="tNmp" class="hidden">
+      <div class="subt" role="tablist"><button type="button" data-s="sNmp" class="on">Modificaciones presupuestarias (NMP)</button><button type="button" data-s="sCert">Certificaciones solicitadas</button></div>
+      <div id="sCert" class="hidden"><div class="panel"><h2>Certificaciones solicitadas</h2><p class="sub">Solicitudes de certificación de crédito presupuestario de las áreas, con el formato nuevo.</p><p class="empty">Apartado en preparación: falta el formato nuevo de solicitud de certificación.</p></div></div>
+      <div id="sNmp">
       <div class="panel hidden" id="pBandeja">
         <h2>Bandeja OPP · solicitudes por revisar</h2>
         <p class="sub">Todas las áreas. Al aprobar, el crédito y la anulación pasan al saldo de cada partida y los Anexos 02 y 03 actualizan el PA 2 y el PA 3 del área.</p>
@@ -435,7 +453,10 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
         <p class="sub">OPP revisa cada solicitud. Cuando la aprueba, los saldos de tu área se actualizan.</p>
         <div class="lst" id="nList"></div>
       </div>
+      </div>
     </div>
+    <div id="tPei" class="hidden"><div id="peiBox"></div></div>
+    <div id="tSeg" class="hidden"><div class="panel"><h2>Seguimiento del POI</h2><p class="sub">Formatos de seguimiento de la ejecución física y financiera de las actividades operativas e inversiones.</p><p class="empty">Apartado en preparación: faltan los formatos de seguimiento.</p></div></div>
   </main>
 </section>
 <div class="dlg hidden" id="dlgClave">
@@ -452,6 +473,13 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
       <div class="acts"><button class="btn sec" id="bRst" type="button">Restablecer</button><span class="msg" id="rMsg"></span></div>
     </div>
     <div class="acts" style="justify-content:flex-end"><button class="btn sec sm" id="bClX" type="button">Cerrar</button></div>
+  </div>
+</div>
+<div class="dlg hidden" id="dlgUsr">
+  <div class="panel usr-p">
+    <div class="h-top"><div><h2>Usuarios del portal</h2><p class="sub" id="uSub"></p></div><button class="btn sec sm" id="bUsrX" type="button">Cerrar</button></div>
+    <input class="inp" id="uQ" placeholder="Buscar usuario, nombre o centro de costo">
+    <div class="tw" style="margin-top:10px"><table class="pnl"><thead><tr><th class="l">Usuario</th><th class="l">Nombre</th><th>Centro de costo</th><th>Rol</th><th>Estado</th><th>Creado</th><th></th></tr></thead><tbody id="uList"></tbody></table></div>
   </div>
 </div>
 <div class="loading hidden" id="load">Cargando…</div>
@@ -511,7 +539,7 @@ function hNum(v) { return v !== '' && v != null && /^-?\d+(\.\d+)?$/.test(String
 function hVal(v, cls) { if (v == null || v === '') return '<span class="' + cls + '">(vacío)</span>'; return '<span class="' + cls + '">' + esc(hNum(v) ? fmt2(v) : v) + '</span>'; }
 function abrirHist() {
   document.querySelectorAll('nav button').forEach(function (x) { x.classList.remove('on'); });
-  $('tProg').classList.add('hidden'); $('tNmp').classList.add('hidden'); $('tCmn').classList.add('hidden'); $('tHist').classList.remove('hidden');
+  TABS.forEach(function (t) { $(t[1]).classList.add('hidden'); }); $('tHist').classList.remove('hidden');
   $('bHist').setAttribute('aria-pressed', 'true'); cargarHist(false);
 }
 function cerrarHist() { document.querySelector('nav button[data-t="prog"]').click(); }
@@ -1253,11 +1281,17 @@ function soloLectura() {
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
   if (ro) document.querySelectorAll('.bSave, #bSendNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi').forEach(function (b) { b.disabled = true; });
 }
+var TABS = [['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['seg', 'tSeg']];
+function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
+document.querySelectorAll('.subt button').forEach(function (b) {
+  b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); $(x.dataset.s).classList.toggle('hidden', x !== b); }); };
+});
 document.querySelectorAll('nav button').forEach(function (b) {
   b.onclick = function () {
     document.querySelectorAll('nav button').forEach(function (x) { x.classList.toggle('on', x === b); });
-    $('tProg').classList.toggle('hidden', b.dataset.t !== 'prog'); $('tNmp').classList.toggle('hidden', b.dataset.t !== 'nmp');
-    $('tCmn').classList.toggle('hidden', b.dataset.t !== 'cmn'); if (b.dataset.t === 'cmn') pintarCmn();
+    TABS.forEach(function (t) { $(t[1]).classList.toggle('hidden', b.dataset.t !== t[0]); });
+    if (b.dataset.t === 'cmn') pintarCmn();
+    if (b.dataset.t === 'pei') pintarPei();
     $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false');
   };
 });
@@ -1282,10 +1316,11 @@ function cargar() {
       sel.classList.remove('hidden');
       sel.innerHTML = '<option value="">Panel general</option>' + j.centros.map(function (c) { return '<option' + (c === S.cc ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
     }
-    $('bExp').classList.toggle('hidden', j.sesion.rol !== 'OPP');
+    ['bExp', 'bPanel', 'bUsr'].forEach(function (k) { $(k).classList.toggle('hidden', j.sesion.rol !== 'OPP'); });
     pintarProg(); pintarNmp(); pintarBandeja(); soloLectura();
     if (!$('tHist').classList.contains('hidden')) cargarHist(false);
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
+    if (!$('tPei').classList.contains('hidden')) pintarPei();
   }).catch(function () { loading(false); });
 }
 
@@ -1349,24 +1384,27 @@ function pintarPanel() {
     '<div class="kpi k-prop"><div class="l">Propuesta de las áreas ' + YS[0] + '</div><div class="v num">S/ ' + fmt(T.prog + T.dem) + '</div><div class="s">Lo que pidieron las áreas cargadas</div></div>' +
     '<div class="kpi k-prio"><div class="l">Priorizado ' + YS[0] + ' (techo APM)</div><div class="v num">S/ ' + fmt(T.prog) + '</div><div class="s">' + pctTxt(T.prog, T.apm) + ' del techo (S/ ' + fmt(T.apm) + ')</div><div class="bar"><i style="width:' + pct(T.prog, T.apm) + '%"></i></div></div>' +
     '<div class="kpi k-nop"><div class="l">No priorizado ' + YS[0] + '</div><div class="v num">S/ ' + fmt(T.dem) + '</div><div class="s">Propuesta fuera del techo</div></div>' +
-    '<div class="kpi"><div class="l">NMP por revisar</div><div class="v">' + T.nmp + '</div><div class="s">' + (T.nmp ? 'Ver pestaña Modificaciones' : 'Sin pendientes') + '</div></div>';
+    '<div class="kpi"><div class="l">NMP por revisar</div><div class="v">' + T.nmp + '</div><div class="s">' + (T.nmp ? 'Ver pestaña Bandeja' : 'Sin pendientes') + '</div></div>';
   S.pf = S.pf || 'todos'; S.pq = S.pq || '';
   var etq = { sin: '<span class="chip warn">Sin carga</span>', proc: '<span class="chip info">En proceso</span>', ok: '<span class="chip ok">Completo</span>' };
   var cnt = { todos: rows.length, sin: 0, proc: 0, ok: 0 }; rows.forEach(function (r) { cnt[estPanel(r)]++; });
   var q = norm(S.pq), vis = rows.filter(function (r) { return (S.pf === 'todos' || estPanel(r) === S.pf) && (!q || norm(r.cc + ' ' + r.uo).indexOf(q) >= 0); });
-  $('aoList').innerHTML = etapasHtml() + '<div class="panel"><h2>Panel de control · POI ' + YS[0] + '–' + YS[2] + '</h2><p class="sub">Avance de la programación por centro de costo. Haz clic en una fila para abrir sus actividades.</p>' +
+  var abierto = true; try { abierto = localStorage.getItem('poi.pctl') !== '0'; } catch (e) {}
+  $('aoList').innerHTML = '<details class="pctl"' + (abierto ? ' open' : '') + '><summary>Panel de control · POI ' + YS[0] + '–' + YS[2] + '<span class="hint">' + (abierto ? 'Clic para plegar' : 'Clic para desplegar') + '</span></summary>' + etapasHtml() + '<div class="panel"><h2>Avance por centro de costo · POI ' + YS[0] + '–' + YS[2] + '</h2><p class="sub">Avance de la programación por centro de costo. Haz clic en una fila para abrir sus actividades.</p>' +
     '<div class="pnl-f">' + [['todos', 'Todos'], ['sin', 'Sin carga'], ['proc', 'En proceso'], ['ok', 'Completos']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" class="' + (S.pf === f[0] ? 'on' : '') + '">' + f[1] + ' (' + cnt[f[0]] + ')</button>'; }).join('') +
     '<input id="pnlQ" placeholder="Buscar centro de costo o unidad" value="' + esc(S.pq) + '"></div>' +
     '<div class="tw"><table class="pnl"><thead><tr><th class="l">Centro de costo</th><th>Actividades<br>cargadas · completas</th><th>Propuesta<br>' + YS[0] + ' (S/)</th><th>Techo APM<br>' + YS[0] + ' (S/)</th><th>Priorizado<br>' + YS[0] + ' (S/)</th><th>Avance</th><th>No priorizado<br>' + YS[0] + ' (S/)</th><th>CMN</th><th>Registro</th><th>Estado</th></tr></thead><tbody>' +
     (vis.length ? vis.map(function (r) { var p = pct(+r.prog_a1, +r.apm_a1); return '<tr data-cc="' + esc(r.cc) + '" title="' + esc(r.actualizado ? 'Última carga: ' + r.actualizado : 'Sin carga') + '"><td class="l"><b>' + esc(r.cc) + '</b><div class="uo">' + esc(r.uo) + '</div></td><td class="num">' + r.cargadas + ' de ' + r.aos + '<div class="uo">' + r.completas + (r.completas === 1 ? ' completa' : ' completas') + (r.sin_prioridad ? ' · ' + r.sin_prioridad + ' sin prioridad' : '') + '</div></td><td class="num">' + (+r.prog_a1 + +r.demanda_a1 ? fmt(+r.prog_a1 + +r.demanda_a1) : '—') + '</td><td class="num">' + fmt(r.apm_a1) + '</td><td class="num">' + fmt(r.prog_a1) + '</td><td><div class="av"><div class="bar"><i style="width:' + p + '%"></i></div><span class="num">' + pctTxt(+r.prog_a1, +r.apm_a1) + '</span></div></td><td class="num">' + (+r.demanda_a1 ? fmt(r.demanda_a1) : '—') + '</td><td>' + chipCmn(r) + '</td><td>' + chipReg(r.registro) + '</td><td>' + etq[estPanel(r)] + '</td></tr>'; }).join('')
       : '<tr><td class="l" colspan="10" style="color:var(--mut)">Ningún centro de costo coincide.</td></tr>') +
     '</tbody></table></div></div>' +
-    peiHtml() + calidadHtml() + prelacionHtml() + apmHtml() +
+    calidadHtml() + prelacionHtml() + apmHtml() +
     '<div class="panel"><h2>Versiones del POI</h2><p class="sub">Cierra una versión para congelar la programación tal como está (por ejemplo, al presentar el proyecto de ley). Sirve para comparar después con el PIA.</p>' +
     '<div class="lst">' + ((S.data.versiones || []).length ? S.data.versiones.map(function (v) { return '<div class="it"><div class="top"><b>' + esc(v.nombre) + '</b><span class="chip info">' + esc(v.etapa) + '</span><span class="hint">' + esc(v.fecha) + ' · ' + esc(v.por) + '</span><span class="sp" style="flex:1"></span><span class="num">Priorizado ' + YS[0] + ' S/ ' + fmt(v.priorizado_a1) + ' · No priorizado S/ ' + fmt(v.no_priorizado_a1) + '</span></div></div>'; }).join('') : '<p class="empty">Aún no hay versiones cerradas.</p>') + '</div>' +
     '<div class="acts ver-f"><label for="verEt">Etapa</label><select class="inp" id="verEt">' + ETAPAS_VER.map(function (e) { return '<option' + (e === etapaHoy().ver ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select><button class="btn sec" type="button" id="bVer">Cerrar versión ahora</button><span class="msg" id="verMsg"></span></div></div>' +
     (S.periodo && S.periodo.estado === 'ACTIVO' ? '<div class="panel"><h2>Siguiente POI Multianual</h2><p class="sub">Abre el periodo ' + (+YS[0] + 1) + '–' + (+YS[2] + 1) + ': copia las actividades y la programación de ' + YS[1] + ' y ' + YS[2] + ', deja ' + (+YS[2] + 1) + ' en blanco y cierra el periodo ' + YS[0] + '–' + YS[2] + ' (queda para consulta). Se usa una vez al año, cuando empieza la formulación del nuevo POI.</p>' +
-    '<div class="acts"><button class="btn sec" type="button" id="bPer">Iniciar periodo ' + (+YS[0] + 1) + '–' + (+YS[2] + 1) + '</button><span class="msg" id="perMsg"></span></div></div>' : '');
+    '<div class="acts"><button class="btn sec" type="button" id="bPer">Iniciar periodo ' + (+YS[0] + 1) + '–' + (+YS[2] + 1) + '</button><span class="msg" id="perMsg"></span></div></div>' : '') + '</details>';
+  var dp = $('aoList').querySelector('details.pctl');
+  dp.ontoggle = function () { try { localStorage.setItem('poi.pctl', dp.open ? '1' : '0'); } catch (e) {} dp.querySelector('summary .hint').textContent = dp.open ? 'Clic para plegar' : 'Clic para desplegar'; };
   if ($('bPer')) $('bPer').onclick = function () {
     var ni = +YS[0] + 1;
     if (!confirm('Se abrirá el POI Multianual ' + ni + '–' + (ni + 2) + '.\n\n• Se copian las actividades y la programación de ' + YS[1] + ' y ' + YS[2] + '.\n• ' + (ni + 2) + ' queda en blanco para que las áreas lo programen.\n• El periodo ' + YS[0] + '–' + YS[2] + ' queda cerrado (solo consulta).\n\n¿Continuar?')) return;
@@ -2691,6 +2729,36 @@ $('bExp').onclick = function () {
     });
   }).catch(function () { btn.disabled = false; btn.textContent = 'Descargar Excel'; });
 };
+
+// ---------- PEI 2024-2030 (pestaña propia) ----------
+function pintarPei() {
+  var h = ''; try { h = peiHtml(); } catch (e) { h = ''; }
+  $('peiBox').innerHTML = h || '<div class="panel"><h2>PEI 2024–2030</h2><p class="empty">No hay datos del PEI para este periodo.</p></div>';
+}
+
+// ---------- Cabecera: panel general y usuarios (OPP) ----------
+$('bPanel').onclick = function () { S.cc = ''; $('selCc').value = ''; irTab('prog'); cargar(); };
+function pintarUsuarios() {
+  var q = norm($('uQ').value), l = (S.usuarios || []).filter(function (u) { return !q || norm(u.usuario + ' ' + u.nombre + ' ' + u.cc + ' ' + u.organo).indexOf(q) >= 0; });
+  $('uSub').textContent = (S.usuarios || []).length + ' usuarios · ' + (S.usuarios || []).filter(function (u) { return u.activo; }).length + ' activos';
+  $('uList').innerHTML = l.length ? l.map(function (u) {
+    return '<tr><td class="l mono">' + esc(u.usuario) + '</td><td class="l">' + esc(u.nombre) + '</td><td>' + esc(u.cc || '—') + '</td><td>' + esc(u.rol) + '</td>' +
+      '<td>' + (u.activo ? '<span class="chip ok">Activo</span>' : '<span class="chip neu">Inactivo</span>') + '</td><td>' + esc(u.creado || '') + '</td>' +
+      '<td><button class="btn sec sm" type="button" data-u="' + esc(u.usuario) + '">Restablecer contraseña</button></td></tr>';
+  }).join('') : '<tr><td class="l" colspan="7" style="color:var(--mut)">Ningún usuario coincide.</td></tr>';
+  $('uList').querySelectorAll('button[data-u]').forEach(function (b) {
+    b.onclick = function () { $('dlgUsr').classList.add('hidden'); $('bClave').onclick(); $('rU').value = b.dataset.u; $('rN').focus(); };
+  });
+}
+$('bUsr').onclick = function () {
+  $('dlgUsr').classList.remove('hidden'); $('uQ').value = ''; $('uSub').textContent = 'Cargando…'; $('uList').innerHTML = '';
+  api('usuarios').then(function (j) {
+    if (!j.ok) { $('uSub').textContent = j.error || 'No se pudo cargar.'; return; }
+    S.usuarios = j.usuarios; pintarUsuarios();
+  }).catch(function () { $('uSub').textContent = 'Sin conexión.'; });
+};
+$('uQ').oninput = pintarUsuarios;
+$('bUsrX').onclick = function () { $('dlgUsr').classList.add('hidden'); };
 
 // ---------- Contraseñas ----------
 $('bClave').onclick = function () {
