@@ -1354,17 +1354,7 @@ function pintarPanel() {
   var etq = { sin: '<span class="chip warn">Sin carga</span>', proc: '<span class="chip info">En proceso</span>', ok: '<span class="chip ok">Completo</span>' };
   var cnt = { todos: rows.length, sin: 0, proc: 0, ok: 0 }; rows.forEach(function (r) { cnt[estPanel(r)]++; });
   var q = norm(S.pq), vis = rows.filter(function (r) { return (S.pf === 'todos' || estPanel(r) === S.pf) && (!q || norm(r.cc + ' ' + r.uo).indexOf(q) >= 0); });
-  var car = rows.filter(function (r) { return r.cargadas > 0; }).sort(function (a, b) { return (+b.prog_a1 + +b.demanda_a1) - (+a.prog_a1 + +a.demanda_a1); });
-  var graf = !car.length ? '' : '<div class="panel"><h2>Propuesta frente al techo · ' + YS[0] + '</h2><p class="sub">Solo actividades ya cargadas. El tramo azul es lo priorizado dentro del techo APM; el ámbar, lo que la propuesta pide por encima. La marca vertical es el techo.</p>' +
-    '<div class="leg"><span><i class="sw p"></i>Priorizado</span><span><i class="sw n"></i>No priorizado</span><span><i class="sw t"></i>Techo APM</span></div>' +
-    car.map(function (r) {
-      var pr = +r.prog_a1, dm = +r.demanda_a1, te = +(r.apm_carg_a1 || r.apm_a1), S = Math.max(te, pr + dm) || 1;
-      var w = function (x) { return (x / S * 100).toFixed(2) + '%'; };
-      return '<div class="rl" data-cc="' + esc(r.cc) + '" title="' + esc(r.cc + ': priorizado S/ ' + fmt(pr) + ' · no priorizado S/ ' + fmt(dm) + ' · techo S/ ' + fmt(te)) + '"><div class="rl-n"><b>' + esc(r.cc) + '</b><span>' + r.cargadas + ' de ' + r.aos + ' actividades cargadas</span></div>' +
-        '<div><div class="rl-bar"><i class="p" style="width:' + w(pr) + '"></i>' + (dm ? '<i class="n" style="width:' + w(dm) + '"></i>' : '') + '<span class="tm" style="left:calc(' + w(te) + ' - 1px)"></span></div>' +
-        '<div class="rl-v"><span>Priorizado <b>S/ ' + fmt(pr) + '</b> de S/ ' + fmt(te) + '</span>' + (dm ? '<span class="n">No priorizado <b>S/ ' + fmt(dm) + '</b></span>' : '') + '<span>Propuesta S/ ' + fmt(pr + dm) + '</span></div></div></div>';
-    }).join('') + '</div>';
-  $('aoList').innerHTML = etapasHtml() + graf + '<div class="panel"><h2>Panel de control · POI ' + YS[0] + '–' + YS[2] + '</h2><p class="sub">Avance de la programación por centro de costo. Haz clic en una fila para abrir sus actividades.</p>' +
+  $('aoList').innerHTML = etapasHtml() + '<div class="panel"><h2>Panel de control · POI ' + YS[0] + '–' + YS[2] + '</h2><p class="sub">Avance de la programación por centro de costo. Haz clic en una fila para abrir sus actividades.</p>' +
     '<div class="pnl-f">' + [['todos', 'Todos'], ['sin', 'Sin carga'], ['proc', 'En proceso'], ['ok', 'Completos']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" class="' + (S.pf === f[0] ? 'on' : '') + '">' + f[1] + ' (' + cnt[f[0]] + ')</button>'; }).join('') +
     '<input id="pnlQ" placeholder="Buscar centro de costo o unidad" value="' + esc(S.pq) + '"></div>' +
     '<div class="tw"><table class="pnl"><thead><tr><th class="l">Centro de costo</th><th>Actividades<br>cargadas · completas</th><th>Propuesta<br>' + YS[0] + ' (S/)</th><th>Techo APM<br>' + YS[0] + ' (S/)</th><th>Priorizado<br>' + YS[0] + ' (S/)</th><th>Avance</th><th>No priorizado<br>' + YS[0] + ' (S/)</th><th>CMN</th><th>Registro</th><th>Estado</th></tr></thead><tbody>' +
@@ -1398,7 +1388,6 @@ function pintarPanel() {
   };
   $('aoList').querySelectorAll('.pnl-f button').forEach(function (b) { b.onclick = function () { S.pf = b.dataset.f; pintarPanel(); }; });
   var qi = $('pnlQ'); qi.oninput = function () { S.pq = qi.value; var pos = qi.selectionStart; pintarPanel(); var n = $('pnlQ'); n.focus(); n.setSelectionRange(pos, pos); };
-  $('aoList').querySelectorAll('.rl[data-cc]').forEach(function (d) { d.onclick = function () { S.cc = d.dataset.cc; cargar(); }; });
   enlazarCalidad(); enlazarApm();
   $('aoList').querySelectorAll('tr[data-cc]').forEach(function (tr) { tr.onclick = function () { S.cc = tr.dataset.cc; cargar(); }; });
 }
