@@ -100,6 +100,10 @@ table.pnl td.nw{white-space:nowrap}
 .dlg .panel{width:100%;max-width:440px}
 .dlg h3{font-size:14px;margin:16px 0 6px}
 .dlg .panel.usr-p{max-width:900px}
+.ct td{vertical-align:top}
+.ct select{max-width:260px;font-size:12px;padding:4px;border:1px solid var(--line);border-radius:5px}
+.ct input.tx{min-width:180px}
+.ct tr.bad td{background:var(--badbg)}
 .subt{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .subt button{border:1px solid var(--line);background:#fff;color:var(--ink2);padding:7px 14px;border-radius:999px;font-weight:500}
 .subt button.on{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -426,7 +430,7 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
     <div id="tCmn" class="hidden"><div id="cmnBox"></div></div>
     <div id="tNmp" class="hidden">
       <div class="subt" role="tablist"><button type="button" data-s="sNmp" class="on">Modificaciones presupuestarias (NMP)</button><button type="button" data-s="sCert">Certificaciones solicitadas</button></div>
-      <div id="sCert" class="hidden"><div class="panel"><h2>Certificaciones solicitadas</h2><p class="sub">Solicitudes de certificación de crédito presupuestario de las áreas, con el formato nuevo.</p><p class="empty">Apartado en preparación: falta el formato nuevo de solicitud de certificación.</p></div></div>
+      <div id="sCert" class="hidden"><div id="certBox"></div></div>
       <div id="sNmp">
       <div class="panel hidden" id="pBandeja">
         <h2>Bandeja OPP · solicitudes por revisar</h2>
@@ -456,7 +460,7 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
       </div>
     </div>
     <div id="tPei" class="hidden"><div id="peiBox"></div></div>
-    <div id="tSeg" class="hidden"><div class="panel"><h2>Seguimiento del POI</h2><p class="sub">Formatos de seguimiento de la ejecución física y financiera de las actividades operativas e inversiones.</p><p class="empty">Apartado en preparación: faltan los formatos de seguimiento.</p></div></div>
+    <div id="tSeg" class="hidden"><div class="panel"><h2>Seguimiento del POI</h2><p class="sub">Formatos de seguimiento de la ejecución física y financiera de las actividades operativas e inversiones.</p><p class="empty">Apartado en preparación: la UP enviará los formatos de seguimiento a fines de enero de 2027.</p></div></div>
   </main>
 </section>
 <div class="dlg hidden" id="dlgClave">
@@ -531,7 +535,7 @@ $('fLogin').addEventListener('submit', function (ev) {
 $('bOut').onclick = function () { salir(''); };
 $('selCc').onchange = function () { S.cc = this.value; cargar(); };
 $('selPer').onchange = function () { S.per = +this.value; S.anio = {}; cargar(); };
-var HACC = { guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI' };
+var HACC = { guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación' };
 var HCOLS = ['Fecha', 'Usuario', 'Acción', 'Origen', 'Centro de costo', 'Actividad', 'Sección', 'Registro', 'Descripción', 'Operación', 'Dato', 'Antes', 'Después'];
 S.hl = []; S.hOpen = {};
 function hFiltros() { return { usuario: $('hU').value, desde: $('hD').value, hasta: $('hH').value, q: $('hQ').value.trim() }; }
@@ -1224,7 +1228,7 @@ function payloadPA(x, a, tareasAct, recursosAct, ok, dem, cc) {
     var r = o.src, prev = actR.find(function (q) { return !usados[q.id] && clave(q) === clave(r) && !!q.demanda === dmd; });
     if (prev) { usados[prev.id] = 1; libresR.splice(libresR.indexOf(prev.id), 1); }
     var cant = {}; YS.forEach(function (yy) { cant[yy] = yy === y1 ? (r.cant[y1] || '') : (prev && prev.cant ? prev.cant[yy] || '' : ''); });
-    return { id: prev ? prev.id : '', tarea: r.tarea, nombre: dmd ? r.nombre + ' — ' + o.motivo.toLowerCase() : r.nombre, um: r.um, llave: o.llave, prev: r.prev, concepto: r.concepto || '', cant: cant,
+    return { id: prev ? prev.id : '', tarea: r.tarea, nombre: dmd ? r.nombre + ' — ' + o.motivo.toLowerCase() : r.nombre, um: r.um, llave: o.llave, prev: r.prev, concepto: r.concepto || '', num: r.num || (prev && prev.num) || null, cant: cant,
              y: resto(prev, o.y), eliminar: false, demanda: dmd, ff: dmd ? (r.ff || '') : '', clasificador: dmd ? r.clasificador : '' };
   };
   var pm3 = ok.map(function (o) { return rec(o, false); }).concat(dem.map(function (o) { return rec(o, true); }));
@@ -1279,7 +1283,7 @@ function soloLectura() {
   if (!bn) { bn = document.createElement('div'); bn.id = 'roBan'; bn.className = 'panel'; bn.style.cssText = 'background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:500'; $('app').querySelector('main').insertBefore(bn, $('app').querySelector('main').firstChild); }
   bn.classList.toggle('hidden', !ro);
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
-  if (ro) document.querySelectorAll('.bSave, #bSendNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi').forEach(function (b) { b.disabled = true; });
+  if (ro) document.querySelectorAll('.bSave, #bSendNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
 var TABS = [['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['seg', 'tSeg']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
@@ -1317,7 +1321,7 @@ function cargar() {
       sel.innerHTML = '<option value="">Panel general</option>' + j.centros.map(function (c) { return '<option' + (c === S.cc ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
     }
     ['bExp', 'bPanel', 'bUsr'].forEach(function (k) { $(k).classList.toggle('hidden', j.sesion.rol !== 'OPP'); });
-    pintarProg(); pintarNmp(); pintarBandeja(); soloLectura();
+    pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); soloLectura();
     if (!$('tHist').classList.contains('hidden')) cargarHist(false);
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
     if (!$('tPei').classList.contains('hidden')) pintarPei();
@@ -1761,7 +1765,7 @@ function payloadAo(a, origen) {
     id_ao: id, origen: origen,
     pa1: { nombre_ao: box.querySelector('.f-nombre').value, descripcion: box.querySelector('.f-desc').value, beneficiarios: box.querySelector('.f-ben').value, indicador: box.querySelector('.f-ind').value, medio: box.querySelector('.f-med').value, unidad_medida: box.querySelector('.f-um').value, prioridad: box.querySelector('.f-pri').value, departamento: box.querySelector('.f-dep').value, provincia: box.querySelector('.f-prov').value, distrito: box.querySelector('.f-dis').value },
     pm2: S.data.tareas.filter(function (t) { return t.id_ao === id && (t.id || !t.eliminar); }).map(function (t) { return { id: t.id, codigo: t.codigo, nombre: t.nombre, repr: t.repr, acum: t.acum, um: t.um, y: t.y, eliminar: !!t.eliminar, propio: !!t.propio }; }),
-    pm3: S.data.recursos.filter(function (r) { return r.id_ao === id && (r.id || !r.eliminar); }).map(function (r) { return { id: r.id, tarea: r.tarea, nombre: r.nombre, um: r.um, llave: r.llave, prev: r.prev, item: r.item || '', cant: r.cant, y: r.y, eliminar: !!r.eliminar, demanda: !!r.demanda, ff: r.ff || '', clasificador: r.clasificador || '', concepto: r.concepto || '' }; })
+    pm3: S.data.recursos.filter(function (r) { return r.id_ao === id && (r.id || !r.eliminar); }).map(function (r) { return { id: r.id, tarea: r.tarea, nombre: r.nombre, um: r.um, llave: r.llave, prev: r.prev, item: r.item || '', cant: r.cant, y: r.y, eliminar: !!r.eliminar, demanda: !!r.demanda, ff: r.ff || '', clasificador: r.clasificador || '', concepto: r.concepto || '', num: r.num || null }; })
   };
 }
 function guardarAo(a, origen, alTerminar) {
@@ -1894,7 +1898,7 @@ function leerPA(wb) {
     }
     if (!c3 || c3.tipo !== 'tarea') continue;
     var rel = c3.rel.split('.'), tarea = rel.length > 1 ? rel.slice(0, -1).join('.') : rel[0], ff = String(row[cFF] || '').trim();
-    var r = { tarea: tarea, nombre: nombreTras(row, c3.k, cU3 > 0 ? cU3 : cCl), um: cU3 >= 0 ? String(row[cU3] || '').trim() : '', rubro: /^\d+$/.test(ff) ? +ff : null, ff: '', clasificador: cl,
+    var r = { tarea: tarea, num: /^\d+$/.test(rel[rel.length - 1]) ? +rel[rel.length - 1] : null, nombre: nombreTras(row, c3.k, cU3 > 0 ? cU3 : cCl), um: cU3 >= 0 ? String(row[cU3] || '').trim() : '', rubro: /^\d+$/.test(ff) ? +ff : null, ff: '', clasificador: cl,
               concepto: cCo >= 0 ? String(row[cCo] || '').trim() : '', prev: cPv >= 0 ? String(row[cPv] || '').trim() : '', cant: {}, y: nuevoY() };
     r.cant[y1] = cCa >= 0 ? String(row[cCa] == null ? '' : row[cCa]).trim() : ''; r.y[y1] = mesesDe(row, m3);
     var mr = meta(c3.sf);
@@ -2611,7 +2615,7 @@ function xlsPA(cod) {
       grupos[c].forEach(function (r, n) {
         var p = ps.find(function (q) { return q.llave === r.llave; }) || {}, vs = r.y[y].map(sn), cant = r.cant ? r.cant[y] : '';
         vs.forEach(function (v, i) { vt[i] = r2(vt[i] + v); });
-        put(w3, 'D' + f3, { v: a.sec_func + '.' + c + '.' + (n + 1), box: true });
+        put(w3, 'D' + f3, { v: a.sec_func + '.' + c + '.' + (r.num || n + 1), box: true });
         put(w3, 'E' + f3, { v: r.nombre, box: true, fill: REC });
         put(w3, 'F' + f3, { v: r.um || '', box: true, fill: REC, h: 'center' });
         put(w3, 'G' + f3, { v: p.rubro != null && p.rubro !== '' ? String(p.rubro).padStart(2, '0') : String(r.ff || '').split('-')[0].trim(), box: true, fill: REC, h: 'center' });
@@ -2684,6 +2688,239 @@ function xlsPA(cod) {
   return wb.xlsx.writeBuffer().then(function (buf) {
     var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), u = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = u; a.download = 'POI ' + y + ' - ' + (x.centro_costo || S.cc || '') + ' - ' + x.codigo + '.xlsx'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1000);
+  });
+}
+
+// ---------- Bandeja: certificaciones solicitadas ----------
+// Cada línea apunta a un recurso priorizado del PA 3 (código sec_func.tarea.recurso, ej. 0067.1.24).
+var CERT_CAMPOS = ['item_siga', 'item_desc', 'organo', 'objeto', 'armadas', 'plazo', 'nombre', 'ruc', 'telefono', 'correo', 'dni', 'monto'];
+var CERT_ACT = ['ENVIADO', 'APROBADO'];
+function fuenteCorta(ff) { return { '1': 'R.O.', '2': 'R.D.R.', '3': 'R.O.O.C.', '4': 'D. y T.', '5': 'R.D.' }[String(ff || '').charAt(0)] || String(ff || ''); }
+function codRec(r) { var a = aoDe(r.id_ao); return (a ? a.sec_func : '') + '.' + r.tarea + '.' + (r.num || '?'); }
+function recsCert() {
+  return (S.data.recursos || []).filter(function (r) { return r.id && !r.eliminar && !r.demanda; })
+    .sort(function (a, b) { return String(aoDe(a.id_ao).sec_func).localeCompare(String(aoDe(b.id_ao).sec_func)) || cmpCod(a.tarea + '.' + (a.num || 0), b.tarea + '.' + (b.num || 0)); });
+}
+function recId(id) { return (S.data.recursos || []).find(function (r) { return r.id === id; }); }
+function datosRec(r) {
+  var a = aoDe(r.id_ao), t = (S.data.tareas || []).find(function (x) { return x.id_ao === r.id_ao && x.codigo === r.tarea; }), p = partidasDe(r.id_ao).find(function (q) { return q.llave === r.llave; }) || {};
+  return { sec_func: a.sec_func, tarea: a.sec_func + '.' + r.tarea, tarea_nombre: t ? t.nombre : '', recurso: codRec(r), recurso_nombre: r.nombre, fuente: fuenteCorta(p.ff || r.ff),
+           clasificador: p.clasificador || r.clasificador || '', item_siga: r.item || '', organo: (a.efp && a.efp.unidad_organica) || a.uo || '' };
+}
+function usadoRec(id, estados) {
+  return r2((S.data.cert || []).filter(function (c) { return (estados || CERT_ACT).indexOf(c.estado) >= 0; }).reduce(function (s, c) {
+    return s + c.items.filter(function (i) { return i.id_rec === id; }).reduce(function (u, i) { return u + Number(i.monto); }, 0); }, 0));
+}
+function certClave() { return 'poi.cert.' + S.per + '.' + S.cc; }
+function certGuardar() { try { localStorage.setItem(certClave(), JSON.stringify({ asunto: S.certAs || '', lineas: S.certL })); } catch (e) {} }
+function certCargar() {
+  if (S.certCc === S.cc + '|' + S.per) return;
+  S.certCc = S.cc + '|' + S.per; S.certL = []; S.certAs = '';
+  try { var d = JSON.parse(localStorage.getItem(certClave()) || 'null'); if (d) { S.certL = d.lineas || []; S.certAs = d.asunto || ''; } } catch (e) {}
+}
+function nuevaLinea(base) { var l = { k: 'c' + (++S.seq), id_rec: '' }; CERT_CAMPOS.forEach(function (c) { l[c] = base ? base[c] : ''; }); if (base) l.id_rec = base.id_rec; return l; }
+
+function pintarCert() {
+  var box = $('certBox'); if (!box || !S.data) return;
+  var opp = S.sesion.rol === 'OPP';
+  if (opp && !S.cc) {
+    var l = S.data.cert_bandeja || [], pend = l.filter(function (c) { return c.estado === 'ENVIADO'; }), otras = l.filter(function (c) { return c.estado !== 'ENVIADO'; });
+    box.innerHTML = '<div class="panel"><h2>Bandeja OPP · certificaciones por revisar</h2><p class="sub">Solicitudes de certificación de todas las áreas. Cada línea está vinculada a un recurso del PA 3 (sec_func.tarea.recurso) y no supera su saldo por certificar. Para registrar una solicitud elige un centro de costo.</p>' +
+      '<div class="lst">' + (pend.length ? pend.map(function (c) { return certItemHtml(c, true); }).join('') : '<p class="empty">No hay solicitudes pendientes.</p>') + '</div></div>' +
+      (otras.length ? '<div class="panel"><h2>Solicitudes resueltas</h2><div class="lst">' + otras.map(function (c) { return certItemHtml(c, false); }).join('') + '</div></div>' : '');
+    enlazarCertLista(box); return;
+  }
+  certCargar();
+  var recs = recsCert(), ro = S.periodo && S.periodo.estado === 'CERRADO';
+  var opcs = function (sel) { return '<option value="">Recurso del PA 3…</option>' + recs.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === sel ? ' selected' : '') + '>' + esc(codRec(r) + ' · ' + r.nombre) + '</option>'; }).join(''); };
+  var inp = function (l, c, cls, ph) { return '<input class="' + (cls || 'sx') + ' c-in" data-c="' + c + '" value="' + esc(l[c] == null ? '' : l[c]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '>'; };
+  box.innerHTML = '<div class="panel"><h2>Nueva solicitud de certificación · ' + esc(S.cc) + '</h2>' +
+    '<p class="sub">Cada línea se vincula a un recurso priorizado del PA 3: la meta, la tarea, el recurso (sec_func.tarea.recurso), la fuente y el clasificador se completan solos. Lo solicitado de cada recurso no puede superar su saldo por certificar (programado ' + YS[0] + ' menos lo ya solicitado). Puedes importar el Excel del formato.</p>' +
+    (recs.length ? '' : '<p class="empty">Este centro de costo aún no tiene recursos priorizados en el PA 3 ' + YS[0] + '. Primero se importa su PA.</p>') +
+    '<label for="ctAs">Asunto o requerimiento</label><input class="inp" id="ctAs" value="' + esc(S.certAs || '') + '" placeholder="Ej. Requerimiento 42 locadores de servicio">' +
+    '<div class="acts"><button class="btn sec sm" type="button" id="bCtAdd">+ Línea</button><label class="btn sec sm" for="fCt">Importar Excel del formato</label><input type="file" id="fCt" accept=".xlsx,.xls" class="vh"><button class="btn sec sm" type="button" id="bCtVac"' + (S.certL.length ? '' : ' disabled') + '>Vaciar</button><span class="msg" id="ctImp"></span></div>' +
+    '<div class="tw"><table class="ct"><thead><tr><th>#</th><th class="l">Recurso (PA 3)</th><th>Meta</th><th class="l">Tarea</th><th>Fuente</th><th>Clasificador</th><th>Código ítem SIGA</th><th>Descripción ítem SIGA</th><th>Órgano</th><th>Descripción del objeto del servicio</th><th>N° armadas</th><th>Plazo (días)</th><th>Nombre</th><th>RUC</th><th>Teléfono</th><th>Correo</th><th>DNI</th><th>Valor de la cuantía (S/)</th><th></th></tr></thead><tbody>' +
+    S.certL.map(function (l, i) {
+      var r = l.id_rec && recId(l.id_rec), d = r ? datosRec(r) : null;
+      return '<tr data-i="' + i + '"' + (l.id_rec && !r ? ' class="bad"' : '') + '><td class="num">' + (i + 1) + '</td><td class="l"><select class="c-rec">' + opcs(l.id_rec) + '</select>' + (l.ref && !r ? '<div class="uo dn">No existe en el PA 3: ' + esc(l.ref) + '</div>' : '') + '</td>' +
+        '<td class="mono">' + (d ? esc(d.sec_func) : '') + '</td><td class="l uo">' + (d ? esc(d.tarea + ' ' + d.tarea_nombre) : '') + '</td><td>' + (d ? esc(d.fuente) : '') + '</td><td class="mono">' + (d ? esc(d.clasificador) : '') + '</td>' +
+        '<td>' + inp(l, 'item_siga', 'sx', d ? d.item_siga : '') + '</td><td>' + inp(l, 'item_desc', 'tx') + '</td><td>' + inp(l, 'organo', 'sx', d ? d.organo : '') + '</td><td>' + inp(l, 'objeto', 'tx') + '</td>' +
+        '<td>' + inp(l, 'armadas', 'cx') + '</td><td>' + inp(l, 'plazo', 'cx') + '</td><td>' + inp(l, 'nombre', 'tx') + '</td><td>' + inp(l, 'ruc', 'sx') + '</td><td>' + inp(l, 'telefono', 'sx') + '</td><td>' + inp(l, 'correo', 'sx') + '</td><td>' + inp(l, 'dni', 'cx') + '</td>' +
+        '<td>' + inp(l, 'monto', 'mi', '0.00') + '</td><td class="nw"><button class="mini c-dup" type="button" title="Duplicar línea">⧉</button> <button class="del c-del" type="button" title="Quitar">×</button></td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<div id="ctRes"></div>' +
+    '<div class="acts"><button class="btn" type="button" id="bCertGo"' + (ro ? ' disabled' : '') + '>Enviar a OPP</button><button class="btn sec" type="button" id="bCtXls"' + (S.certL.length ? '' : ' disabled') + '>Descargar borrador (Excel)</button><span class="msg" id="ctMsg"></span></div><ul class="det" id="ctDet"></ul></div>' +
+    '<div class="panel"><h2>Solicitudes de ' + esc(S.cc) + '</h2><p class="sub">OPP revisa cada solicitud. Lo enviado y lo aprobado descuentan el saldo del recurso; si OPP la observa, el saldo se libera.</p><div class="lst">' +
+    ((S.data.cert || []).length ? S.data.cert.map(function (c) { return certItemHtml(c, opp && c.estado === 'ENVIADO'); }).join('') : '<p class="empty">Aún no hay solicitudes.</p>') + '</div></div>';
+  if (S.flashCert) { $('ctMsg').className = 'msg ok'; $('ctMsg').textContent = S.flashCert; S.flashCert = null; }
+  pintarCertRes(); enlazarCert(box); enlazarCertLista(box);
+}
+function certItemHtml(c, acciones) {
+  var cls = c.estado === 'APROBADO' ? 'ok' : c.estado === 'OBSERVADO' ? 'bad' : 'info';
+  return '<div class="it"><div class="top"><b>' + esc(c.numero) + '</b><span class="chip info">' + esc(c.cc) + '</span><span class="chip ' + cls + '">' + esc(c.estado) + '</span><span class="hint">' + esc(c.fecha) + ' · ' + esc(c.solicitante) + '</span><span class="sp" style="flex:1"></span>' +
+    '<span class="num">' + c.items.length + (c.items.length === 1 ? ' línea' : ' líneas') + ' · S/ ' + fmt2(c.total) + '</span>' +
+    '<span class="acc2"><button class="btn sec sm" type="button" data-cx="' + esc(c.numero) + '">Excel</button>' + (acciones ? '<button class="btn sm" type="button" data-cn="' + esc(c.numero) + '" data-e="APROBADO">Aprobar</button><button class="btn sec sm" type="button" data-cn="' + esc(c.numero) + '" data-e="OBSERVADO">Observar</button>' : '') + '</span></div>' +
+    (c.asunto ? '<div class="hint" style="margin-top:6px">' + esc(c.asunto) + '</div>' : '') +
+    '<div class="hint" style="margin-top:4px">' + certRecursos(c.items).map(function (g) { return esc(g.recurso + ' · ' + g.clasificador) + ' <b class="num">S/ ' + fmt2(g.monto) + '</b>'; }).join(' · ') + '</div>' +
+    (c.observacion ? '<div class="hint dn" style="margin-top:4px">Observación: ' + esc(c.observacion) + '</div>' : '') + '</div>';
+}
+function certRecursos(items) {
+  var g = {};
+  items.forEach(function (i) { var k = i.recurso + '|' + i.clasificador; (g[k] = g[k] || { recurso: i.recurso, clasificador: i.clasificador, monto: 0 }).monto = r2(g[k].monto + Number(i.monto || 0)); });
+  return Object.keys(g).map(function (k) { return g[k]; });
+}
+function enlazarCertLista(box) {
+  box.querySelectorAll('[data-cx]').forEach(function (b) {
+    b.onclick = function () {
+      var c = (S.data.cert || []).concat(S.data.cert_bandeja || []).find(function (x) { return x.numero === b.dataset.cx; });
+      b.disabled = true; cargarExcelJS(function () { xlsCert(c).then(function () { b.disabled = false; }, function (e) { b.disabled = false; alert('No se pudo generar el Excel: ' + (e && e.message || e)); }); });
+    };
+  });
+  box.querySelectorAll('[data-cn]').forEach(function (b) {
+    b.onclick = function () {
+      var num = b.dataset.cn, est = b.dataset.e, obs = '';
+      if (est === 'OBSERVADO') { obs = prompt('Observación para el área (' + num + '):', ''); if (obs === null) return; }
+      else if (!confirm('¿Aprobar la certificación ' + num + '?')) return;
+      b.disabled = true;
+      api('resolverCert', { numero: num, estado: est, observacion: obs }).then(function (j) {
+        if (!j.ok) { b.disabled = false; alert(j.error || 'No se pudo registrar.'); return; }
+        S.flashCert = num + (est === 'APROBADO' ? ' aprobada.' : ' observada.'); cargar();
+      }).catch(function () { b.disabled = false; });
+    };
+  });
+}
+function pintarCertRes() {
+  var res = $('ctRes'); if (!res) return;
+  var g = {}, tot = 0, n = 0;
+  S.certL.forEach(function (l) { var m = Number(l.monto) || 0; tot += m; if (l.nombre) n++; if (!l.id_rec) return; g[l.id_rec] = r2((g[l.id_rec] || 0) + m); });
+  var filas = Object.keys(g).map(function (id) {
+    var r = recId(id); if (!r) return '';
+    var prog = sum12(r.y[YS[0]]), usado = usadoRec(id), saldo = r2(prog - usado), queda = r2(saldo - g[id]);
+    return '<tr><td class="l mono">' + esc(codRec(r)) + '</td><td class="l">' + esc(r.nombre) + '</td><td class="num">' + fmt2(prog) + '</td><td class="num">' + fmt2(usado) + '</td><td class="num">' + fmt2(saldo) + '</td><td class="num">' + fmt2(g[id]) + '</td><td class="num ' + (queda < 0 ? 'dn' : 'd0') + '">' + fmt2(queda) + '</td></tr>';
+  }).join('');
+  res.innerHTML = '<p class="hint" style="margin:10px 0 6px"><b>' + S.certL.length + '</b> líneas · <b>' + n + '</b> con nombre · valor de la cuantía <b class="num">S/ ' + fmt2(tot) + '</b></p>' +
+    (filas ? '<div class="tw"><table class="pnl"><thead><tr><th class="l">Recurso</th><th class="l">Nombre</th><th>Programado ' + YS[0] + '</th><th>Ya solicitado</th><th>Saldo por certificar</th><th>Esta solicitud</th><th>Saldo después</th></tr></thead><tbody>' + filas + '</tbody></table></div>' : '');
+}
+function enlazarCert(box) {
+  $('ctAs').oninput = function () { S.certAs = this.value; certGuardar(); };
+  $('bCtAdd').onclick = function () { var u = S.certL[S.certL.length - 1]; var l = nuevaLinea(); if (u) { l.id_rec = u.id_rec; ['item_siga', 'item_desc', 'organo', 'objeto', 'armadas', 'plazo'].forEach(function (c) { l[c] = u[c]; }); } S.certL.push(l); certGuardar(); pintarCert(); };
+  $('bCtVac').onclick = function () { if (!confirm('¿Quitar todas las líneas del borrador?')) return; S.certL = []; certGuardar(); pintarCert(); };
+  $('fCt').onchange = function () { var f = this.files[0]; this.value = ''; if (f) importarCert(f); };
+  box.querySelectorAll('.ct tbody tr').forEach(function (tr) {
+    var l = S.certL[+tr.dataset.i];
+    tr.querySelector('.c-rec').onchange = function () { l.id_rec = this.value; l.ref = ''; certGuardar(); pintarCert(); };
+    tr.querySelectorAll('.c-in').forEach(function (inp) { inp.oninput = function () { l[inp.dataset.c] = inp.value; certGuardar(); if (inp.dataset.c === 'monto' || inp.dataset.c === 'nombre') pintarCertRes(); }; });
+    tr.querySelector('.c-dup').onclick = function () { var c = nuevaLinea(l); c.nombre = ''; c.ruc = ''; c.telefono = ''; c.correo = ''; c.dni = ''; S.certL.splice(+tr.dataset.i + 1, 0, c); certGuardar(); pintarCert(); };
+    tr.querySelector('.c-del').onclick = function () { S.certL.splice(+tr.dataset.i, 1); certGuardar(); pintarCert(); };
+  });
+  $('bCtXls').onclick = function () { var b = this; b.disabled = true; cargarExcelJS(function () { xlsCert(certBorrador()).then(function () { b.disabled = false; }, function () { b.disabled = false; }); }); };
+  $('bCertGo').onclick = enviarCert;
+}
+function certBorrador() {
+  return { numero: 'borrador', cc: S.cc, asunto: S.certAs || '', items: S.certL.map(function (l, i) {
+    var r = l.id_rec && recId(l.id_rec), d = r ? datosRec(r) : {};
+    return Object.assign({ item: i + 1, sec_func: d.sec_func || '', tarea: d.tarea || '', tarea_nombre: d.tarea_nombre || '', recurso: d.recurso || l.ref || '', fuente: d.fuente || '', clasificador: d.clasificador || '' }, l,
+      { item_siga: l.item_siga || d.item_siga || '', organo: l.organo || d.organo || '', monto: Number(l.monto) || 0 });
+  }) };
+}
+function enviarCert() {
+  var m = $('ctMsg'), det = $('ctDet'), err = [];
+  det.innerHTML = '';
+  if (!S.certL.length) err.push('Agrega al menos una línea.');
+  S.certL.forEach(function (l, i) {
+    if (!l.id_rec || !recId(l.id_rec)) err.push('Línea ' + (i + 1) + ': elige el recurso del PA 3.');
+    if (!(Number(l.monto) > 0)) err.push('Línea ' + (i + 1) + ': escribe el valor de la cuantía.');
+    if (l.dni && !/^\d{8}$/.test(String(l.dni).trim())) err.push('Línea ' + (i + 1) + ': el DNI debe tener 8 dígitos.');
+    if (l.ruc && !/^\d{11}$/.test(String(l.ruc).trim())) err.push('Línea ' + (i + 1) + ': el RUC debe tener 11 dígitos.');
+  });
+  if (err.length) { m.className = 'msg bad'; m.textContent = 'Revisa la solicitud:'; det.innerHTML = err.slice(0, 20).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join(''); return; }
+  var tot = S.certL.reduce(function (s, l) { return s + (Number(l.monto) || 0); }, 0);
+  if (!confirm('Se enviará a OPP la solicitud de certificación de ' + S.certL.length + ' líneas por S/ ' + fmt2(tot) + '. ¿Continuar?')) return;
+  var b = $('bCertGo'); b.disabled = true; m.className = 'msg'; m.textContent = 'Enviando…';
+  api('enviarCert', { asunto: S.certAs || '', items: S.certL.map(function (l) { var o = { id_rec: l.id_rec }; CERT_CAMPOS.forEach(function (c) { o[c] = String(l[c] == null ? '' : l[c]).trim(); }); return o; }) }).then(function (j) {
+    b.disabled = false;
+    if (!j.ok) { m.className = 'msg bad'; m.textContent = j.error || 'No se pudo enviar.'; det.innerHTML = (j.detalle || []).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join(''); return; }
+    S.certL = []; S.certAs = ''; certGuardar();
+    S.flashCert = j.numero + ' enviada a OPP por S/ ' + fmt2(j.total) + '.'; cargar();
+  }).catch(function () { b.disabled = false; m.className = 'msg bad'; m.textContent = 'Sin conexión: no se envió.'; });
+}
+// Importa el Excel del formato (encabezados ITEM, META, TAREA, RECURSO … VALOR DE LA CUANTIA)
+function importarCert(f) {
+  var msg = $('ctImp'); msg.className = 'msg'; msg.textContent = 'Leyendo ' + f.name + '…';
+  cargarXlsx(function () {
+    leerArchivo(f).then(function (buf) {
+      try {
+        var wb = XLSX.read(buf, { type: 'array' }), rows = null, hr = -1;
+        wb.SheetNames.some(function (n) { var rs = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }); for (var i = 0; i < Math.min(rs.length, 15); i++) { var t = rs[i].map(norm); if (t.indexOf('recurso') >= 0 && t.some(function (x) { return x.indexOf('cuantia') >= 0; })) { rows = rs; hr = i; return true; } } return false; });
+        if (!rows) throw new Error('No encontré la fila de encabezados (RECURSO … VALOR DE LA CUANTIA).');
+        var H = rows[hr].map(norm), col = function (pred) { for (var i = 0; i < H.length; i++) if (pred(H[i])) return i; return -1; };
+        var C = { meta: col(function (h) { return h === 'meta'; }), tarea: col(function (h) { return h === 'tarea'; }), recurso: col(function (h) { return h === 'recurso'; }),
+                  item_siga: col(function (h) { return h.indexOf('codigo item') >= 0; }), item_desc: col(function (h) { return h.indexOf('descripcion del item') >= 0; }), organo: col(function (h) { return h === 'organo'; }),
+                  objeto: col(function (h) { return h.indexOf('objeto') >= 0; }), armadas: col(function (h) { return h.indexOf('armadas') >= 0; }), plazo: col(function (h) { return h.indexOf('plazo') >= 0; }),
+                  nombre: col(function (h) { return h === 'nombre' || h.indexOf('nombre') === 0; }), ruc: col(function (h) { return h === 'ruc'; }), telefono: col(function (h) { return h.indexOf('telefono') >= 0; }),
+                  correo: col(function (h) { return h.indexOf('correo') >= 0; }), dni: col(function (h) { return h === 'dni'; }), monto: col(function (h) { return h.indexOf('cuantia') >= 0; }) };
+        var recs = recsCert(), nuevas = [], sinRec = 0;
+        for (var i = hr + 1; i < rows.length; i++) {
+          var row = rows[i], v = function (c) { return C[c] >= 0 ? String(row[C[c]] == null ? '' : row[C[c]]).trim() : ''; };
+          if (/cuantia|cantidad de/.test(norm(row.join(' '))) && !v('nombre')) break;
+          if (!v('recurso') && !v('monto') && !v('nombre')) continue;
+          var tok = (v('recurso').match(/^\d+(\.\d+)*/) || [''])[0], meta = (v('meta').match(/\d+/) || [''])[0], ps = tok.split('.'), sf, resto;
+          if (ps.length >= 3 && ps[0].length >= 3) { sf = ps[0].padStart(4, '0'); resto = ps.slice(1); }
+          else { sf = meta ? meta.padStart(4, '0') : ''; resto = ps; }
+          var r = recs.find(function (x) { var a = aoDe(x.id_ao); return a.sec_func === sf && x.tarea === resto.slice(0, -1).join('.') && String(x.num) === resto[resto.length - 1]; });
+          var l = nuevaLinea(); l.id_rec = r ? r.id : ''; l.ref = r ? '' : (sf + '.' + resto.join('.'));
+          if (!r) sinRec++;
+          CERT_CAMPOS.forEach(function (c) { l[c] = v(c); });
+          l.monto = l.monto ? String(Number(String(l.monto).replace(/,/g, '')) || '') : '';
+          nuevas.push(l);
+        }
+        if (!nuevas.length) throw new Error('El archivo no tiene líneas.');
+        S.certL = S.certL.concat(nuevas); certGuardar(); pintarCert();
+        var m2 = $('ctImp'); m2.className = 'msg ' + (sinRec ? 'bad' : 'ok'); m2.textContent = nuevas.length + ' líneas importadas de ' + f.name + (sinRec ? '. ' + sinRec + ' con un recurso que no existe en el PA 3: elige el recurso en esas líneas.' : '.');
+      } catch (e) { msg.className = 'msg bad'; msg.textContent = e.message; }
+    });
+  });
+}
+// Excel con el formato de la solicitud de certificación
+function xlsCert(c) {
+  var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Certificación', { views: [{ state: 'frozen', ySplit: 1 }] });
+  var TH = { style: 'thin', color: { argb: 'FF000000' } }, BOX = { top: TH, left: TH, bottom: TH, right: TH };
+  var cols = [['ITEM', 5, 'FF2F5395'], ['META', 7, 'FF2F5395'], ['TAREA', 60, 'FFFFC000'], ['RECURSO', 11, 'FFFFC000'], ['FUENTE', 7.5, 'FF2F5395'], ['CLASIFICADOR DE GASTO', 16, 'FF2F5395'], ['CODIGO ITEM - SIGA', 16.5, 'FF2F5395'],
+              ['DESCRIPCION DEL ITEM-SIGA', 40, 'FF2F5395'], ['ORGANO', 23, 'FF2F5395'], ['DESCRIPCIÓN DEL OBJETO DEL SERVICIO', 70, 'FF2F5395'], ['N° DE ARMADAS', 10, 'FF2F5395'], ['PLAZO DE EJECUCION (DIAS)', 12, 'FF2F5395'],
+              ['NOMBRE', 36.5, 'FF2F5395'], ['RUC', 12.2, 'FF2F5395'], ['TELEFONO', 11.2, 'FF2F5395'], ['CORREO', 30, 'FF2F5395'], ['DNI', 9.2, 'FF2F5395'], ['VALOR DE LA CUANTIA', 16, 'FFE1EEDA']];
+  wb.creator = 'Portal POI · ATU'; wb.calcProperties.fullCalcOnLoad = true;
+  var font = function (b, col) { return { name: 'Calibri', size: 8, bold: !!b, color: { argb: col || 'FF000000' } }; };
+  cols.forEach(function (h, i) {
+    var cell = ws.getRow(1).getCell(i + 1); ws.getColumn(i + 1).width = h[1];
+    cell.value = h[0]; cell.font = font(true, h[2] === 'FF2F5395' ? 'FFFFFFFF' : 'FF000000'); cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: h[2] } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; cell.border = BOX;
+  });
+  ws.getRow(1).height = 24;
+  var num = function (v) { return v === '' || v == null ? '' : (isNaN(Number(v)) ? v : Number(v)); };
+  c.items.forEach(function (it, k) {
+    var vals = [it.item || k + 1, it.sec_func, (it.tarea + ' ' + (it.tarea_nombre || '')).trim(), it.recurso, it.fuente, it.clasificador, num(it.item_siga), it.item_desc || '', it.organo || '', it.objeto || '',
+                num(it.armadas), num(it.plazo), it.nombre || '', num(it.ruc), num(it.telefono), it.correo || '', num(it.dni), Number(it.monto) || 0];
+    var row = ws.getRow(k + 2);
+    vals.forEach(function (v, i) {
+      var cell = row.getCell(i + 1); cell.value = v; cell.font = font(false); cell.border = BOX;
+      cell.alignment = { horizontal: [2, 7, 9, 12, 15].indexOf(i) >= 0 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+      if (i === 17) cell.numFmt = '#,##0.00';
+      if (i === 6 || i === 13) cell.numFmt = '0';
+    });
+  });
+  var n = c.items.length, f = n + 3;
+  ws.mergeCells('P' + f + ':Q' + f); ws.mergeCells('P' + (f + 1) + ':Q' + (f + 1));
+  [['P' + f, 'VALOR DE LA CUANTIA', 'R' + f, { formula: 'SUM(R2:R' + (n + 1) + ')', result: c.items.reduce(function (s, i) { return s + (Number(i.monto) || 0); }, 0) }, '#,##0.00'],
+   ['P' + (f + 1), 'CANTIDAD DE LOCADORES', 'R' + (f + 1), { formula: 'COUNTA(M2:M' + (n + 1) + ')', result: c.items.filter(function (i) { return i.nombre; }).length }, '0']].forEach(function (t) {
+    [t[0], t[0].replace('P', 'Q'), t[2]].forEach(function (a) { ws.getCell(a).border = BOX; ws.getCell(a).font = font(true); });
+    ws.getCell(t[0]).value = t[1]; ws.getCell(t[0]).alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getCell(t[2]).value = t[3]; ws.getCell(t[2]).numFmt = t[4]; ws.getCell(t[2]).alignment = { horizontal: 'center', vertical: 'middle' };
+  });
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
+  return wb.xlsx.writeBuffer().then(function (buf) {
+    var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), u = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = u; a.download = 'Certificacion ' + (c.numero || 'borrador') + ' - ' + (c.cc || S.cc || '') + '.xlsx'; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1000);
   });
 }
