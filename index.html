@@ -82,6 +82,9 @@ td input.mi:focus{outline:2px solid var(--acc2);border-color:var(--acc)}
 .nhead{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .cuadre td{font-size:13px}
 .lst .it{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.alt-p td{background:repeating-linear-gradient(135deg,#F6F7F9,#F6F7F9 6px,#EEF1F5 6px,#EEF1F5 12px);color:var(--mut)}
+.alt-f{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin-top:10px}
+.alt-f .mi{width:64px}.alt-f table td,.alt-f table th{padding:2px 3px}
 .lst .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .lst .top b{font-family:'IBM Plex Mono',monospace}
 .empty{color:var(--mut);padding:14px 0}
@@ -428,8 +431,9 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
     </div>
     <div id="tCmn" class="hidden"><div id="cmnBox"></div></div>
     <div id="tNmp" class="hidden">
-      <div class="subt" role="tablist"><button type="button" data-s="sNmp" class="on">Modificaciones presupuestarias (NMP)</button><button type="button" data-s="sCert">Certificaciones solicitadas</button></div>
+      <div class="subt" role="tablist"><button type="button" data-s="sNmp" class="on">Modificaciones presupuestarias (NMP)</button><button type="button" data-s="sCert">Certificaciones solicitadas</button><button type="button" data-s="sAlt">Altas de tareas y recursos</button></div>
       <div id="sCert" class="hidden"><div id="certBox"></div></div>
+      <div id="sAlt" class="hidden"><div id="altBox"></div></div>
       <div id="sNmp">
       <div class="panel hidden" id="pBandeja">
         <h2>Bandeja OPP · solicitudes por revisar</h2>
@@ -1320,7 +1324,7 @@ function cargar() {
       sel.innerHTML = '<option value="">Panel general</option>' + j.centros.map(function (c) { return '<option' + (c === S.cc ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
     }
     ['bExp', 'bPanel', 'bUsr'].forEach(function (k) { $(k).classList.toggle('hidden', j.sesion.rol !== 'OPP'); });
-    pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); soloLectura();
+    pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); pintarAltas(); soloLectura();
     if (!$('tHist').classList.contains('hidden')) cargarHist(false);
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
     if (!$('tPei').classList.contains('hidden')) pintarPei();
@@ -1672,6 +1676,7 @@ function htmlAo(a) {
     '<p class="hint">Cada recurso se asigna a una tarea y a una partida del techo (rubro + clasificador). La suma de recursos de cada partida no puede superar su techo del año; lo que exceda queda como propuesta no priorizada.</p>' +
     '<div class="tw"><table class="pm3"><thead></thead><tbody></tbody></table></div>' +
     '<div class="acts" style="margin-top:8px"><button class="btn sec sm addR" type="button">+ Recurso</button></div>' +
+    '<div class="altz"></div>' +
     '<h4>Cuadre con la APM <span class="ylab"></span></h4><div class="tw"><table class="cq"><thead><tr><th class="l">Partida APM</th><th>APM</th><th>Programado</th><th>Diferencia</th></tr></thead><tbody></tbody></table></div>' +
     '<div class="dem"></div>' +
     '<div class="acts"><button class="btn bSave" type="button">Guardar actividad</button><span class="msg"></span></div></div></div>';
@@ -1704,6 +1709,7 @@ function pintarAo(a) {
   }).join('');
   resumen(a);
   enlazarTablas(a);
+  pintarAltasAo(a);
 }
 function resumen(a) {
   var box = $('ao-' + a.id_ao), y = S.anio[a.id_ao], id = a.id_ao;
@@ -2960,6 +2966,125 @@ function xlsCert(c) {
     var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), u = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = u; a.download = 'Certificacion ' + (c.numero || 'borrador') + ' - ' + (c.cc || S.cc || '') + '.xlsx'; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1000);
+  });
+}
+
+// ---------- Altas de tareas y recursos con aprobación de OPP (22_altas.sql) ----------
+// Con el registro enviado o validado, el área propone filas nuevas del PA 2 / PA 3. Quedan en gris
+// («Pendiente OPP») y no cuentan en totales, techo ni certificaciones hasta que OPP las aprueba.
+var ALT_EST = { ENVIADO: ['warn', 'Pendiente OPP'], OBSERVADO: ['bad', 'Observada'], APROBADO: ['ok', 'Aprobada'], RECHAZADO: ['neu', 'Rechazada'] };
+function chipAlt(e) { var x = ALT_EST[e] || ['info', e]; return '<span class="chip ' + x[0] + '">' + x[1] + '</span>'; }
+function puedeAlta() {
+  var e = (S.data.registro || {}).estado;
+  return S.sesion.rol !== 'OPP' && !(S.periodo && S.periodo.estado === 'CERRADO') && (e === 'ENVIADO' || e === 'VALIDADO');
+}
+function altasDe(id) { return (S.data.altas || []).filter(function (x) { return x.id_ao === id; }); }
+function altaY(f, y) { return ((f.y || {})[y] || []).map(function (v) { return Number(v) || 0; }).concat(ceros()).slice(0, 12); }
+function altaResumen(x) {
+  var f = x.fila || {};
+  if (x.tipo === 'TAREA') return 'Tarea ' + f.codigo + ' · ' + f.nombre + ' · ' + (f.um || '') + ' · ' + YS.map(function (y) { return y + ': ' + fmt2(totAcum(altaY(f, y), f.acum)); }).join(' · ');
+  return 'Recurso «' + f.nombre + '» en la tarea ' + f.tarea + ' · ' + (f.clasificador || '') + ' · ' + YS.map(function (y) { return y + ': S/ ' + fmt2(sum12(altaY(f, y))); }).join(' · ');
+}
+function pintarAltasAo(a) {
+  var box = $('ao-' + a.id_ao); if (!box) return;
+  var id = a.id_ao, y = S.anio[id], L = altasDe(id), pend = L.filter(function (x) { return x.estado === 'ENVIADO' || x.estado === 'OBSERVADO'; });
+  var chip = function (x) { return ' <span class="chip ' + (x.estado === 'OBSERVADO' ? 'bad' : 'warn') + '" title="' + esc(x.numero) + '">' + (x.estado === 'OBSERVADO' ? 'Observada' : 'Pendiente OPP') + '</span>'; };
+  box.querySelector('.pm2 tbody').insertAdjacentHTML('beforeend', pend.filter(function (x) { return x.tipo === 'TAREA'; }).map(function (x) {
+    var f = x.fila, v = altaY(f, y), lv = String(f.codigo).split('.').length - 1;
+    return '<tr class="alt-p"><td class="l"><div class="tn" style="padding-left:' + (lv * 14) + 'px"><span class="mono">' + esc(f.codigo) + '</span>&nbsp;' + esc(f.nombre) + chip(x) + '</div></td><td class="c">' + (f.repr ? '✓' : '') + '</td><td class="c">' + (f.acum ? '✓' : '') + '</td><td>' + esc(f.um) + '</td>' +
+      v.map(function (n) { return '<td class="num">' + (n ? fmt2(n) : '') + '</td>'; }).join('') + '<td class="num">' + fmt2(totAcum(v, f.acum)) + '</td><td></td></tr>';
+  }).join(''));
+  box.querySelector('.pm3 tbody').insertAdjacentHTML('beforeend', pend.filter(function (x) { return x.tipo === 'RECURSO'; }).map(function (x) {
+    var f = x.fila, v = altaY(f, y), p = partidasDe(id).find(function (q) { return q.llave === f.llave; });
+    return '<tr class="alt-p"><td class="l">' + esc(f.nombre) + chip(x) + '</td><td>' + esc(f.tarea) + '</td><td>' + esc(p ? 'FF' + p.ff.split('-')[0] + ' · ' + p.clasificador : f.clasificador) + '</td><td>' + esc(f.concepto || '') + '</td><td>' + esc(f.um || '') + '</td><td>' + esc(f.prev || '') + '</td><td>' + esc(f.item || '') + '</td><td>' + esc((f.cant || {})[y] || '') + '</td>' +
+      v.map(function (n) { return '<td class="num">' + (n ? fmt2(n) : '') + '</td>'; }).join('') + '<td class="num">' + fmt2(sum12(v)) + '</td><td></td></tr>';
+  }).join(''));
+  var z = box.querySelector('.altz'), puede = puedeAlta();
+  if (!L.length && !puede) { z.innerHTML = ''; return; }
+  z.innerHTML = '<h4>Altas de tareas y recursos</h4>' +
+    (puede ? '<p class="hint">Tu registro está ' + esc(REG[S.data.registro.estado][1].toLowerCase()) + ': para agregar una tarea o un recurso nuevo, propónlo a OPP. Queda en gris («Pendiente OPP») y no cuenta en totales, techo ni certificaciones hasta que OPP lo apruebe. Las tareas padre conservan su meta; para cambiar metas que ya existen usa una NMP.</p>' +
+      '<div class="acts"><button class="btn sec sm altT" type="button">Proponer tarea (PA 2)</button><button class="btn sec sm altR" type="button">Proponer recurso (PA 3)</button></div>' : '') +
+    '<div class="alt-f hidden"></div>' +
+    (L.length ? '<div class="lst">' + L.map(function (x) {
+      return '<div class="it"><div class="top"><b>' + esc(x.numero) + '</b>' + chipAlt(x.estado) + '<span class="hint">' + esc(x.fecha) + ' · ' + esc(x.solicitante) + '</span><span class="sp" style="flex:1"></span>' +
+        (puede && x.estado === 'OBSERVADO' ? '<button class="btn sec sm altC" type="button" data-n="' + esc(x.numero) + '">Corregir y reenviar</button>' : '') + '</div>' +
+        '<div class="hint" style="margin-top:4px">' + esc(altaResumen(x)) + '</div>' +
+        (x.observacion ? '<div class="hint dn" style="margin-top:4px">OPP: ' + esc(x.observacion) + '</div>' : '') + '</div>';
+    }).join('') + '</div>' : '');
+  if (!puede) return;
+  z.querySelector('.altT').onclick = function () { formAlta(a, 'TAREA', null); };
+  z.querySelector('.altR').onclick = function () { formAlta(a, 'RECURSO', null); };
+  z.querySelectorAll('.altC').forEach(function (b) { b.onclick = function () { var x = L.find(function (q) { return q.numero === b.dataset.n; }); formAlta(a, x.tipo, x); }; });
+}
+function formAlta(a, tipo, prev) {
+  var id = a.id_ao, box = $('ao-' + id), fb = box.querySelector('.alt-f'), f = prev ? prev.fila : {};
+  if (!tareasDe(id).length) { alert('Esta actividad aún no tiene tareas en el PA 2.'); return; }
+  var sug = tareasDe(id).filter(function (t) { return t.codigo.indexOf('.') < 0; }).reduce(function (mx, t) { return Math.max(mx, +t.codigo); }, 0) + 1;
+  var inp = function (c, v, ph, cls) { return '<input class="inp ' + (cls || '') + ' a-' + c + '" value="' + esc(v == null ? '' : v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>'; };
+  var grid = '<div class="tw"><table><thead><tr><th class="l">Año</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + (tipo === 'RECURSO' ? '<th>Cant.</th>' : '') + '</tr></thead><tbody>' +
+    YS.map(function (y) { var v = altaY(f, y); return '<tr data-y="' + y + '"><td class="l">' + y + '</td>' + v.map(function (n, m) { return '<td><input class="mi a-m" data-m="' + m + '" value="' + (n ? n : '') + '" inputmode="decimal" aria-label="' + MES[m] + ' ' + y + '"></td>'; }).join('') +
+      (tipo === 'RECURSO' ? '<td><input class="cx a-cant" value="' + esc((f.cant || {})[y] || '') + '"></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
+  fb.innerHTML = '<h4>' + (prev ? 'Corregir ' + esc(prev.numero) : 'Nueva alta') + ' · ' + (tipo === 'TAREA' ? 'tarea del PA 2' : 'recurso del PA 3') + '</h4>' +
+    (tipo === 'TAREA'
+      ? '<div class="grid2"><div><label>Código (1.3 o 2.1 para una subtarea de 2)</label>' + inp('cod', f.codigo || String(sug)) + '</div><div><label>Nombre de la tarea o acción</label>' + inp('nom', f.nombre) + '</div>' +
+        '<div><label>Unidad de medida</label>' + inp('um', f.um || a.unidad_medida) + '</div><div><label><input type="checkbox" class="a-rep"' + (f.repr ? ' checked' : '') + '> Representativa</label> <label><input type="checkbox" class="a-acu"' + (f.acum !== false ? ' checked' : '') + '> Acumulativa</label></div></div>'
+      : '<div class="grid2"><div><label>Tarea</label><select class="inp a-tar">' + opcTareas(id, f.tarea) + '</select></div><div><label>Partida del techo</label><select class="inp a-par">' + opcPartidas(id, f.llave) + '</select></div>' +
+        '<div><label>Recurso</label>' + inp('nom', f.nombre) + '</div><div><label>Concepto</label>' + inp('con', f.concepto) + '</div>' +
+        '<div><label>Unidad</label>' + inp('um', f.um) + '</div><div><label>N° previsión / ítem SIGA</label><div class="ubi3" style="grid-template-columns:1fr 1fr">' + inp('prev', f.prev, 'N° / año') + inp('item', f.item, 'Código SIGA') + '</div></div></div>') +
+    '<label style="margin-top:8px">' + (tipo === 'TAREA' ? 'Meta física por mes' : 'Monto por mes (S/)') + '</label>' + grid +
+    '<label>Sustento (por qué se necesita)</label><textarea class="inp a-sus">' + esc(prev ? prev.sustento : '') + '</textarea>' +
+    '<div class="acts"><button class="btn a-go" type="button">Enviar a OPP</button><button class="btn sec a-no" type="button">Cancelar</button><span class="msg"></span></div><ul class="det a-det"></ul>';
+  fb.classList.remove('hidden'); fb.scrollIntoView({ block: 'nearest' });
+  fb.querySelector('.a-no').onclick = function () { fb.classList.add('hidden'); fb.innerHTML = ''; };
+  fb.querySelector('.a-go').onclick = function () {
+    var q = function (c) { var e = fb.querySelector('.a-' + c); return e ? e.value.trim() : ''; }, msg = fb.querySelector('.msg'), det = fb.querySelector('.a-det'), y = {}, cant = {}, mal = false;
+    fb.querySelectorAll('tbody tr[data-y]').forEach(function (tr) {
+      y[tr.dataset.y] = Array.prototype.map.call(tr.querySelectorAll('.a-m'), function (i) { var v = i.value.trim() === '' ? 0 : pn(i.value); if (isNaN(v) || v < 0) mal = true; return isNaN(v) ? 0 : v; });
+      var c = tr.querySelector('.a-cant'); if (c) cant[tr.dataset.y] = c.value.trim();
+    });
+    det.innerHTML = '';
+    if (mal) { msg.className = 'msg bad'; msg.textContent = 'Los meses deben ser números positivos.'; return; }
+    var fila = tipo === 'TAREA'
+      ? { codigo: q('cod'), nombre: q('nom'), um: q('um'), repr: fb.querySelector('.a-rep').checked, acum: fb.querySelector('.a-acu').checked, y: y }
+      : { tarea: q('tar'), llave: q('par'), nombre: q('nom'), concepto: q('con'), um: q('um'), prev: q('prev'), item: q('item'), cant: cant, y: y };
+    var b = this; b.disabled = true; msg.className = 'msg'; msg.textContent = 'Enviando…';
+    api('enviarAlta', { id_ao: id, tipo: tipo, numero: prev ? prev.numero : '', sustento: q('sus'), fila: fila }).then(function (j) {
+      b.disabled = false;
+      if (!j.ok) { msg.className = 'msg bad'; msg.textContent = j.error || 'No se pudo enviar.'; return; }
+      alert(j.numero + ' enviada a OPP.' + (j.avisos && j.avisos.length ? '\n\nOjo:\n· ' + j.avisos.join('\n· ') : ''));
+      cargar();
+    }).catch(function () { b.disabled = false; msg.className = 'msg bad'; msg.textContent = 'Sin conexión: no se envió.'; });
+  };
+}
+// Bandeja: OPP revisa todas; el área ve las suyas
+function pintarAltas() {
+  var box = $('altBox'); if (!box || !S.data) return;
+  var opp = S.sesion.rol === 'OPP', l = S.data.altas || [], pend = l.filter(function (x) { return x.estado === 'ENVIADO'; }), otras = l.filter(function (x) { return x.estado !== 'ENVIADO'; });
+  var item = function (x, acc) {
+    return '<div class="it"><div class="top"><b>' + esc(x.numero) + '</b><span class="chip info">' + esc(x.cc) + '</span><span class="chip neu">' + (x.tipo === 'TAREA' ? 'Tarea PA 2' : 'Recurso PA 3') + '</span>' + chipAlt(x.estado) +
+      '<span class="hint">' + esc(x.fecha) + ' · ' + esc(x.solicitante) + '</span><span class="sp" style="flex:1"></span>' +
+      (acc ? '<span class="acc2"><button class="btn sm" type="button" data-an="' + esc(x.numero) + '" data-e="APROBADO">Aprobar</button><button class="btn sec sm" type="button" data-an="' + esc(x.numero) + '" data-e="OBSERVADO">Observar</button><button class="btn sec sm" type="button" data-an="' + esc(x.numero) + '" data-e="RECHAZADO">Rechazar</button></span>' : '') + '</div>' +
+      '<div class="hint" style="margin-top:6px">' + esc(x.id_ao + ' · sec_func ' + x.sec_func + (x.aoi ? ' · ' + x.aoi : '')) + '</div>' +
+      '<div style="margin-top:4px">' + esc(altaResumen(x)) + '</div>' +
+      (x.sustento ? '<div class="hint" style="margin-top:4px">Sustento: ' + esc(x.sustento) + '</div>' : '') +
+      (x.observacion ? '<div class="hint dn" style="margin-top:4px">OPP: ' + esc(x.observacion) + '</div>' : '') + '</div>';
+  };
+  box.innerHTML = '<div class="panel"><h2>' + (opp ? 'Bandeja OPP · altas por revisar' : 'Altas de tareas y recursos de ' + esc(S.cc || '')) + '</h2>' +
+    '<p class="sub">' + (opp ? 'Tareas y recursos nuevos que proponen las áreas con el registro enviado o validado. Al aprobar, la fila entra al PA 2 / PA 3 con las mismas validaciones que al guardar la actividad (si un recurso supera la APM, no se aprueba: corresponde una NMP).' : 'Se proponen desde cada actividad, en la pestaña Programación, cuando tu registro está enviado o validado.') + '</p>' +
+    '<div class="lst">' + (pend.length ? pend.map(function (x) { return item(x, opp); }).join('') : '<p class="empty">No hay altas pendientes.</p>') + '</div></div>' +
+    (otras.length ? '<div class="panel"><h2>Altas resueltas u observadas</h2><div class="lst">' + otras.map(function (x) { return item(x, false); }).join('') + '</div></div>' : '');
+  box.querySelectorAll('[data-an]').forEach(function (b) {
+    b.onclick = function () {
+      var num = b.dataset.an, est = b.dataset.e, obs = '';
+      if (est !== 'APROBADO') { obs = prompt((est === 'OBSERVADO' ? 'Observación para el área (qué debe corregir) · ' : 'Motivo del rechazo · ') + num + ':', ''); if (!obs) return; }
+      else if (!confirm('¿Aprobar ' + num + '? La fila entra al PA 2 / PA 3 del área.')) return;
+      b.disabled = true;
+      api('resolverAlta', { numero: num, estado: est, observacion: obs }).then(function (j) {
+        if (!j.ok) { b.disabled = false; alert(j.error || 'No se pudo registrar.'); return; }
+        alert(num + (est === 'APROBADO' ? ' aprobada.' : est === 'OBSERVADO' ? ' observada.' : ' rechazada.') + (j.avisos && j.avisos.length ? '\n\nPor revisar en la actividad:\n· ' + j.avisos.slice(0, 6).join('\n· ') : ''));
+        cargar();
+      }).catch(function () { b.disabled = false; });
+    };
   });
 }
 
