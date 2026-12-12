@@ -2992,10 +2992,10 @@ function xlsCert(c) {
   });
 }
 
-// ---------- Altas de tareas y recursos con aprobación de OPP (22_altas.sql) ----------
-// Con el registro enviado o validado, el área propone filas nuevas del PA 2 / PA 3. Quedan en gris
-// («Pendiente OPP») y no cuentan en totales, techo ni certificaciones hasta que OPP las aprueba.
-var ALT_EST = { ENVIADO: ['warn', 'Pendiente OPP'], OBSERVADO: ['bad', 'Observada'], APROBADO: ['ok', 'Aprobada'], RECHAZADO: ['neu', 'Rechazada'] };
+// ---------- Altas de tareas y recursos (22_altas.sql, 25_altas_directas.sql) ----------
+// Con el registro enviado o validado, el área agrega tareas (PA 2) y recursos (PA 3) sin aprobación de OPP:
+// entran de inmediato con las mismas validaciones que al guardar la actividad (tope de la APM).
+var ALT_EST = { REGISTRADO: ['ok', 'Registrada'], ENVIADO: ['warn', 'Pendiente OPP'], OBSERVADO: ['bad', 'Observada'], APROBADO: ['ok', 'Aprobada'], RECHAZADO: ['neu', 'Rechazada'] };
 function chipAlt(e) { var x = ALT_EST[e] || ['info', e]; return '<span class="chip ' + x[0] + '">' + x[1] + '</span>'; }
 function puedeAlta() {
   var e = (S.data.registro || {}).estado;
@@ -3025,8 +3025,8 @@ function pintarAltasAo(a) {
   var z = box.querySelector('.altz'), puede = puedeAlta();
   if (!L.length && !puede) { z.innerHTML = ''; return; }
   z.innerHTML = '<h4>Altas de tareas y recursos</h4>' +
-    (puede ? '<p class="hint">Tu registro está ' + esc(REG[S.data.registro.estado][1].toLowerCase()) + ': para agregar una tarea o un recurso nuevo, propónlo a OPP. Queda en gris («Pendiente OPP») y no cuenta en totales, techo ni certificaciones hasta que OPP lo apruebe. Las tareas padre conservan su meta; para cambiar metas que ya existen usa una NMP.</p>' +
-      '<div class="acts"><button class="btn sec sm altT" type="button">Proponer tarea (PA 2)</button><button class="btn sec sm altR" type="button">Proponer recurso (PA 3)</button></div>' : '') +
+    (puede ? '<p class="hint">Tu registro está ' + esc(REG[S.data.registro.estado][1].toLowerCase()) + ': puedes agregar tareas y recursos nuevos sin aprobación de OPP. Entran de inmediato al PA 2 / PA 3 con las mismas validaciones (un recurso no puede superar la APM de su partida). Las tareas padre conservan su meta; para cambiar metas o montos que ya existen usa una NMP.</p>' +
+      '<div class="acts"><button class="btn sec sm altT" type="button">Agregar tarea (PA 2)</button><button class="btn sec sm altR" type="button">Agregar recurso (PA 3)</button></div>' : '') +
     '<div class="alt-f hidden"></div>' +
     (L.length ? '<div class="lst">' + L.map(function (x) {
       return '<div class="it"><div class="top"><b>' + esc(x.numero) + '</b>' + chipAlt(x.estado) + '<span class="hint">' + esc(x.fecha) + ' · ' + esc(x.solicitante) + '</span><span class="sp" style="flex:1"></span>' +
@@ -3055,8 +3055,8 @@ function formAlta(a, tipo, prev) {
         '<div><label>Recurso</label>' + inp('nom', f.nombre) + '</div><div><label>Concepto</label>' + inp('con', f.concepto) + '</div>' +
         '<div><label>Unidad</label>' + inp('um', f.um) + '</div><div><label>N° previsión / ítem SIGA</label><div class="ubi3" style="grid-template-columns:1fr 1fr">' + inp('prev', f.prev, 'N° / año') + inp('item', f.item, 'Código SIGA') + '</div></div></div>') +
     '<label style="margin-top:8px">' + (tipo === 'TAREA' ? 'Meta física por mes' : 'Monto por mes (S/)') + '</label>' + grid +
-    '<label>Sustento (por qué se necesita)</label><textarea class="inp a-sus">' + esc(prev ? prev.sustento : '') + '</textarea>' +
-    '<div class="acts"><button class="btn a-go" type="button">Enviar a OPP</button><button class="btn sec a-no" type="button">Cancelar</button><span class="msg"></span></div><ul class="det a-det"></ul>';
+    '<label>Sustento (opcional)</label><textarea class="inp a-sus">' + esc(prev ? prev.sustento : '') + '</textarea>' +
+    '<div class="acts"><button class="btn a-go" type="button">' + (prev ? 'Registrar' : 'Agregar al PA') + '</button><button class="btn sec a-no" type="button">Cancelar</button><span class="msg"></span></div><ul class="det a-det"></ul>';
   fb.classList.remove('hidden'); fb.scrollIntoView({ block: 'nearest' });
   fb.querySelector('.a-no').onclick = function () { fb.classList.add('hidden'); fb.innerHTML = ''; };
   fb.querySelector('.a-go').onclick = function () {
@@ -3070,13 +3070,13 @@ function formAlta(a, tipo, prev) {
     var fila = tipo === 'TAREA'
       ? { codigo: q('cod'), nombre: q('nom'), um: q('um'), repr: fb.querySelector('.a-rep').checked, acum: fb.querySelector('.a-acu').checked, y: y }
       : { tarea: q('tar'), llave: q('par'), nombre: q('nom'), concepto: q('con'), um: q('um'), prev: q('prev'), item: q('item'), cant: cant, y: y };
-    var b = this; b.disabled = true; msg.className = 'msg'; msg.textContent = 'Enviando…';
+    var b = this; b.disabled = true; msg.className = 'msg'; msg.textContent = 'Registrando…';
     api('enviarAlta', { id_ao: id, tipo: tipo, numero: prev ? prev.numero : '', sustento: q('sus'), fila: fila }).then(function (j) {
       b.disabled = false;
-      if (!j.ok) { msg.className = 'msg bad'; msg.textContent = j.error || 'No se pudo enviar.'; return; }
-      alert(j.numero + ' enviada a OPP.' + (j.avisos && j.avisos.length ? '\n\nOjo:\n· ' + j.avisos.join('\n· ') : ''));
+      if (!j.ok) { msg.className = 'msg bad'; msg.textContent = j.error || 'No se pudo registrar.'; return; }
+      alert((tipo === 'TAREA' ? 'Tarea agregada al PA 2' : 'Recurso agregado al PA 3') + ' (' + j.numero + ').');
       cargar();
-    }).catch(function () { b.disabled = false; msg.className = 'msg bad'; msg.textContent = 'Sin conexión: no se envió.'; });
+    }).catch(function () { b.disabled = false; msg.className = 'msg bad'; msg.textContent = 'Sin conexión: no se registró.'; });
   };
 }
 // Bandeja: OPP revisa todas; el área ve las suyas
@@ -3092,10 +3092,10 @@ function pintarAltas() {
       (x.sustento ? '<div class="hint" style="margin-top:4px">Sustento: ' + esc(x.sustento) + '</div>' : '') +
       (x.observacion ? '<div class="hint dn" style="margin-top:4px">OPP: ' + esc(x.observacion) + '</div>' : '') + '</div>';
   };
-  box.innerHTML = '<div class="panel"><h2>' + (opp ? 'Bandeja OPP · altas por revisar' : 'Altas de tareas y recursos de ' + esc(S.cc || '')) + '</h2>' +
-    '<p class="sub">' + (opp ? 'Tareas y recursos nuevos que proponen las áreas con el registro enviado o validado. Al aprobar, la fila entra al PA 2 / PA 3 con las mismas validaciones que al guardar la actividad (si un recurso supera la APM, no se aprueba: corresponde una NMP).' : 'Se proponen desde cada actividad, en la pestaña Programación, cuando tu registro está enviado o validado.') + '</p>' +
-    '<div class="lst">' + (pend.length ? pend.map(function (x) { return item(x, opp); }).join('') : '<p class="empty">No hay altas pendientes.</p>') + '</div></div>' +
-    (otras.length ? '<div class="panel"><h2>Altas resueltas u observadas</h2><div class="lst">' + otras.map(function (x) { return item(x, false); }).join('') + '</div></div>' : '');
+  box.innerHTML = '<div class="panel"><h2>Altas de tareas y recursos' + (opp ? '' : ' de ' + esc(S.cc || '')) + '</h2>' +
+    '<p class="sub">' + (opp ? 'Registro de las tareas y recursos que las áreas agregaron con el registro enviado o validado. No requieren aprobación de OPP: entran de inmediato al PA 2 / PA 3 con las mismas validaciones que al guardar la actividad (un recurso no puede superar la APM; para eso corresponde una NMP).' : 'Se agregan desde cada actividad, en la pestaña Programación, cuando tu registro está enviado o validado. No requieren aprobación de OPP.') + '</p>' +
+    (pend.length ? '<h4>Pendientes del esquema anterior</h4><div class="lst">' + pend.map(function (x) { return item(x, opp); }).join('') + '</div>' : '') +
+    '<div class="lst">' + (otras.length ? otras.map(function (x) { return item(x, false); }).join('') : '<p class="empty">Aún no hay altas registradas.</p>') + '</div></div>';
   box.querySelectorAll('[data-an]').forEach(function (b) {
     b.onclick = function () {
       var num = b.dataset.an, est = b.dataset.e, obs = '';
