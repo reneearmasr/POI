@@ -135,7 +135,7 @@ td.c{text-align:center}
 .yrs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 tr.par td{background:#f8f9fb;font-weight:500} tr.par td.l{background:#f8f9fb}
 tr.tg td,tr.tg td.l{background:#DDEFF8;font-weight:600;color:var(--ink2)} tr.tg .mono{font-weight:700}
-tr.mg td,tr.mg td.l{background:#B4C6E7;font-weight:700;color:var(--ink)} select.cod3{width:auto;min-width:64px;font-family:inherit} .pm3 input.r-nom{min-width:380px} .pm3 td.c.mono{text-align:center}
+tr.ag td,tr.ag td.l{background:#203764;color:#fff;font-weight:700} tr.mg td,tr.mg td.l{background:#B4C6E7;font-weight:700;color:var(--ink)} .pre2{color:var(--mut);margin-right:1px} tr.tg1 td,tr.tg1 td.l{background:#DDEFF8} select.cod3{width:auto;min-width:64px;font-family:inherit} .pm3 input.r-nom{min-width:380px} .pm3 td.c.mono{text-align:center}
 tr.par input.mi{background:transparent;border-color:transparent;color:var(--ink2)}
 .tn{display:flex;gap:6px;align-items:center}
 input.cod{width:54px;padding:4px 6px;border:1px solid var(--line);border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:12px}
@@ -1715,16 +1715,18 @@ function pintarAo(a) {
   box.querySelectorAll('.ylab').forEach(function (e) { e.textContent = y; });
   box.querySelectorAll('.yrs button').forEach(function (b) { b.classList.toggle('on', b.dataset.y === y); });
   box.querySelector('.pm2 thead').innerHTML = '<tr><th class="l">Código · actividad / tarea / acción</th><th>Repr.</th><th>Acum.</th><th>Unidad</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th><th></th></tr>';
-  box.querySelector('.pm2 tbody').innerHTML = tareasDe(id).map(function (t) {
+  // Codificación del formato: AOI → sec_func (meta) → sec_func.tarea → sec_func.tarea.subtarea
+  var cab2 = filasCab(a, y, 'PA2');
+  box.querySelector('.pm2 tbody').innerHTML = cab2 + tareasDe(id).map(function (t) {
     var hs = hijosDe(id, t.codigo).length > 0, v = valT(t, y), lv = t.codigo.split('.').length - 1;
-    return '<tr data-k="' + t.k + '"' + (hs ? ' class="par"' : '') + '><td class="l"><div class="tn" style="padding-left:' + (lv * 14) + 'px"><input class="cod t-cod" value="' + esc(t.codigo) + '" aria-label="Código"><input class="tx t-nom" value="' + esc(t.nombre) + '" placeholder="Tarea o acción"></div></td>' +
+    return '<tr data-k="' + t.k + '" class="' + (hs ? 'par' : '') + (lv === 0 ? ' tg1' : '') + '"><td class="l"><div class="tn" style="padding-left:' + (lv * 14) + 'px"><span class="mono pre2">' + esc((a.sec_func || '') + '.') + '</span><input class="cod t-cod" value="' + esc(t.codigo) + '" aria-label="Código de la tarea (después del sec_func)"><input class="tx t-nom" value="' + esc(t.nombre) + '" placeholder="Tarea o acción"></div></td>' +
       '<td class="c"><input type="checkbox" class="t-rep"' + (t.repr ? ' checked' : '') + ' aria-label="Representativa"></td><td class="c"><input type="checkbox" class="t-acu"' + (t.acum ? ' checked' : '') + ' aria-label="Acumulativa"></td>' +
       '<td><input class="sx t-um" value="' + esc(t.um) + '" placeholder="Unidad"></td>' +
       v.map(function (x, m) { return '<td><input class="mi t-m" data-m="' + m + '" value="' + (x ? fmt2(x) : '') + '"' + (hs && !t.propio ? ' readonly tabindex="-1"' : '') + ' inputmode="decimal" aria-label="' + MES[m] + '"></td>'; }).join('') +
       '<td class="num">' + fmt2(totT(t, y)) + '</td><td class="nw">' + (hs ? '<button class="mini t-prop" type="button" title="' + (t.propio ? 'Volver a sumar las subtareas' : 'Escribir la meta de esta tarea en lugar de sumar las subtareas') + '">' + (t.propio ? 'Σ sumar' : '✎ propio') + '</button> ' : '') + '<button class="mini t-sub" type="button" title="Agregar subtarea">+ sub</button> <button class="del t-del" type="button" title="Quitar">×</button></td></tr>';
   }).join('');
   var pm = y === YS[0] && a.pa_propio && a.pa_m;
-  box.querySelector('.pa-meta').innerHTML = !pm ? '' : '<div class="tw"><table><thead><tr><th class="l">Meta ' + esc(a.sec_func) + ' (fila del PA 2)</th><th>Repr.</th><th>Acum.</th><th>Unidad</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody><tr><td class="l">' + esc(a.nombre_ao) + '</td><td class="c">' + (a.pa_repr ? 'Sí' : 'No') + '</td><td class="c">' + (a.pa_acum !== false ? 'Sí' : 'No') + '</td><td>' + esc(a.pa_um || a.unidad_medida || '') + '</td>' + a.pa_m.map(function (v) { return '<td class="num">' + (Number(v) ? fmt2(v) : '') + '</td>'; }).join('') + '<td class="num"><b>' + fmt2(totAcum(a.pa_m, a.pa_acum !== false)) + '</b></td></tr></tbody></table></div><p class="hint">Meta física ' + YS[0] + ' tomada del formato PA 2; para cambiarla vuelve a importar el PA del área.</p>';
+  box.querySelector('.pa-meta').innerHTML = pm ? '<p class="hint">La fila de la meta ' + esc(a.sec_func) + ' (' + YS[0] + ') viene del formato PA 2; para cambiarla vuelve a importar el PA del área.</p>' : '';
   // PA 3 con la estructura del formato: Código · Tarea / Recurso · Unidad · FF · Clasificador · N° previsión · Cant. · meses · Total
   // Fila de la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos (sec_func.tarea.n)
   box.querySelector('.pm3 thead').innerHTML = '<tr><th class="l">Código</th><th class="l">Tarea / Recurso</th><th>Unidad de medida</th><th>FF</th><th>Clasificador</th><th>N° único de previsión</th><th>Cant.</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th><th>Concepto</th><th title="Código del ítem en el catálogo SIGA / CUBSO: vincula el recurso con el Cuadro de Necesidades">Ítem SIGA</th><th></th></tr>';
@@ -1761,7 +1763,7 @@ function pintarAo(a) {
     return '<tr class="tg"><td class="l mono">' + esc(cod ? sf + '.' + cod : '') + '</td><td class="l" colspan="6"><div style="padding-left:' + (lv * 14) + 'px">' + esc(nom) + '</div></td>' +
       celdasSuma(sumMes(lista)) + '<td colspan="2"></td><td class="nw">' + (cod ? '<button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar un recurso a esta tarea">+ recurso</button>' : '') + '</td></tr>';
   };
-  var h3 = '<tr class="mg"><td class="l mono">' + esc(sf) + '</td><td class="l" colspan="6">' + esc(a.nombre_ao || '') + '</td>' + celdasSuma(sumMes(rs)) + '<td colspan="3"></td></tr>';
+  var h3 = filasCab(a, y, 'PA3');
   h3 += ts3.map(function (t) {
     var lv = t.codigo.split('.').length - 1, propios = rs.filter(function (r) { return r.tarea === t.codigo; });
     var bajo = rs.filter(function (r) { return r.tarea === t.codigo || String(r.tarea).indexOf(t.codigo + '.') === 0; });
@@ -1790,13 +1792,34 @@ function resumen(a) {
     dm.map(function (r) { return '<tr data-k="' + r.k + '"><td class="l">' + esc(r.nombre) + '</td><td class="mono">' + esc(r.clasificador) + '</td><td>' + esc(r.tarea) + '</td>' + YS.map(function (yy) { return '<td class="num">' + fmt2(totR(r, yy)) + '</td>'; }).join('') + '<td><button class="del d-del" type="button" title="Quitar">×</button></td></tr>'; }).join('') + '</tbody></table></div>';
   box.querySelectorAll('.d-del').forEach(function (b) { b.onclick = function () { var k = b.closest('tr').dataset.k; S.data.recursos.forEach(function (r) { if (String(r.k) === k) r.eliminar = true; }); resumen(a); }; });
 }
+// Filas de cabecera del PA 2 / PA 3 como en el formato: AOI (azul oscuro) y meta / sec_func (azul)
+function filasCab(a, y, pa) {
+  var id = a.id_ao, x = a.aoi ? aoiDe(a.aoi) : null, out = '';
+  var cel = function (mm, acum) { return mm.map(function (v) { return '<td class="num">' + (v ? fmt2(v) : '') + '</td>'; }).join('') + '<td class="num">' + fmt2(pa === 'PA2' ? totAcum(mm, acum) : sum12(mm)) + '</td>'; };
+  var finY = function (ids) { return ceros().map(function (_, m) { return r2(ids.reduce(function (s, i) { return s + recursosDe(i).reduce(function (u, r) { return u + (Number(r.y[y][m]) || 0); }, 0); }, 0)); }); };
+  var fisY = function (b) {
+    if (y === YS[0]) return metaMes(b);
+    return ceros().map(function (_, m) { return r2(tareasDe(b.id_ao).filter(function (t) { return t.repr && t.codigo.indexOf('.') < 0; }).reduce(function (s, t) { return s + (valT(t, y)[m] || 0); }, 0)); });
+  };
+  if (a.aoi) {
+    var aos = aosDeAoi(a.aoi), rep = aos.filter(function (b) { return b.pa_repr; })[0] || a, nom = esc(x ? x.nombre : (a.nombre_aoi || ''));
+    out += pa === 'PA2'
+      ? '<tr class="ag"><td class="l"><span class="mono">' + esc(a.aoi) + '</span>&nbsp; ' + nom + '</td><td class="c">Sí</td><td class="c">' + (rep.pa_acum !== false ? 'Sí' : 'No') + '</td><td>' + esc((x && x.unidad_medida) || rep.pa_um || '') + '</td>' + cel(fisY(rep), rep.pa_acum !== false) + '<td></td></tr>'
+      : '<tr class="ag"><td class="l mono">' + esc(a.aoi) + '</td><td class="l" colspan="6">' + nom + '</td>' + cel(finY(aos.map(function (b) { return b.id_ao; }))) + '<td colspan="3"></td></tr>';
+  }
+  var acM = a.pa_acum !== false;
+  out += pa === 'PA2'
+    ? '<tr class="mg"><td class="l"><span class="mono">' + esc(a.sec_func || '') + '</span>&nbsp; ' + esc(a.nombre_ao || '') + '</td><td class="c">' + (a.pa_repr ? 'Sí' : 'No') + '</td><td class="c">' + (acM ? 'Sí' : 'No') + '</td><td>' + esc(a.pa_um || a.unidad_medida || '') + '</td>' + cel(fisY(a), acM) + '<td></td></tr>'
+    : '<tr class="mg"><td class="l mono">' + esc(a.sec_func || '') + '</td><td class="l" colspan="6">' + esc(a.nombre_ao || '') + '</td>' + cel(finY([id])) + '<td colspan="3"></td></tr>';
+  return out;
+}
 function nuevoRec(a, cod) {
   S.data.recursos.push({ k: 'n' + (++S.seq), id: '', id_ao: a.id_ao, tarea: cod, nombre: '', um: '', llave: '', prev: '', cant: (function () { var o = {}; YS.forEach(function (y) { o[y] = ''; }); return o; })(), y: nuevoY() }); pintarAo(a);
 }
 function enlazarTablas(a) {
   var box = $('ao-' + a.id_ao), id = a.id_ao;
   box.querySelectorAll('.r-addt').forEach(function (b) { b.onclick = function () { nuevoRec(a, b.dataset.t); }; });
-  box.querySelectorAll('.pm2 tbody tr').forEach(function (tr) {
+  box.querySelectorAll('.pm2 tbody tr[data-k]').forEach(function (tr) {
     var t = S.data.tareas.find(function (x) { return String(x.k) === tr.dataset.k; });
     tr.querySelector('.t-nom').oninput = function () { t.nombre = this.value; };
     tr.querySelector('.t-um').oninput = function () { t.um = this.value; };
