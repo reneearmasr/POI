@@ -1087,8 +1087,25 @@ function ccDeRuta(ruta, centros) {
 }
 function ccDeNombre(nombre) {
   var n = norm(nombre); if (!n) return '';
-  var p = (S.data.panel || []).find(function (r) { return norm(r.uo) === n; }) || (S.data.panel || []).find(function (r) { return n.indexOf(norm(r.uo)) >= 0 || norm(r.uo).indexOf(n) >= 0; });
-  return p ? p.cc : '';
+  var ps = S.data.panel || [];
+  var p = ps.find(function (r) { return norm(r.uo) === n; }) || ps.find(function (r) { return n.indexOf(norm(r.uo)) >= 0 || norm(r.uo).indexOf(n) >= 0; });
+  if (p) return p.cc;
+  // Tolera erratas en el nombre (p. ej. «GESTÓN»): el más parecido, si la diferencia es mínima
+  var best = null, d2 = 1e9;
+  ps.forEach(function (r) { var d = distTxt(n, norm(r.uo)); if (d < d2) { d2 = d; best = r; } });
+  return best && d2 <= Math.max(2, Math.round(n.length * 0.06)) ? best.cc : '';
+}
+function distTxt(a, b) {
+  var m = a.length, k = b.length, prev = [], cur, i, j;
+  if (Math.abs(m - k) > 10) return 99;
+  for (j = 0; j <= k; j++) prev[j] = j;
+  for (i = 1; i <= m; i++) { cur = [i]; for (j = 1; j <= k; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[k];
+}
+function ccDeArchivo(nombre, centros) {
+  var t = String(nombre || '').replace(/\.[^.]+$/, '').toUpperCase().split(/[^A-Z0-9ÑÁÉÍÓÚ]+/);
+  var hits = centros.filter(function (c) { return t.indexOf(c) >= 0; });
+  return hits.length === 1 ? hits[0] : '';
 }
 function leerArchivo(f) {
   return new Promise(function (ok) { var rd = new FileReader(); rd.onload = function () { ok(rd.result); }; rd.onerror = function () { ok(null); }; rd.readAsArrayBuffer(f); });
@@ -1110,12 +1127,12 @@ function leerBulk(lista) {
         try {
           if (!buf) throw new Error('No se pudo leer el archivo.');
           var pa = leerPA(XLSX.read(buf, { type: 'array' }));
-          if (!base.cc) base.cc = ccDeNombre(pa.aoi.centro);
+          if (!base.cc) base.cc = ccDeNombre(pa.aoi.centro) || ccDeArchivo(f.name, centros);
           if (!pa.metas.length) throw new Error('El archivo no tiene metas con tareas o recursos.');
           // Una fila por meta (sec_func) de la AOI
           pa.metas.forEach(function (mt) {
             var fila = Object.assign({}, base, { x: metaPA(pa, mt), sf: mt.sf, aoi: pa.aoi.codigo });
-            if (!fila.cc) { fila.est = 'err'; fila.msg = 'No se reconoce el centro de costo (carpeta: ' + (ruta.split('/').slice(-2, -1)[0] || '—') + ').'; }
+            if (!fila.cc) { fila.est = 'err'; fila.msg = 'No se reconoce el centro de costo (PA 1: «' + (pa.aoi.centro || '—') + '»; carpeta: ' + (ruta.split('/').slice(-2, -1)[0] || '—') + '). Pon el nombre exacto del centro en la PA 1 o usa «Elegir carpeta».'; }
             S.bulk.filas.push(fila);
           });
         } catch (e) {
