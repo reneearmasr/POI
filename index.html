@@ -1157,8 +1157,10 @@ function prepararBulk() {
 }
 function repartirBulk(x, ps, ao) {
   var ok = [], dem = [];
-  x.recursos.forEach(function (r) {
-    var p = partidaRecurso(r, ps);
+  x.recursos.forEach(function (r0) {
+    // Montos a céntimos: el Excel puede traer más decimales (p. ej. 160317.975)
+    var yr = {}; Object.keys(r0.y || {}).forEach(function (k) { yr[k] = (r0.y[k] || []).map(function (v) { return r2(+v || 0); }); });
+    var r = Object.assign({}, r0, { y: yr }), p = partidaRecurso(r, ps);
     if (p) ok.push({ src: r, llave: p.llave, y: JSON.parse(JSON.stringify(r.y)) });
     else dem.push({ src: r, llave: '', motivo: 'Clasificador fuera del techo', y: JSON.parse(JSON.stringify(r.y)) });
   });
@@ -1170,8 +1172,12 @@ function repartirBulk(x, ps, ao) {
       var f = apm / tot, cel = [];
       its.forEach(function (o) { o.y[y] = o.y[y].map(function (v, m) { var n = Math.floor(v * f * 100) / 100; if (v) cel.push([o, m]); return n; }); });
       var falta = r2(apm - its.reduce(function (s, o) { return s + o.y[y].reduce(function (u, v) { return u + v; }, 0); }, 0));
-      if (cel.length && falta) { var c0 = cel[cel.length - 1]; c0[0].y[y][c0[1]] = r2(c0[0].y[y][c0[1]] + falta); }
-      its.forEach(function (o) { var e = o.src.y[y].map(function (v, m) { return r2(v - o.y[y][m]); }); if (e.some(function (v) { return v > 0; })) { var k = o.src.clasificador + '|' + o.src.nombre; excesos[k] = excesos[k] || { src: o.src, llave: o.llave, motivo: 'Excede la APM de la partida', y: nuevoY() }; excesos[k].y[y] = e; } });
+      if (cel.length && falta) {
+        // El ajuste de céntimos va a una celda que no supere lo pedido en ese mes
+        var c0 = cel.slice().reverse().find(function (c) { return r2(c[0].src.y[y][c[1]] - c[0].y[y][c[1]]) >= falta; }) || cel[cel.length - 1];
+        c0[0].y[y][c0[1]] = r2(c0[0].y[y][c0[1]] + falta);
+      }
+      its.forEach(function (o) { var e = o.src.y[y].map(function (v, m) { return Math.max(0, r2(v - o.y[y][m])); }); if (e.some(function (v) { return v > 0; })) { var k = o.src.clasificador + '|' + o.src.nombre; excesos[k] = excesos[k] || { src: o.src, llave: o.llave, motivo: 'Excede la APM de la partida', y: nuevoY() }; excesos[k].y[y] = e; } });
     });
   });
   Object.keys(excesos).forEach(function (k) { dem.push(excesos[k]); });
