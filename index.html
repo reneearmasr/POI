@@ -135,6 +135,7 @@ td.c{text-align:center}
 .yrs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 tr.par td{background:#f8f9fb;font-weight:500} tr.par td.l{background:#f8f9fb}
 tr.tg td,tr.tg td.l{background:#DDEFF8;font-weight:600;color:var(--ink2)} tr.tg .mono{font-weight:700}
+tr.mg td,tr.mg td.l{background:#B4C6E7;font-weight:700;color:var(--ink)} select.cod3{width:auto;min-width:64px;font-family:inherit} .pm3 input.r-nom{min-width:380px} .pm3 td.c.mono{text-align:center}
 tr.par input.mi{background:transparent;border-color:transparent;color:var(--ink2)}
 .tn{display:flex;gap:6px;align-items:center}
 input.cod{width:54px;padding:4px 6px;border:1px solid var(--line);border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:12px}
@@ -1697,7 +1698,7 @@ function htmlAo(a) {
     '<div class="tw"><table class="pm2"><thead></thead><tbody></tbody></table></div>' +
     '<div class="acts" style="margin-top:8px"><button class="btn sec sm addT" type="button">+ Tarea</button></div>' +
     '<h3>PA 3 · Programación financiera <span class="ylab"></span></h3>' +
-    '<p class="hint">Mismo orden que el PA 2: cada tarea (en celeste, con la suma de sus recursos) y debajo sus recursos. Cada recurso se asigna a una tarea y a una partida del techo (rubro + clasificador). La suma de recursos de cada partida no puede superar su techo del año; lo que exceda queda como propuesta no priorizada.</p>' +
+    '<p class="hint">Misma estructura del formato PA 3: la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos con su código (sec_func.tarea.n). En el código del recurso eliges su tarea; en Clasificador, la partida del techo (el FF se completa solo). La suma de recursos de cada partida no puede superar su techo del año; lo que exceda queda como propuesta no priorizada.</p>' +
     '<div class="tw"><table class="pm3"><thead></thead><tbody></tbody></table></div>' +
     '<div class="acts" style="margin-top:8px"><button class="btn sec sm addR" type="button">+ Recurso</button></div>' +
     '<div class="altz"></div>' +
@@ -1724,28 +1725,50 @@ function pintarAo(a) {
   }).join('');
   var pm = y === YS[0] && a.pa_propio && a.pa_m;
   box.querySelector('.pa-meta').innerHTML = !pm ? '' : '<div class="tw"><table><thead><tr><th class="l">Meta ' + esc(a.sec_func) + ' (fila del PA 2)</th><th>Repr.</th><th>Acum.</th><th>Unidad</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody><tr><td class="l">' + esc(a.nombre_ao) + '</td><td class="c">' + (a.pa_repr ? 'Sí' : 'No') + '</td><td class="c">' + (a.pa_acum !== false ? 'Sí' : 'No') + '</td><td>' + esc(a.pa_um || a.unidad_medida || '') + '</td>' + a.pa_m.map(function (v) { return '<td class="num">' + (Number(v) ? fmt2(v) : '') + '</td>'; }).join('') + '<td class="num"><b>' + fmt2(totAcum(a.pa_m, a.pa_acum !== false)) + '</b></td></tr></tbody></table></div><p class="hint">Meta física ' + YS[0] + ' tomada del formato PA 2; para cambiarla vuelve a importar el PA del área.</p>';
-  box.querySelector('.pm3 thead').innerHTML = '<tr><th class="l">Tarea · recurso</th><th>Tarea</th><th>Partida (techo)</th><th>Concepto</th><th>Unidad</th><th>N° previsión</th><th title="Código del ítem en el catálogo SIGA / CUBSO: vincula el recurso con el Cuadro de Necesidades">Ítem SIGA</th><th>Cant.</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th><th></th></tr>';
-  // PA 3 en el mismo orden que el PA 2: cada tarea (fila celeste) y debajo sus recursos
-  var rs = recursosDe(id), ts3 = tareasDe(id), cods = ts3.map(function (t) { return t.codigo; });
-  var filaR = function (r, lv) {
-    return '<tr data-k="' + r.k + '"><td class="l"><input class="tx r-nom" style="margin-left:' + (lv * 14 + 14) + 'px" value="' + esc(r.nombre) + '" placeholder="Recurso"></td><td><select class="r-tar">' + opcTareas(id, r.tarea) + '</select></td><td><select class="r-par">' + opcPartidas(id, r.llave) + '</select></td>' +
-      '<td><input class="sx r-con" value="' + esc(r.concepto || '') + '" placeholder="Concepto"></td><td><input class="sx r-um" value="' + esc(r.um) + '" placeholder="Unidad"></td><td><input class="sx r-prev" value="' + esc(r.prev) + '" placeholder="N° / año"></td><td><input class="sx r-item" value="' + esc(r.item || '') + '" placeholder="Código" inputmode="numeric" aria-label="Código de ítem SIGA"></td><td><input class="cx r-cant" value="' + esc(r.cant[y]) + '"></td>' +
+  // PA 3 con la estructura del formato: Código · Tarea / Recurso · Unidad · FF · Clasificador · N° previsión · Cant. · meses · Total
+  // Fila de la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos (sec_func.tarea.n)
+  box.querySelector('.pm3 thead').innerHTML = '<tr><th class="l">Código</th><th class="l">Tarea / Recurso</th><th>Unidad de medida</th><th>FF</th><th>Clasificador</th><th>N° único de previsión</th><th>Cant.</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th><th>Concepto</th><th title="Código del ítem en el catálogo SIGA / CUBSO: vincula el recurso con el Cuadro de Necesidades">Ítem SIGA</th><th></th></tr>';
+  var rs = recursosDe(id), ts3 = tareasDe(id), cods = ts3.map(function (t) { return t.codigo; }), sf = a.sec_func || '', ps3 = partidasDe(id);
+  var rubroP = function (p) { return p ? (p.rubro != null && p.rubro !== '' ? String(p.rubro).padStart(2, '0') : String(p.ff || '').split('-')[0].trim().padStart(2, '0')) : ''; };
+  var dupCl = {}; ps3.forEach(function (p) { dupCl[p.clasificador] = (dupCl[p.clasificador] || 0) + 1; });
+  var opcCl = function (sel) {
+    return '<option value="">Clasificador…</option>' + ps3.map(function (p) {
+      return '<option value="' + esc(p.llave) + '" title="' + esc(p.concepto || '') + '"' + (p.llave === sel ? ' selected' : '') + '>' + esc(p.clasificador + (dupCl[p.clasificador] > 1 ? ' (FF ' + rubroP(p) + ')' : '')) + '</option>';
+    }).join('');
+  };
+  var opcTar3 = function (sel) {
+    var ok = ts3.some(function (t) { return t.codigo === sel; });
+    return (ok ? '' : '<option value="" selected>Tarea…</option>') + ts3.map(function (t) { return '<option value="' + esc(t.codigo) + '"' + (t.codigo === sel ? ' selected' : '') + '>' + esc(sf + '.' + t.codigo) + '</option>'; }).join('');
+  };
+  var sumMes = function (lista) { return MES.map(function (x, m) { return r2(lista.reduce(function (s, r) { return s + (Number(r.y[y][m]) || 0); }, 0)); }); };
+  var celdasSuma = function (mm) { return mm.map(function (v) { return '<td class="num">' + (v ? fmt2(v) : '') + '</td>'; }).join('') + '<td class="num">' + fmt2(sum12(mm)) + '</td>'; };
+  var filaR = function (r, n) {
+    var p = ps3.find(function (q) { return q.llave === r.llave; });
+    return '<tr data-k="' + r.k + '"><td class="l nw"><select class="r-tar cod3" aria-label="Tarea del recurso">' + opcTar3(r.tarea) + '</select><span class="mono">.' + esc(r.num || n) + '</span></td>' +
+      '<td class="l"><input class="tx r-nom" value="' + esc(r.nombre) + '" placeholder="Recurso"></td>' +
+      '<td><input class="sx r-um" value="' + esc(r.um) + '" placeholder="Unidad"></td>' +
+      '<td class="c mono">' + esc(rubroP(p)) + '</td>' +
+      '<td><select class="r-par" aria-label="Clasificador">' + opcCl(r.llave) + '</select></td>' +
+      '<td><input class="sx r-prev" value="' + esc(r.prev) + '" placeholder="N° / año"></td>' +
+      '<td><input class="cx r-cant" value="' + esc(r.cant[y]) + '"></td>' +
       r.y[y].map(function (x, m) { return '<td><input class="mi r-m" data-m="' + m + '" value="' + (x ? fmt2(x) : '') + '" inputmode="decimal" aria-label="' + MES[m] + '"></td>'; }).join('') +
-      '<td class="num">' + fmt2(totR(r, y)) + '</td><td class="nw"><button class="mini r-fill" type="button" title="Repartir en 12 meses lo que falta de la partida">÷12</button> <button class="del r-del" type="button" title="Quitar">×</button></td></tr>';
+      '<td class="num">' + fmt2(totR(r, y)) + '</td>' +
+      '<td><input class="sx r-con" value="' + esc(r.concepto || '') + '" placeholder="Concepto"></td>' +
+      '<td><input class="sx r-item" value="' + esc(r.item || '') + '" placeholder="Código" inputmode="numeric" aria-label="Código de ítem SIGA"></td>' +
+      '<td class="nw"><button class="mini r-fill" type="button" title="Repartir en 12 meses lo que falta de la partida">÷12</button> <button class="del r-del" type="button" title="Quitar">×</button></td></tr>';
   };
-  var filaT = function (cod, nom, lv, mios) {
-    var mm = MES.map(function (x, m) { return r2(mios.reduce(function (s, r) { return s + (Number(r.y[y][m]) || 0); }, 0)); });
-    return '<tr class="tg"><td class="l" colspan="8"><div class="tn" style="padding-left:' + (lv * 14) + 'px"><span class="mono">' + esc(cod) + '</span>&nbsp;' + esc(nom) + '</div></td>' +
-      mm.map(function (v) { return '<td class="num">' + (v ? fmt2(v) : '') + '</td>'; }).join('') + '<td class="num">' + fmt2(sum12(mm)) + '</td>' +
-      '<td class="nw">' + (cod ? '<button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar un recurso a esta tarea">+ recurso</button>' : '') + '</td></tr>';
+  var filaT = function (cod, nom, lv, lista) {
+    return '<tr class="tg"><td class="l mono">' + esc(cod ? sf + '.' + cod : '') + '</td><td class="l" colspan="6"><div style="padding-left:' + (lv * 14) + 'px">' + esc(nom) + '</div></td>' +
+      celdasSuma(sumMes(lista)) + '<td colspan="2"></td><td class="nw">' + (cod ? '<button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar un recurso a esta tarea">+ recurso</button>' : '') + '</td></tr>';
   };
-  var h3 = ts3.map(function (t) {
+  var h3 = '<tr class="mg"><td class="l mono">' + esc(sf) + '</td><td class="l" colspan="6">' + esc(a.nombre_ao || '') + '</td>' + celdasSuma(sumMes(rs)) + '<td colspan="3"></td></tr>';
+  h3 += ts3.map(function (t) {
     var lv = t.codigo.split('.').length - 1, propios = rs.filter(function (r) { return r.tarea === t.codigo; });
     var bajo = rs.filter(function (r) { return r.tarea === t.codigo || String(r.tarea).indexOf(t.codigo + '.') === 0; });
-    return filaT(t.codigo, t.nombre, lv, bajo) + propios.map(function (r) { return filaR(r, lv); }).join('');
+    return filaT(t.codigo, t.nombre, lv, bajo) + propios.map(function (r, n) { return filaR(r, n + 1); }).join('');
   }).join('');
   var sueltos = rs.filter(function (r) { return cods.indexOf(r.tarea) < 0; });
-  if (sueltos.length) h3 += filaT('', 'Recursos sin tarea en el PA 2 (asígnales una tarea)', 0, sueltos) + sueltos.map(function (r) { return filaR(r, 0); }).join('');
+  if (sueltos.length) h3 += filaT('', 'Recursos sin tarea en el PA 2 (asígnales una tarea)', 0, sueltos) + sueltos.map(function (r, n) { return filaR(r, n + 1); }).join('');
   box.querySelector('.pm3 tbody').innerHTML = h3;
   resumen(a);
   enlazarTablas(a);
@@ -1815,7 +1838,7 @@ function enlazarTablas(a) {
     tr.querySelector('.r-item').oninput = function () { r.item = this.value.replace(/\s/g, ''); };
     tr.querySelector('.r-cant').oninput = function () { r.cant[S.anio[id]] = this.value; };
     tr.querySelector('.r-tar').onchange = function () { r.tarea = this.value; pintarAo(a); };
-    tr.querySelector('.r-par').onchange = function () { r.llave = this.value; resumen(a); };
+    tr.querySelector('.r-par').onchange = function () { r.llave = this.value; pintarAo(a); };
     tr.querySelectorAll('.r-m').forEach(function (inp) {
       inp.oninput = function () { var v = pn(inp.value); r.y[S.anio[id]][+inp.dataset.m] = isNaN(v) ? 0 : v; };
       inp.onchange = function () { pintarAo(a); };
