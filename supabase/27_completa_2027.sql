@@ -1,4 +1,4 @@
--- 27_completa_2027.sql · PROPUESTA (no aplicada)
+-- 27_completa_2027.sql · aplicado el 14/12/2026
 -- Decisión de Renee (2026-12-14): una actividad cuenta como «Completa» midiendo solo 2027.
 -- 2028 y 2029 en cero ya no impiden que esté completa.
 -- Cambia en poi.panel(per) solo dos condiciones:

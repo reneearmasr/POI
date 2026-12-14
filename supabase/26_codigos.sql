@@ -1,5 +1,5 @@
 -- =====================================================================
--- 26 · Código jerárquico sec_func → tarea → recurso (propuesta, 14/12/2026)
+-- 26 · Código jerárquico sec_func → tarea → recurso (aplicado el 14/12/2026)
 --   PA 2: código de la tarea   = sec_func.tarea          (ej. 0028.1, 0028.1.1)
 --   PA 3: código del recurso    = sec_func.tarea.num      (ej. 0028.1.1, 0028.1.2)
 --   El número del recurso (pm3_recurso.num) ya existe y lo asigna el trigger
