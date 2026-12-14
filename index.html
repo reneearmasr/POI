@@ -1392,15 +1392,16 @@ function progAo(id, y) { return r2(recursosDe(id).reduce(function (s, r) { retur
 
 function estadoAo(a) {
   var ficha = !!(a.descripcion && a.indicador && a.medio), pri = !!a.prioridad;
-  var fisica = YS.every(function (y) { return reprAnio(a.id_ao, y) > 0; });
-  var cuadra = partidasDe(a.id_ao).every(function (p) { return YS.every(function (y) { return progPartida(a.id_ao, p.llave, y) === apmP(p, y); }); });
+  // «Completa» se mide solo con el primer año (Renee, 2026-12-14): 2028 y 2029 en cero no lo impiden
+  var fisica = reprAnio(a.id_ao, YS[0]) > 0;
+  var cuadra = partidasDe(a.id_ao).every(function (p) { return progPartida(a.id_ao, p.llave, YS[0]) === apmP(p, YS[0]); });
   var cmn = !(S.data.cmn && (S.data.cmn.dif_aos || []).indexOf(a.id_ao) >= 0);
   return { ok: ficha && pri && fisica && cuadra && cmn, ficha: ficha, pri: pri, fisica: fisica, cuadra: cuadra, cmn: cmn };
 }
 function chipAo(a) {
   var e = estadoAo(a);
   if (e.ok) return '<span class="chip ok">Completa</span>';
-  var f = []; if (!e.ficha) f.push('PA 1'); if (!e.pri) f.push('prioridad'); if (!e.fisica) { var yf = YS.find(function (y) { return !reprAnio(a.id_ao, y); }) || YS[0]; f.push('PA 2 (sin meta ' + yf + ')'); } if (!e.cuadra) f.push('PA 3'); if (!e.cmn) f.push('cuadre CMN');
+  var f = []; if (!e.ficha) f.push('PA 1'); if (!e.pri) f.push('prioridad'); if (!e.fisica) f.push('PA 2 (sin meta ' + YS[0] + ')'); if (!e.cuadra) f.push('PA 3'); if (!e.cmn) f.push('cuadre CMN');
   return f.length >= 3 ? '<span class="chip warn">Pendiente</span>' : '<span class="chip info">Falta ' + f.join(', ') + '</span>';
 }
 
