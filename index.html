@@ -1163,32 +1163,29 @@ function prepararBulk() {
   sig();
 }
 function repartirBulk(x, ps, ao) {
-  var ok = [], dem = [];
+  // Cada recurso del Excel es una fila con su código y su monto: no se parte por el techo.
+  var ok = [], fuera = [], excesos = [], cent = 0;
   x.recursos.forEach(function (r0) {
     // Montos a céntimos: el Excel puede traer más decimales (p. ej. 160317.975)
     var yr = {}; Object.keys(r0.y || {}).forEach(function (k) { yr[k] = (r0.y[k] || []).map(function (v) { return r2(+v || 0); }); });
     var r = Object.assign({}, r0, { y: yr }), p = partidaRecurso(r, ps);
     if (p) ok.push({ src: r, llave: p.llave, y: JSON.parse(JSON.stringify(r.y)) });
-    else dem.push({ src: r, llave: '', motivo: 'Clasificador fuera del techo', y: JSON.parse(JSON.stringify(r.y)) });
+    else fuera.push(r);
   });
-  var excesos = {};
   ps.forEach(function (p) {
     YS.forEach(function (y) {
       var its = ok.filter(function (o) { return o.llave === p.llave; }), tot = r2(its.reduce(function (s, o) { return s + o.y[y].reduce(function (u, v) { return u + v; }, 0); }, 0)), apm = apmP(p, y);
       if (tot <= apm || !tot) return;
-      var f = apm / tot, cel = [];
-      its.forEach(function (o) { o.y[y] = o.y[y].map(function (v, m) { var n = Math.floor(v * f * 100) / 100; if (v) cel.push([o, m]); return n; }); });
-      var falta = r2(apm - its.reduce(function (s, o) { return s + o.y[y].reduce(function (u, v) { return u + v; }, 0); }, 0));
-      if (cel.length && falta) {
-        // El ajuste de céntimos va a una celda que no supere lo pedido en ese mes
-        var c0 = cel.slice().reverse().find(function (c) { return r2(c[0].src.y[y][c[1]] - c[0].y[y][c[1]]) >= falta; }) || cel[cel.length - 1];
-        c0[0].y[y][c0[1]] = r2(c0[0].y[y][c0[1]] + falta);
-      }
-      its.forEach(function (o) { var e = o.src.y[y].map(function (v, m) { return Math.max(0, r2(v - o.y[y][m])); }); if (e.some(function (v) { return v > 0; })) { var k = o.src.clasificador + '|' + o.src.nombre; excesos[k] = excesos[k] || { src: o.src, llave: o.llave, motivo: 'Excede la APM de la partida', y: nuevoY() }; excesos[k].y[y] = e; } });
+      var dif = r2(tot - apm);
+      if (dif <= 1) {
+        // Solo céntimos del redondeo de decimales del Excel: se descuentan de la celda mayor, en la misma fila
+        var c0 = null;
+        its.forEach(function (o) { o.y[y].forEach(function (v, m) { if (!c0 || v > c0[0].y[y][c0[1]]) c0 = [o, m]; }); });
+        c0[0].y[y][c0[1]] = r2(c0[0].y[y][c0[1]] - dif); cent++;
+      } else excesos.push((p.clasificador || '') + ' (FF ' + String(p.ff || '').split('-')[0] + ') ' + y + ': S/ ' + fmt(tot) + ' supera el techo de S/ ' + fmt(apm));
     });
   });
-  Object.keys(excesos).forEach(function (k) { dem.push(excesos[k]); });
-  return { ok: ok, dem: dem };
+  return { ok: ok, dem: [], fuera: fuera, excesos: excesos, cent: cent };
 }
 function validarBulk() {
   var vistos = {};
@@ -1200,10 +1197,17 @@ function validarBulk() {
     if (!a) { f.est = 'err'; f.msg = 'El sec_func ' + f.sf + ' no corresponde a ninguna actividad de ' + f.cc + '.'; return; }
     f.ao = a; f.rep = repartirBulk(f.x, (d.partidas || []).filter(function (p) { return p.id_ao === a.id_ao; }), a);
     var tot = function (arr) { return r2(arr.reduce(function (s, r) { return s + r.y[YS[0]].reduce(function (u, v) { return u + v; }, 0); }, 0)); };
-    f.prop = r2(f.x.recursos.reduce(function (s, r) { return s + r.y[YS[0]].reduce(function (u, v) { return u + v; }, 0); }, 0)); f.prio = tot(f.rep.ok); f.nopri = tot(f.rep.dem); f.techo = r2(a['apm_' + YS[0]] || 0);
+    f.prop = r2(f.x.recursos.reduce(function (s, r) { return s + r.y[YS[0]].reduce(function (u, v) { return u + v; }, 0); }, 0)); f.prio = tot(f.rep.ok); f.techo = r2(a['apm_' + YS[0]] || 0);
+    if (f.rep.fuera.length || f.rep.excesos.length) {
+      var fu = f.rep.fuera.map(function (r) { return (r.clasificador || 'sin clasificador') + ' «' + String(r.nombre || '').slice(0, 40) + '»'; });
+      f.est = 'err'; f.msg = (fu.length ? 'Clasificador que no está en la APM de la actividad: ' + fu.slice(0, 3).join('; ') + (fu.length > 3 ? ' y ' + (fu.length - 3) + ' más' : '') + '. ' : '') +
+        (f.rep.excesos.length ? 'El Excel supera el techo: ' + f.rep.excesos.slice(0, 3).join('; ') + (f.rep.excesos.length > 3 ? ' y ' + (f.rep.excesos.length - 3) + ' más' : '') + '. ' : '') +
+        'Corrige el Excel (o solicita una NMP) y vuelve a cargarlo.';
+      return;
+    }
     var reg = d.registro && d.registro.estado;
     var aj = f.x.pa && f.x.pa.meta && f.x.pa.meta.ajustes;
-    f.est = 'ok'; f.sel = true; f.msg = (reg && reg !== 'EN REGISTRO' ? 'Registro del área: ' + reg.toLowerCase() + ' (OPP puede importar igual). ' : '') + (aj ? aj + (aj === 1 ? ' recurso pasa' : ' recursos pasan') + ' a la subtarea bajo la que están en el PA 3, con nuevo número.' : ''); f.msgReg = f.msg;
+    f.est = 'ok'; f.sel = true; f.msg = (reg && reg !== 'EN REGISTRO' ? 'Registro del área: ' + reg.toLowerCase() + ' (OPP puede importar igual). ' : '') + (aj ? aj + (aj === 1 ? ' recurso pasa' : ' recursos pasan') + ' a la subtarea bajo la que están en el PA 3, con nuevo número. ' : '') + (f.rep.cent ? 'Se quitaron céntimos de redondeo de los decimales del Excel para cuadrar con el techo.' : ''); f.msgReg = f.msg;
     (vistos[a.id_ao] = vistos[a.id_ao] || []).push(f);
   });
   Object.keys(vistos).forEach(function (k) {
@@ -1228,14 +1232,14 @@ function pintarPrevBulk() {
   var filas = fs.slice().sort(function (a, b) { return (orden[a.est] - orden[b.est]) || String(a.cc).localeCompare(String(b.cc)) || a.ruta.localeCompare(b.ruta); });
   var chip = { ok: '<span class="chip info">Listo</span>', dup: '<span class="chip neu">Duplicado</span>', err: '<span class="chip bad">Revisar</span>', nopm: '<span class="chip neu">No es PA</span>', hecho: '<span class="chip ok">Importado</span>', falla: '<span class="chip bad">Error</span>' };
   $('bulkPrev').innerHTML = '<p class="hint">' + fs.length + ' metas leídas · <b>' + n('ok') + ' listas</b>' + (n('dup') ? ' · ' + n('dup') + ' duplicadas' : '') + (n('err') ? ' · ' + n('err') + ' por revisar' : '') + (n('nopm') ? ' · ' + n('nopm') + ' archivos sin formato PA' : '') + (n('hecho') ? ' · ' + n('hecho') + ' importadas' : '') + (n('falla') ? ' · ' + n('falla') + ' con error' : '') + '. Cada importación reemplaza la programación ' + YS[0] + ' de la meta (queda en el Historial).</p>' +
-    '<div class="tw"><table class="pnl bulk-t"><thead><tr><th></th><th class="l">Archivo</th><th>Centro de costo</th><th class="l">AOI · meta</th><th>Tareas · recursos</th><th>Propuesta ' + YS[0] + '</th><th>Techo ' + YS[0] + '</th><th>Priorizado</th><th>No priorizado</th><th>Estado</th></tr></thead><tbody>' +
+    '<div class="tw"><table class="pnl bulk-t"><thead><tr><th></th><th class="l">Archivo</th><th>Centro de costo</th><th class="l">AOI · meta</th><th>Tareas · recursos</th><th>Excel ' + YS[0] + ' (S/)</th><th>Techo ' + YS[0] + ' (S/)</th><th>Estado</th></tr></thead><tbody>' +
     filas.map(function (f) {
       var i = fs.indexOf(f), puede = f.est === 'ok' || f.est === 'dup';
       return '<tr class="b-' + f.est + '"><td><input type="checkbox" data-b="' + i + '"' + (puede && f.sel ? ' checked' : '') + (puede ? '' : ' disabled') + ' aria-label="Importar ' + esc(f.nombre) + '"></td>' +
         '<td class="l"><b>' + esc(f.nombre) + '</b><div class="uo">' + esc(f.ruta) + '</div></td><td>' + esc(f.cc || '—') + '</td>' +
         '<td class="l">' + (f.aoi ? '<span class="sf">' + esc(f.aoi) + '</span><br>' : '') + (f.ao ? '<b>' + esc(f.ao.id_ao) + '</b> · sec_func ' + esc(f.sf) + '<div class="uo">' + esc((f.x && f.x.pm1.nombre_ao) || f.ao.nombre_ao || f.ao.finalidad || '') + '</div>' : (f.sf ? 'sec_func ' + esc(f.sf) : '—')) + '</td>' +
         '<td class="num nw">' + (f.x ? f.x.tareas.length + ' · ' + f.x.recursos.length : '—') + '</td>' +
-        '<td class="num">' + (f.ao ? fmt(f.prop) : '—') + '</td><td class="num">' + (f.ao ? fmt(f.techo) : '—') + '</td><td class="num">' + (f.ao ? fmt(f.prio) : '—') + '</td><td class="num">' + (f.ao && f.nopri ? fmt(f.nopri) : '—') + '</td>' +
+        '<td class="num">' + (f.ao ? fmt(f.prop) : '—') + '</td><td class="num">' + (f.ao ? fmt(f.techo) : '—') + '</td>' +
         '<td>' + chip[f.est] + (f.msg ? '<div class="uo">' + esc(f.msg) + '</div>' : '') + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<div class="acts"><button class="btn" type="button" id="bBulkGo"' + (sel.length ? '' : ' disabled') + '>Importar ' + sel.length + (sel.length === 1 ? ' archivo' : ' archivos') + '</button><button class="btn sec" type="button" id="bBulkX">Cancelar</button><span class="msg" id="bulkRes"></span></div>';
