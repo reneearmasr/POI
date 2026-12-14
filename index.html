@@ -265,6 +265,9 @@ details.pa1>summary{padding:10px 14px;font-weight:500;cursor:pointer}
 .pa1-b textarea.inp{min-height:60px;resize:vertical}
 .pa-blk{margin-top:14px}.pa-blk+.pa-blk{border-top:1px dashed var(--line);padding-top:14px}
 .pa-blk .acts{margin-top:8px}
+.pa-blk>.ao,.pa-blk>.pa-mh{background:#F4F8FB;border:1px solid var(--line);box-shadow:none;border-radius:10px;margin-bottom:10px}
+.pa-mh{cursor:default}
+.ao-h .fx{font-size:12px;color:var(--acc);white-space:nowrap}.ao-h .fx::after{content:' ▾'}
 .pa-meta{margin:6px 0 8px}
 .pa-meta table td{background:#eaf6fc}
 .red-ao{color:var(--warn);margin:6px 0 0}
@@ -418,6 +421,7 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
       <p class="hint">Programación multianual (tres años) ajustada a la APM: ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). Lo que la propuesta del área no alcanza dentro del techo APM queda como <b>propuesta no priorizada</b>: no se pierde y sirve para la consistencia con el PIA.</p>
       <div id="bulkBox" class="hidden"></div>
       <div id="aoList"></div>
+      <div id="regBox"></div>
     </div>
     <div id="tHist" class="hidden">
       <div class="panel">
@@ -435,9 +439,8 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
     </div>
     <div id="tCmn" class="hidden"><div id="cmnBox"></div></div>
     <div id="tNmp" class="hidden">
-      <div class="subt" role="tablist"><button type="button" data-s="sNmp" class="on">Modificaciones presupuestarias (NMP)</button><button type="button" data-s="sCert">Certificaciones solicitadas</button><button type="button" data-s="sAlt">Altas de tareas y recursos</button></div>
+      <div class="subt" role="tablist"><button type="button" data-s="sNmp" class="on">Modificaciones presupuestarias (NMP)</button><button type="button" data-s="sCert">Certificaciones solicitadas</button></div>
       <div id="sCert" class="hidden"><div id="certBox"></div></div>
-      <div id="sAlt" class="hidden"><div id="altBox"></div></div>
       <div id="sNmp">
       <div class="panel hidden" id="pBandeja">
         <h2>Bandeja OPP · solicitudes por revisar</h2>
@@ -934,7 +937,7 @@ function registroHtml() {
     '<p class="sub">' + esc(txt) + (inc && (e === 'EN REGISTRO' || e === 'OBSERVADO') ? ' Hay ' + inc + (inc === 1 ? ' actividad incompleta.' : ' actividades incompletas.') : '') + '</p></div>';
 }
 function enlazarRegistro() {
-  $('aoList').querySelectorAll('[data-rg]').forEach(function (b) {
+  $('regBox').querySelectorAll('[data-rg]').forEach(function (b) {
     b.onclick = function () {
       var op = b.dataset.rg, obs = '', inc = (S.data.aos || []).filter(function (a) { return !estadoAo(a).ok; }).length;
       if (op === 'enviar' && !confirm((inc ? 'Hay ' + inc + ' actividad(es) incompleta(s).\n\n' : '') + 'Al enviar, tu programación pasa a revisión de OPP y ya no podrás modificarla salvo que OPP la observe o la habilite.\n\n¿Enviar?')) return;
@@ -1604,6 +1607,9 @@ function leerApm(file) {
 }
 function pintarProg() {
   var d = S.data;
+  // Con un centro de costo elegido, «Importar formatos PA» y «Registro del centro de costo» van al final, después de las AOI
+  $('tProg').insertBefore($('bulkBox'), S.cc ? $('regBox') : $('aoList'));
+  $('regBox').innerHTML = '';
   $('bulkBox').classList.toggle('hidden', S.sesion.rol !== 'OPP');
   if (S.sesion.rol === 'OPP') pintarBulk();
   if (S.sesion.rol === 'OPP' && !S.cc) { pintarPanel(); return; }
@@ -1611,9 +1617,10 @@ function pintarProg() {
   if (!d.aos.length) { $('aoList').innerHTML = '<p class="empty">' + (S.sesion.rol === 'OPP' ? 'Elige un centro de costo arriba.' : 'No hay actividades registradas para tu centro de costo.') + '</p>'; return; }
   // Metas agrupadas por AOI (ficha PA 1); las que aún no tienen AOI van al final
   var aois = d.aoi || [], sinAoi = d.aos.filter(function (a) { return !a.aoi || !aois.some(function (x) { return x.codigo === a.aoi; }); });
-  $('aoList').innerHTML = registroHtml() +
+  $('aoList').innerHTML =
     aois.map(function (x) { return htmlAoi(x, d.aos.filter(function (a) { return a.aoi === x.codigo; })); }).join('') +
     (sinAoi.length ? '<div class="aoi-g"><div class="aoi-h"><div><span class="eyeb">Sin AOI</span><h2>Metas sin ficha PA 1</h2><p class="sub">Se asignan a su AOI al importar los formatos PA del área.</p></div></div>' + sinAoi.map(function (a) { return htmlAo(a, true); }).join('') + '</div>' : '');
+  $('regBox').innerHTML = registroHtml();
   d.aos.forEach(enlazarAo);
   aois.forEach(enlazarAoi);
   enlazarRegistro();
@@ -1659,11 +1666,11 @@ function htmlAoi(x, aos) {
     // PA 2 y PA 3 de la AOI con la misma presentación del PA 1: una barra desplegable con todas sus metas
     '<details class="pa1 pa2d"' + (S.paAbierto[x.codigo + '|2'] ? ' open' : '') + '><summary>PA 2 · Programación física de las metas</summary><div class="pa1-b">' + anosAoi(x.codigo, aos) +
     '<p class="hint">' + hintPa2() + '</p>' +
-    aos.map(function (a) { return '<div class="pa-blk" id="pa2-' + a.id_ao + '">' + bloquePa2(a) + accionesPa(a, 'Guardar meta ' + a.id_ao) + '</div>'; }).join('') + '</div></details>' +
+    aos.map(function (a) { return '<div class="pa-blk" id="pa2-' + a.id_ao + '">' + htmlAo(a, false) + bloquePa2(a) + accionesPa(a, 'Guardar meta ' + a.id_ao) + '</div>'; }).join('') + '</div></details>' +
     '<details class="pa1 pa3d"' + (S.paAbierto[x.codigo + '|3'] ? ' open' : '') + '><summary>PA 3 · Programación financiera de las metas</summary><div class="pa1-b">' + anosAoi(x.codigo, aos) +
     '<p class="hint">' + hintPa3() + '</p>' +
-    aos.map(function (a) { return '<div class="pa-blk" id="pa3-' + a.id_ao + '">' + bloquePa3(a) + accionesPa(a, 'Guardar meta ' + a.id_ao) + '</div>'; }).join('') + '</div></details>' +
-    aos.map(function (a) { return htmlAo(a, false); }).join('') + '</div>';
+    aos.map(function (a) { return '<div class="pa-blk" id="pa3-' + a.id_ao + '">' + cabMeta(a, 'pa-mh') + bloquePa3(a) + accionesPa(a, 'Guardar meta ' + a.id_ao) + '</div>'; }).join('') + '</div></details>' +
+    '</div>';
 }
 function anosAoi(cod, aos) {
   var y = S.anio[aos[0] && aos[0].id_ao] || YS[0];
@@ -1719,9 +1726,14 @@ function cajaAo(id) {
     querySelectorAll: function (sel) { var out = []; rs.forEach(function (r) { out = out.concat(Array.prototype.slice.call(r.querySelectorAll(sel))); }); return out; }
   };
 }
+// Encabezado de la meta: código, sec_func, nombre, monto y estado
+function cabMeta(a, cls, extra) {
+  return '<div class="ao-h' + (cls ? ' ' + cls : '') + '"><span class="id">' + a.id_ao + '</span><span class="sf">Sec_func ' + esc(a.sec_func) + '</span><span class="nm">' + esc(a.nombre_ao || a.finalidad) + '</span><span class="m num">S/ ' + fmt(apmA(a, YS[0])) + '</span><span class="st">' + chipAo(a) + '</span>' + (extra || '') + '</div>';
+}
 function htmlAo(a, conPa) {
   if (YS.indexOf(S.anio[a.id_ao]) < 0) S.anio[a.id_ao] = YS[0];
-  return '<div class="ao" id="ao-' + a.id_ao + '"><div class="ao-h"><span class="id">' + a.id_ao + '</span><span class="sf">Sec_func ' + esc(a.sec_func) + '</span><span class="nm">' + esc(a.nombre_ao || a.finalidad) + '</span><span class="m num">S/ ' + fmt(apmA(a, YS[0])) + '</span><span class="st">' + chipAo(a) + '</span></div>' +
+  // conPa: meta sin AOI, con su PA 2 y PA 3 dentro. Si no, es el encabezado de la meta dentro del PA 2 de su AOI y abre su ficha
+  return '<div class="ao' + (conPa ? '' : ' ao-en-pa') + '" id="ao-' + a.id_ao + '">' + cabMeta(a, '', conPa ? '' : '<span class="fx">Ficha de la meta</span>') +
     '<div class="ao-b hidden">' +
     '<div class="ctx"><div><b>OEI</b>' + esc(a.oei) + '</div><div><b>AEI</b>' + esc(a.aei) + '</div><div><b>' + (a.tipo === 'Inversiones' ? 'Inversión' : 'Producto') + '</b>' + esc(a.producto) + (a.cui ? ' · <b style="display:inline">CUI</b> ' + esc(a.cui) : '') + '</div><div><b>Actividad / acción</b>' + esc(a.actividad_efp) + '</div><div><b>Finalidad</b>' + esc(a.finalidad) + '</div><div><b>Sec_func temporal</b>' + esc(a.sec_func) + '</div></div>' +
     peiAoHtml(a) +
@@ -1742,8 +1754,8 @@ function htmlAo(a, conPa) {
       ? '<div class="yrs" role="tablist">' + YS.map(function (y) { return '<button type="button" data-y="' + y + '" class="' + (S.anio[a.id_ao] === y ? 'on' : '') + '">' + y + '</button>'; }).join('') + '</div>' +
         '<h3>PA 2 · Programación física <span class="ylab"></span></h3><p class="hint">' + hintPa2() + '</p>' + bloquePa2(a) +
         '<h3>PA 3 · Programación financiera <span class="ylab"></span></h3><p class="hint">' + hintPa3() + '</p>' + bloquePa3(a)
-      : '<p class="hint">La programación física (tareas) y financiera (recursos) de esta meta se registra en las barras <b>PA 2</b> y <b>PA 3</b> de la AOI, arriba.</p>') +
-    '<div class="acts"><button class="btn bSave" type="button">' + (conPa ? 'Guardar actividad' : 'Guardar meta') + '</button><span class="msg"></span></div></div></div>';
+      : '') +
+    (conPa ? '<div class="acts"><button class="btn bSave" type="button">Guardar actividad</button><span class="msg"></span></div>' : '<p class="hint">Los cambios de la ficha se guardan con «Guardar meta», debajo de las tareas.</p>') + '</div></div>';
 }
 
 function opcTareas(id, sel) { var ts = tareasDe(id); return (ts.some(function (t) { return t.codigo === sel; }) ? '' : '<option value="" selected>Tarea…</option>') + ts.map(function (t) { return '<option value="' + esc(t.codigo) + '"' + (t.codigo === sel ? ' selected' : '') + '>' + esc(t.codigo) + '</option>'; }).join(''); }
@@ -1826,7 +1838,7 @@ function resumen(a) {
     var ap = apmP(p, y), pr = progPartida(id, p.llave, y), d = r2(ap - pr);
     return '<tr><td class="l">' + esc('FF' + p.ff.split('-')[0] + ' · ' + p.clasificador + ' · ' + p.concepto) + '</td><td class="num">' + fmt2(ap) + '</td><td class="num">' + fmt2(pr) + '</td><td class="num ' + (d === 0 ? 'd0' : 'dn') + '">' + fmt2(d) + '</td></tr>';
   }).join('');
-  box.querySelector('.st').innerHTML = chipAo(a);
+  box.querySelectorAll('.st').forEach(function (e) { e.innerHTML = chipAo(a); });
   var dm = demandaDe(id);
   box.querySelector('.dem').innerHTML = !dm.length ? '' : '<h4>Propuesta no priorizada (fuera del techo APM)</h4><p class="hint">Forma parte de la propuesta del área pero no entra en el proyecto de ley. Se usa en la consistencia del POI con el PIA o para sustentar una NMP.</p><div class="tw"><table><thead><tr><th class="l">Recurso</th><th>Clasificador</th><th>Tarea</th>' + YS.map(function (yy) { return '<th>' + yy + ' (S/)</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
     dm.map(function (r) { return '<tr data-k="' + r.k + '"><td class="l">' + esc(r.nombre) + '</td><td class="mono">' + esc(r.clasificador) + '</td><td>' + esc(r.tarea) + '</td>' + YS.map(function (yy) { return '<td class="num">' + fmt2(totR(r, yy)) + '</td>'; }).join('') + '<td><button class="del d-del" type="button" title="Quitar">×</button></td></tr>'; }).join('') + '</tbody></table></div>';
@@ -1955,7 +1967,7 @@ function guardarAo(a, origen, alTerminar, boton) {
         S.data.tareas = S.data.tareas.filter(function (t) { return t.id_ao !== a.id_ao; }).concat(d.tareas.filter(function (t) { return t.id_ao === a.id_ao; }).map(function (t) { t.k = 's' + (++S.seq); return t; }));
         S.data.recursos = S.data.recursos.filter(function (r) { return r.id_ao !== a.id_ao; }).concat(d.recursos.filter(function (r) { return r.id_ao === a.id_ao; }).map(function (r) { r.k = 's' + (++S.seq); return r; }));
       }
-      box.querySelector('.ao-h .nm').textContent = a.nombre_ao || a.finalidad;
+      box.querySelectorAll('.ao-h .nm').forEach(function (e) { e.textContent = a.nombre_ao || a.finalidad; });
       pintarAo(a);
       pintarKpis();
       msg = btn.parentNode.querySelector('.msg');
