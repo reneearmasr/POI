@@ -418,7 +418,7 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
   <main>
     <div id="tProg">
       <div class="kpis" id="kpis"></div>
-      <p class="hint">Programación multianual (tres años) ajustada a la APM: ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). Lo que la propuesta del área no alcanza dentro del techo APM queda como <b>propuesta no priorizada</b>: no se pierde y sirve para la consistencia con el PIA.</p>
+      <p class="hint">Programación multianual (tres años) ajustada a la APM: ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). La programación de cada partida no puede superar su techo APM.</p>
       <div id="bulkBox" class="hidden"></div>
       <div id="aoList"></div>
       <div id="regBox"></div>
@@ -672,10 +672,9 @@ var CMN_COLS = ['Año', 'Centro de costo', 'Meta', 'Actividad operativa', 'FF', 
 S.cmnY = null; S.cmnUp = null;
 function ck(c) { return String(c || '').replace(/\D/g, ''); }
 function estCmn(f, cargado) {
-  var tot = r2(+f.prio + +f.nopri), c = +f.cmn;
+  var tot = r2(+f.prio), c = +f.cmn;
   if (!cargado) return ['neu', 'Sin CMN', 0];
-  if (Math.abs(c - tot) <= 1) return ['ok', 'Cuadra con la propuesta', r2(c - tot)];
-  if (Math.abs(c - +f.prio) <= 1) return ['ok', 'Cuadra con lo priorizado', r2(c - +f.prio)];
+  if (Math.abs(c - tot) <= 1) return ['ok', 'Cuadra', r2(c - tot)];
   if (!tot) return ['warn', 'Solo en el CMN', c];
   if (!c) return ['warn', 'Falta en el CMN', -tot];
   return ['warn', 'Difiere', r2(c - tot)];
@@ -694,9 +693,9 @@ function pintarCmn() {
 }
 function cmnResumen(j) {
   var rs = j.resumen || [], car = rs.filter(function (r) { return r.cargado; }).length;
-  return '<div class="panel"><h2>Cuadre por centro de costo · ' + YS[0] + '</h2><p class="sub">' + car + ' de ' + rs.length + ' centros de costo tienen CMN del SIGA cargado. Costeo POI = bienes, servicios y activos del PA 3 (priorizado + no priorizado). Haz clic en una fila para ver el detalle.</p>' +
-    '<div class="tw"><table class="pnl cmn-t"><thead><tr><th class="l">Centro de costo</th><th>Costeo POI ' + YS[0] + ' (S/)</th><th>Priorizado (S/)</th><th>CMN SIGA (S/)</th><th>Diferencia (S/)</th><th>AO que difieren</th><th>Metas sin vincular</th><th>CMN cargado</th></tr></thead><tbody>' +
-    rs.map(function (r) { var d = r2(+r.cmn - +r.poi); return '<tr data-cc="' + esc(r.cc) + '"><td class="l"><b>' + esc(r.cc) + '</b></td><td class="num">' + (+r.poi ? fmt(r.poi) : '—') + '</td><td class="num">' + (+r.prio ? fmt(r.prio) : '—') + '</td><td class="num">' + (r.cargado ? fmt(r.cmn) : '—') + '</td><td class="num ' + (!r.cargado ? '' : Math.abs(d) <= 1 ? 'd0' : 'dn') + '">' + (r.cargado ? fmt2(d) : '—') + '</td><td class="num">' + (r.cargado ? r.difs : '—') + '</td><td class="num">' + (r.cargado ? r.sin_vinculo : '—') + '</td><td>' + (r.cargado ? '<span class="chip ' + (r.difs || r.sin_vinculo ? 'warn' : 'ok') + '">' + esc(r.fecha) + '</span>' : '<span class="chip neu">Sin CMN</span>') + '</td></tr>'; }).join('') +
+  return '<div class="panel"><h2>Cuadre por centro de costo · ' + YS[0] + '</h2><p class="sub">' + car + ' de ' + rs.length + ' centros de costo tienen CMN del SIGA cargado. Programado POI = bienes, servicios y activos del PA 3. Haz clic en una fila para ver el detalle.</p>' +
+    '<div class="tw"><table class="pnl cmn-t"><thead><tr><th class="l">Centro de costo</th><th>Programado POI ' + YS[0] + ' (S/)</th><th>CMN SIGA (S/)</th><th>Diferencia (S/)</th><th>AO que difieren</th><th>Metas sin vincular</th><th>CMN cargado</th></tr></thead><tbody>' +
+    rs.map(function (r) { var d = r2(+r.cmn - +r.prio); return '<tr data-cc="' + esc(r.cc) + '"><td class="l"><b>' + esc(r.cc) + '</b></td><td class="num">' + (+r.prio ? fmt(r.prio) : '—') + '</td><td class="num">' + (r.cargado ? fmt(r.cmn) : '—') + '</td><td class="num ' + (!r.cargado ? '' : Math.abs(d) <= 1 ? 'd0' : 'dn') + '">' + (r.cargado ? fmt2(d) : '—') + '</td><td class="num">' + (r.cargado ? r.difs : '—') + '</td><td class="num">' + (r.cargado ? r.sin_vinculo : '—') + '</td><td>' + (r.cargado ? '<span class="chip ' + (r.difs || r.sin_vinculo ? 'warn' : 'ok') + '">' + esc(r.fecha) + '</span>' : '<span class="chip neu">Sin CMN</span>') + '</td></tr>'; }).join('') +
     '</tbody></table></div></div>';
 }
 function cmnCentro(j) {
@@ -704,18 +703,18 @@ function cmnCentro(j) {
   var fs = (j.filas || []).filter(function (f) { return String(f.anio) === Y; }), car = yrs.indexOf(Y) >= 0;
   var aos = {}; (S.data.aos || []).forEach(function (a) { aos[a.id_ao] = a; });
   var grupos = {}; fs.forEach(function (f) { var k = f.id_ao || ('meta ' + f.meta); (grupos[k] = grupos[k] || []).push(f); });
-  var T = { p: 0, n: 0, c: 0, d: 0, x: 0 }; fs.forEach(function (f) { var e = estCmn(f, car); T.p += +f.prio; T.n += +f.nopri; T.c += +f.cmn; T.d += Math.abs(e[2]); if (e[0] === 'warn') T.x++; });
+  var T = { p: 0, n: 0, c: 0, d: 0, x: 0 }; fs.forEach(function (f) { var e = estCmn(f, car); T.p += +f.prio; T.c += +f.cmn; T.d += Math.abs(e[2]); if (e[0] === 'warn') T.x++; });
   var cab = '<div class="panel"><h2>Cuadre POI – CMN · ' + esc(S.cc || (S.sesion && S.sesion.cc) || '') + '</h2><p class="sub">' +
-    (yrs.length ? 'CMN del SIGA cargado para ' + yrs.join(', ') + '. El cuadre acepta el CMN igual a la propuesta del área (priorizado + no priorizado) o solo a lo priorizado, con tolerancia de S/ 1.' : 'Aún no se ha cargado el CMN del SIGA para este centro de costo. Mientras tanto se muestra el costeo del POI que irá al CMN. Registra el código de ítem SIGA de cada recurso en el PA 3 para facilitar el cruce.') + '</p>' +
+    (yrs.length ? 'CMN del SIGA cargado para ' + yrs.join(', ') + '. El cuadre compara el CMN con lo programado en el PA 3, con tolerancia de S/ 1.' : 'Aún no se ha cargado el CMN del SIGA para este centro de costo. Mientras tanto se muestra el costeo del POI que irá al CMN. Registra el código de ítem SIGA de cada recurso en el PA 3 para facilitar el cruce.') + '</p>' +
     '<div class="yrs" role="tablist">' + YS.map(function (y) { return '<button type="button" data-cy="' + y + '" class="' + (y === Y ? 'on' : '') + '">' + y + (yrs.indexOf(y) >= 0 ? ' ✓' : '') + '</button>'; }).join('') + '</div>' +
-    '<div class="cmn-k"><div><span>Costeo POI ' + Y + '</span><b class="num">S/ ' + fmt(T.p + T.n) + '</b></div><div><span>Priorizado</span><b class="num">S/ ' + fmt(T.p) + '</b></div><div><span>CMN SIGA</span><b class="num">' + (car ? 'S/ ' + fmt(T.c) : '—') + '</b></div><div><span>Por cuadrar</span><b class="num ' + (!car ? '' : T.x ? 'dn' : 'd0') + '">' + (!car ? '—' : T.x ? T.x + (T.x === 1 ? ' partida' : ' partidas') + ' · S/ ' + fmt(T.d) : 'Todo cuadra') + '</b></div></div>';
+    '<div class="cmn-k"><div><span>Programado POI ' + Y + '</span><b class="num">S/ ' + fmt(T.p) + '</b></div><div><span>CMN SIGA</span><b class="num">' + (car ? 'S/ ' + fmt(T.c) : '—') + '</b></div><div><span>Por cuadrar</span><b class="num ' + (!car ? '' : T.x ? 'dn' : 'd0') + '">' + (!car ? '—' : T.x ? T.x + (T.x === 1 ? ' partida' : ' partidas') + ' · S/ ' + fmt(T.d) : 'Todo cuadra') + '</b></div></div>';
   if (!fs.length) return cab + '<p class="empty">No hay bienes, servicios ni activos programados para ' + Y + '.</p></div>';
-  return cab + '<div class="tw"><table class="cmn-t"><thead><tr><th class="l">Clasificador</th><th>Priorizado (S/)</th><th>No priorizado (S/)</th><th>Costeo POI (S/)</th><th>CMN SIGA (S/)</th><th>Diferencia (S/)</th><th>Estado</th></tr></thead><tbody>' +
+  return cab + '<div class="tw"><table class="cmn-t"><thead><tr><th class="l">Clasificador</th><th>Programado POI (S/)</th><th>CMN SIGA (S/)</th><th>Diferencia (S/)</th><th>Estado</th></tr></thead><tbody>' +
     Object.keys(grupos).map(function (k) {
       var a = aos[k], tit = a ? '<b>' + esc(k) + '</b> · ' + esc(a.nombre_ao || a.finalidad) + ' <span class="hint">meta ' + esc(grupos[k][0].meta || '') + '</span>' : '<b>Meta ' + esc(grupos[k][0].meta || '?') + ' del CMN</b> <span class="hint">no coincide con ninguna actividad (sec_func) de este centro de costo</span>';
-      return '<tr class="grp"><td class="l" colspan="7">' + tit + '</td></tr>' + grupos[k].map(function (f) {
-        var e = estCmn(f, car), tot = r2(+f.prio + +f.nopri), d = e[2];
-        return '<tr><td class="l mono">' + esc(f.clasificador) + (f.desc ? ' <span class="hint">' + esc(f.desc) + '</span>' : '') + '</td><td class="num">' + fmt2(f.prio) + '</td><td class="num">' + fmt2(f.nopri) + '</td><td class="num"><b>' + fmt2(tot) + '</b></td><td class="num">' + (car ? fmt2(f.cmn) + (f.items ? ' <span class="hint">(' + f.items + ' ítems)</span>' : '') : '—') + '</td><td class="num ' + (car ? (e[0] === 'ok' ? 'd0' : 'dn') : '') + '">' + (car ? fmt2(d) : '—') + '</td><td><span class="chip ' + e[0] + '">' + e[1] + '</span></td></tr>';
+      return '<tr class="grp"><td class="l" colspan="5">' + tit + '</td></tr>' + grupos[k].map(function (f) {
+        var e = estCmn(f, car), tot = r2(+f.prio), d = e[2];
+        return '<tr><td class="l mono">' + esc(f.clasificador) + (f.desc ? ' <span class="hint">' + esc(f.desc) + '</span>' : '') + '</td><td class="num"><b>' + fmt2(tot) + '</b></td><td class="num">' + (car ? fmt2(f.cmn) + (f.items ? ' <span class="hint">(' + f.items + ' ítems)</span>' : '') : '—') + '</td><td class="num ' + (car ? (e[0] === 'ok' ? 'd0' : 'dn') : '') + '">' + (car ? fmt2(d) : '—') + '</td><td><span class="chip ' + e[0] + '">' + e[1] + '</span></td></tr>';
       }).join('');
     }).join('') + '</tbody></table></div></div>';
 }
@@ -963,7 +962,7 @@ function calidadHtml() {
   return '<div class="panel"><div class="reg-h"><div><h2>Revisión según la guía CEPLAN</h2><p class="sub">Elementos que la guía pide para cada actividad operativa e inversión (tabla 9 y numeral 3.2.2). Haz clic en cada punto para ver el detalle.</p></div>' +
     '<div class="acts"><button class="btn sec sm" type="button" id="bCerrarTodos" title="Cierra el registro de las áreas que no han enviado su programación">Cerrar registro de áreas pendientes</button><span class="msg" id="ctMsg"></span></div></div>' +
     it(!c.sin_prioridad, 'Prioridad de las actividades', (c.total - c.sin_prioridad) + ' de ' + c.total + ' con prioridad · Muy alta ' + (pr['MUY ALTA'] || 0) + ' · Alta ' + (pr['ALTA'] || 0) + ' · Media ' + (pr['MEDIA'] || 0),
-       '<p class="hint">La prioridad (Muy alta, Alta, Media) la define el Grupo de Trabajo según la ruta estratégica del PEI. Sin prioridad la actividad no queda completa, y se usa para ordenar lo no priorizado (prelación).</p>') +
+       '<p class="hint">La prioridad (Muy alta, Alta, Media) la define el Grupo de Trabajo según la ruta estratégica del PEI. Sin prioridad la actividad no queda completa.</p>') +
     it(!red.length, 'Redacción de la denominación', red.length + ' de ' + c.total + ' por revisar · sustantivo derivado de verbo + objeto directo; inversiones con CUI',
        lista(red, function (x) { return '<li><b>' + esc(x.id) + '</b> · ' + esc(x.cc) + ' · ' + esc(x.nombre) + '</li>'; })) +
     it(!invSin.length, 'Inversiones con CUI', inv.length + ' inversiones · ' + (inv.length - invSin.length) + ' con código único de inversión',
@@ -998,15 +997,15 @@ function descargarT10() {
       var A = [['Contenido mínimo del POI (Guía CEPLAN, tabla 10)'], ['Pliego / Unidad Ejecutora: Autoridad de Transporte Urbano para Lima y Callao - ATU'], [],
         ['1. Presentación'], ['Periodo del POI Multianual', P.periodo], ['Periodo del PEI', P.pei || '(completar)'], ['N° de OEI', P.oei], ['N° de AEI', P.aei],
         ['N° de actividades operativas e inversiones', P.aos], ['   de las cuales inversiones', P.inversiones], ['N° de centros de costo', P.ccs],
-        ['Programación financiera ' + YS[0] + ' priorizada (S/)', +P.prio_a1], ['Propuesta no priorizada ' + YS[0] + ' (S/)', +P.nopri_a1],
-        ['Programación financiera ' + YS[1] + ' priorizada (S/)', +P.prio_a2], ['Programación financiera ' + YS[2] + ' priorizada (S/)', +P.prio_a3], [],
+        ['Programación financiera ' + YS[0] + ' (S/)', +P.prio_a1],
+        ['Programación financiera ' + YS[1] + ' (S/)', +P.prio_a2], ['Programación financiera ' + YS[2] + ' (S/)', +P.prio_a3], [],
         ['Fecha', new Date().toLocaleDateString('es-PE')], ['Centro de costo', S.cc || 'Todos']];
       var ws = XLSX.utils.aoa_to_sheet(A); ws['!cols'] = [{ wch: 48 }, { wch: 22 }]; XLSX.utils.book_append_sheet(wb, ws, '1 Presentación');
       [['gen', '3.1 Por genérica', 'Genérica de gasto'], ['rub', '3.2 Por rubro', 'Fuente · rubro'], ['cc', '3.3 Por centro de costo', 'Centro de costo']].forEach(function (h) {
         var fs = j.filas.filter(function (f) { return f.t === h[0]; });
-        var cab = [h[2], 'Descripción']; YS.forEach(function (y) { cab.push('Priorizado ' + y, 'No priorizado ' + y); });
-        var rows = [cab].concat(fs.map(function (f) { return [f.k, f.d, +f.p1, +f.n1, +f.p2, +f.n2, +f.p3, +f.n3]; }));
-        var t = ['Total', '']; for (var i = 2; i < 8; i++) t.push(r2(fs.reduce(function (s, f) { return s + +[f.p1, f.n1, f.p2, f.n2, f.p3, f.n3][i - 2]; }, 0)));
+        var cab = [h[2], 'Descripción']; YS.forEach(function (y) { cab.push(y); });
+        var rows = [cab].concat(fs.map(function (f) { return [f.k, f.d, +f.p1, +f.p2, +f.p3]; }));
+        var t = ['Total', '']; for (var i = 2; i < 5; i++) t.push(r2(fs.reduce(function (s, f) { return s + +[f.p1, f.p2, f.p3][i - 2]; }, 0)));
         rows.push(t);
         var w2 = XLSX.utils.aoa_to_sheet([['Programación financiera ' + h[1].slice(4).toLowerCase() + ' · POI ' + YS[0] + '–' + YS[2] + ' (S/)'], []].concat(rows));
         w2['!cols'] = [{ wch: 30 }, { wch: 44 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }];
@@ -1037,13 +1036,13 @@ function peiHtml() {
     oeis.map(function (o) {
       var aeis = pe.filter(function (e) { return e.tipo === 'AEI' && e.oei === o.codigo; });
       var tot = aeis.reduce(function (s, e) { return s + +e.prio; }, 0), nop = aeis.reduce(function (s, e) { return s + +e.nopri; }, 0), nao = aeis.reduce(function (s, e) { return s + e.aos; }, 0);
-      return '<details class="pei-o"' + (o.prioridad === 1 ? ' open' : '') + '><summary><span class="pei-n">' + o.prioridad + '</span><b>' + esc(o.codigo) + '</b> ' + esc(o.descripcion) + '<span class="hint">' + aeis.length + ' AEI · ' + nao + ' actividades · priorizado ' + YS[0] + ' S/ ' + fmt(tot) + (nop ? ' · no priorizado S/ ' + fmt(nop) : '') + '</span></summary>' +
+      return '<details class="pei-o"' + (o.prioridad === 1 ? ' open' : '') + '><summary><span class="pei-n">' + o.prioridad + '</span><b>' + esc(o.codigo) + '</b> ' + esc(o.descripcion) + '<span class="hint">' + aeis.length + ' AEI · ' + nao + ' actividades · programado ' + YS[0] + ' S/ ' + fmt(tot) + '</span></summary>' +
         '<div class="pei-oi">' + (o.indicadores || []).map(function (i) { return '<span>' + esc(i.nombre) + ': <b>' + YS.map(function (y) { return esc((i.logros || {})[y] || '—'); }).join(' · ') + '</b> <span class="hint">(' + YS[0] + '–' + YS[2] + ')</span></span>'; }).join('') + '</div>' +
-        '<div class="tw"><table class="pnl pei-t2"><thead><tr><th>Ruta</th><th class="l">Acción estratégica institucional</th><th class="l">Indicadores · logros ' + YS.join(' / ') + '</th><th>Actividades<br>cargadas</th><th>Priorizado<br>' + YS[0] + ' (S/)</th><th>No priorizado<br>' + YS[0] + ' (S/)</th></tr></thead><tbody>' +
+        '<div class="tw"><table class="pnl pei-t2"><thead><tr><th>Ruta</th><th class="l">Acción estratégica institucional</th><th class="l">Indicadores · logros ' + YS.join(' / ') + '</th><th>Actividades<br>cargadas</th><th>Programado<br>' + YS[0] + ' (S/)</th></tr></thead><tbody>' +
         aeis.map(function (e) {
           return '<tr><td class="num"><span class="pei-n s">' + e.prioridad + '</span></td><td class="l"><b>' + esc(e.codigo) + '</b> ' + esc(e.descripcion) + '<div class="uo">' + esc(e.responsable || '') + (e.ccs.length ? ' · ' + esc(e.ccs.join(', ')) : '') + '</div></td>' +
             '<td class="l">' + (e.indicadores || []).map(function (i) { return '<div class="pei-li">' + esc(i.nombre) + ' <b class="nw">' + YS.map(function (y) { return esc((i.logros || {})[y] || '—'); }).join(' / ') + '</b></div>'; }).join('') + '</td>' +
-            '<td class="num nw">' + e.cargadas + ' de ' + e.aos + '</td><td class="num">' + (+e.prio ? fmt(e.prio) : '—') + '</td><td class="num">' + (+e.nopri ? fmt(e.nopri) : '—') + '</td></tr>';
+            '<td class="num nw">' + e.cargadas + ' de ' + e.aos + '</td><td class="num">' + (+e.prio ? fmt(e.prio) : '—') + '</td></tr>';
         }).join('') + '</tbody></table></div></details>';
     }).join('') + '</div>';
 }
@@ -1052,12 +1051,12 @@ function descargarB3() {
   var go = function (pe) {
     cargarXlsx(function () {
       var A = [['Anexo B-3: Matriz del Plan Estratégico Institucional y articulación con el POI ' + YS[0] + '–' + YS[2]], ['Sector: Transportes y Comunicaciones · Pliego: Autoridad de Transporte Urbano para Lima y Callao - ATU · Periodo: 2024-2030 (PEI Actualizado)'], [],
-        ['Código', 'Tipo', 'Descripción', 'Prioridad (ruta estratégica)', 'Indicador', 'Línea de base (año)', 'Línea de base (valor)', '2024', '2025', '2026', '2027', '2028', '2029', '2030', 'Órgano responsable', 'Actividades POI', 'Centros de costo', 'Priorizado ' + YS[0] + ' (S/)', 'No priorizado ' + YS[0] + ' (S/)']];
+        ['Código', 'Tipo', 'Descripción', 'Prioridad (ruta estratégica)', 'Indicador', 'Línea de base (año)', 'Línea de base (valor)', '2024', '2025', '2026', '2027', '2028', '2029', '2030', 'Órgano responsable', 'Actividades POI', 'Centros de costo', 'Programado ' + YS[0] + ' (S/)']];
       pe.forEach(function (e) {
         var ind = e.indicadores.length ? e.indicadores : [{ nombre: '', logros: {} }];
         ind.forEach(function (i, k) {
           A.push([k ? '' : e.codigo, k ? '' : e.tipo, k ? '' : e.descripcion, k ? '' : e.prioridad, i.nombre, i.linea_anio || '', i.linea_valor || ''].concat(['2024', '2025', '2026', '2027', '2028', '2029', '2030'].map(function (y) { return (i.logros || {})[y] || ''; }))
-            .concat([i.responsable || e.responsable || '', k ? '' : (e.tipo === 'AEI' ? e.aos : ''), k ? '' : (e.ccs || []).join(', '), k || e.tipo !== 'AEI' ? '' : +e.prio, k || e.tipo !== 'AEI' ? '' : +e.nopri]));
+            .concat([i.responsable || e.responsable || '', k ? '' : (e.tipo === 'AEI' ? e.aos : ''), k ? '' : (e.ccs || []).join(', '), k || e.tipo !== 'AEI' ? '' : +e.prio]));
         });
       });
       A.push([]); A.push(['Fuente: PEI 2024-2030 Actualizado de la ATU (abril 2026), anexo B-3 y tabla 03 Ruta Estratégica. Montos del POI: PA 3 del primer año del periodo.']);
@@ -1424,9 +1423,7 @@ function pintarPanel() {
   $('kpis').innerHTML =
     '<div class="kpi"><div class="l">Centros de costo con carga</div><div class="v">' + T.ccCar + ' de ' + rows.length + '</div><div class="bar"><i style="width:' + pct(T.ccCar, rows.length) + '%"></i></div></div>' +
     '<div class="kpi"><div class="l">Actividades cargadas</div><div class="v">' + T.car + ' de ' + T.aos + '</div><div class="s">' + T.comp + ' completas</div></div>' +
-    '<div class="kpi k-prop"><div class="l">Propuesta de las áreas ' + YS[0] + '</div><div class="v num">S/ ' + fmt(T.prog + T.dem) + '</div><div class="s">Lo que pidieron las áreas cargadas</div></div>' +
-    '<div class="kpi k-prio"><div class="l">Priorizado ' + YS[0] + ' (techo APM)</div><div class="v num">S/ ' + fmt(T.prog) + '</div><div class="s">' + pctTxt(T.prog, T.apm) + ' del techo (S/ ' + fmt(T.apm) + ')</div><div class="bar"><i style="width:' + pct(T.prog, T.apm) + '%"></i></div></div>' +
-    '<div class="kpi k-nop"><div class="l">No priorizado ' + YS[0] + '</div><div class="v num">S/ ' + fmt(T.dem) + '</div><div class="s">Propuesta fuera del techo</div></div>' +
+    '<div class="kpi k-prio"><div class="l">Programado ' + YS[0] + '</div><div class="v num">S/ ' + fmt(T.prog) + '</div><div class="s">' + pctTxt(T.prog, T.apm) + ' del techo (S/ ' + fmt(T.apm) + ')</div><div class="bar"><i style="width:' + pct(T.prog, T.apm) + '%"></i></div></div>' +
     '<div class="kpi"><div class="l">NMP por revisar</div><div class="v">' + T.nmp + '</div><div class="s">' + (T.nmp ? 'Ver pestaña Bandeja' : 'Sin pendientes') + '</div></div>';
   S.pf = S.pf || 'todos'; S.pq = S.pq || '';
   var etq = { sin: '<span class="chip warn">Sin carga</span>', proc: '<span class="chip info">En proceso</span>', ok: '<span class="chip ok">Completo</span>' };
@@ -1436,13 +1433,13 @@ function pintarPanel() {
     '<section class="grp"><h2 class="grp-h">Panel de control · POI ' + YS[0] + '–' + YS[2] + '</h2>' + etapasHtml() + '<div class="panel"><h2>Avance por centro de costo · POI ' + YS[0] + '–' + YS[2] + '</h2><p class="sub">Avance de la programación por centro de costo. Haz clic en una fila para abrir sus actividades.</p>' +
     '<div class="pnl-f">' + [['todos', 'Todos'], ['sin', 'Sin carga'], ['proc', 'En proceso'], ['ok', 'Completos']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" class="' + (S.pf === f[0] ? 'on' : '') + '">' + f[1] + ' (' + cnt[f[0]] + ')</button>'; }).join('') +
     '<input id="pnlQ" placeholder="Buscar centro de costo o unidad" value="' + esc(S.pq) + '"></div>' +
-    '<div class="tw"><table class="pnl"><thead><tr><th class="l">Centro de costo</th><th>Actividades<br>cargadas · completas</th><th>Propuesta<br>' + YS[0] + ' (S/)</th><th>Techo APM<br>' + YS[0] + ' (S/)</th><th>Priorizado<br>' + YS[0] + ' (S/)</th><th>Avance</th><th>No priorizado<br>' + YS[0] + ' (S/)</th><th>CMN</th><th>Registro</th><th>Estado</th></tr></thead><tbody>' +
-    (vis.length ? vis.map(function (r) { var p = pct(+r.prog_a1, +r.apm_a1); return '<tr data-cc="' + esc(r.cc) + '" title="' + esc(r.actualizado ? 'Última carga: ' + r.actualizado : 'Sin carga') + '"><td class="l"><b>' + esc(r.cc) + '</b><div class="uo">' + esc(r.uo) + '</div></td><td class="num">' + r.cargadas + ' de ' + r.aos + '<div class="uo">' + r.completas + (r.completas === 1 ? ' completa' : ' completas') + (r.sin_prioridad ? ' · ' + r.sin_prioridad + ' sin prioridad' : '') + '</div></td><td class="num">' + (+r.prog_a1 + +r.demanda_a1 ? fmt(+r.prog_a1 + +r.demanda_a1) : '—') + '</td><td class="num">' + fmt(r.apm_a1) + '</td><td class="num">' + fmt(r.prog_a1) + '</td><td><div class="av"><div class="bar"><i style="width:' + p + '%"></i></div><span class="num">' + pctTxt(+r.prog_a1, +r.apm_a1) + '</span></div></td><td class="num">' + (+r.demanda_a1 ? fmt(r.demanda_a1) : '—') + '</td><td>' + chipCmn(r) + '</td><td>' + chipReg(r.registro) + '</td><td>' + etq[estPanel(r)] + '</td></tr>'; }).join('')
+    '<div class="tw"><table class="pnl"><thead><tr><th class="l">Centro de costo</th><th>Actividades<br>cargadas · completas</th><th>Techo APM<br>' + YS[0] + ' (S/)</th><th>Programado<br>' + YS[0] + ' (S/)</th><th>Avance</th><th>CMN</th><th>Registro</th><th>Estado</th></tr></thead><tbody>' +
+    (vis.length ? vis.map(function (r) { var p = pct(+r.prog_a1, +r.apm_a1); return '<tr data-cc="' + esc(r.cc) + '" title="' + esc(r.actualizado ? 'Última carga: ' + r.actualizado : 'Sin carga') + '"><td class="l"><b>' + esc(r.cc) + '</b><div class="uo">' + esc(r.uo) + '</div></td><td class="num">' + r.cargadas + ' de ' + r.aos + '<div class="uo">' + r.completas + (r.completas === 1 ? ' completa' : ' completas') + (r.sin_prioridad ? ' · ' + r.sin_prioridad + ' sin prioridad' : '') + '</div></td><td class="num">' + fmt(r.apm_a1) + '</td><td class="num">' + fmt(r.prog_a1) + '</td><td><div class="av"><div class="bar"><i style="width:' + p + '%"></i></div><span class="num">' + pctTxt(+r.prog_a1, +r.apm_a1) + '</span></div></td><td>' + chipCmn(r) + '</td><td>' + chipReg(r.registro) + '</td><td>' + etq[estPanel(r)] + '</td></tr>'; }).join('')
       : '<tr><td class="l" colspan="10" style="color:var(--mut)">Ningún centro de costo coincide.</td></tr>') +
     '</tbody></table></div></div>' +
-    calidadHtml() + prelacionHtml() + apmHtml() +
+    calidadHtml() + apmHtml() +
     '<div class="panel"><h2>Versiones del POI</h2><p class="sub">Cierra una versión para congelar la programación tal como está (por ejemplo, al presentar el proyecto de ley). Sirve para comparar después con el PIA.</p>' +
-    '<div class="lst">' + ((S.data.versiones || []).length ? S.data.versiones.map(function (v) { return '<div class="it"><div class="top"><b>' + esc(v.nombre) + '</b><span class="chip info">' + esc(v.etapa) + '</span><span class="hint">' + esc(v.fecha) + ' · ' + esc(v.por) + '</span><span class="sp" style="flex:1"></span><span class="num">Priorizado ' + YS[0] + ' S/ ' + fmt(v.priorizado_a1) + ' · No priorizado S/ ' + fmt(v.no_priorizado_a1) + '</span></div></div>'; }).join('') : '<p class="empty">Aún no hay versiones cerradas.</p>') + '</div>' +
+    '<div class="lst">' + ((S.data.versiones || []).length ? S.data.versiones.map(function (v) { return '<div class="it"><div class="top"><b>' + esc(v.nombre) + '</b><span class="chip info">' + esc(v.etapa) + '</span><span class="hint">' + esc(v.fecha) + ' · ' + esc(v.por) + '</span><span class="sp" style="flex:1"></span><span class="num">Programado ' + YS[0] + ' S/ ' + fmt(v.priorizado_a1) + '</span></div></div>'; }).join('') : '<p class="empty">Aún no hay versiones cerradas.</p>') + '</div>' +
     '<div class="acts ver-f"><label for="verEt">Etapa</label><select class="inp" id="verEt">' + ETAPAS_VER.map(function (e) { return '<option' + (e === etapaHoy().ver ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select><button class="btn sec" type="button" id="bVer">Cerrar versión ahora</button><span class="msg" id="verMsg"></span></div></div>' +
     (S.periodo && S.periodo.estado === 'ACTIVO' ? '<div class="panel"><h2>Siguiente POI Multianual</h2><p class="sub">Abre el periodo ' + (+YS[0] + 1) + '–' + (+YS[2] + 1) + ': copia las actividades y la programación de ' + YS[1] + ' y ' + YS[2] + ', deja ' + (+YS[2] + 1) + ' en blanco y cierra el periodo ' + YS[0] + '–' + YS[2] + ' (queda para consulta). Se usa una vez al año, cuando empieza la formulación del nuevo POI.</p>' +
     '<div class="acts"><button class="btn sec" type="button" id="bPer">Iniciar periodo ' + (+YS[0] + 1) + '–' + (+YS[2] + 1) + '</button><span class="msg" id="perMsg"></span></div></div>' : '') + '</section>';
@@ -1487,7 +1484,7 @@ function progMesHtml(rows) {
   var vista = S.pmV || 'cc', fs = progMesFilas(rows), T = ceros(), tot = 0, techo = 0;
   fs.forEach(function (f) { f.m.forEach(function (v, i) { T[i] = r2(T[i] + v); }); tot = r2(tot + f.total); techo += f.techo || 0; });
   var con = fs.filter(function (f) { return f.total; }).length;
-  return '<div class="panel"><div class="reg-h"><div><h2>Programación financiera mensual ' + YS[0] + '</h2><p class="sub">Resultado de los PA 3 de las unidades orgánicas: recursos priorizados (dentro del techo) por mes. ' +
+  return '<div class="panel"><div class="reg-h"><div><h2>Programación financiera mensual ' + YS[0] + '</h2><p class="sub">Resultado de los PA 3 de las unidades orgánicas: recursos programados por mes. ' +
     (vista === 'cc' ? con + ' de ' + fs.length + ' centros de costo con programación. Haz clic en una fila para abrir su programación.' : 'Por genérica de gasto.') + '</p></div>' +
     '<div class="acts" style="margin:0"><div class="subt" style="margin:0"><button type="button" data-pm="cc" class="' + (vista === 'cc' ? 'on' : '') + '">Por centro de costo</button><button type="button" data-pm="gen" class="' + (vista === 'gen' ? 'on' : '') + '">Por genérica</button></div>' +
     '<button class="btn sec sm" type="button" id="bPmXls">Descargar Excel</button></div></div>' +
@@ -1530,7 +1527,7 @@ function apmResumen(st) {
     r.por_cc.map(function (c) { return '<tr><td class="l"><b>' + esc(c.cc) + '</b></td>' + [0, 1, 2].map(function (i) { return '<td class="num">' + fmt(c.antes[i]) + '</td><td class="num">' + fmt(c.despues[i]) + ' ' + dif(c.despues[i], c.antes[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   if (r.nuevas_ao.length) h += '<h3>Actividades nuevas (se crearán)</h3><ul class="cal-l">' + r.nuevas_ao.map(function (a) { return '<li><b>' + esc(a.cc) + '</b> · ' + esc(a.finalidad || a.cu) + ' <span class="hint">' + esc(a.cu) + ' · S/ ' + a.apm.map(fmt).join(' / ') + '</span></li>'; }).join('') + '</ul>';
   if (r.sin_ao.length) h += '<h3>Metas sin actividad en el POI (no se cargan)</h3><p class="hint">El archivo no trae su centro de costo (columna S.UO) o no existe en el POI. Agrégalo en el Excel y vuelve a cargar.</p><ul class="cal-l">' + r.sin_ao.map(function (a) { return '<li>' + esc(a.finalidad || a.cu) + ' <span class="hint">' + esc(a.cu) + ' · S/ ' + a.apm.map(fmt).join(' / ') + '</span></li>'; }).join('') + '</ul>';
-  if (r.excesos.length) h += '<h3>PA 3 priorizado por encima del nuevo techo</h3><p class="hint">Estas áreas deberán ajustar su programación (lo que exceda va como propuesta no priorizada) antes de volver a guardar.</p><div class="tw"><table><thead><tr><th class="l">Centro de costo · actividad</th><th>Clasificador</th><th>Año</th><th>PA 3 (S/)</th><th>Nuevo techo (S/)</th></tr></thead><tbody>' +
+  if (r.excesos.length) h += '<h3>PA 3 por encima del nuevo techo</h3><p class="hint">Estas áreas deberán ajustar su programación (o solicitar una NMP) antes de volver a guardar.</p><div class="tw"><table><thead><tr><th class="l">Centro de costo · actividad</th><th>Clasificador</th><th>Año</th><th>PA 3 (S/)</th><th>Nuevo techo (S/)</th></tr></thead><tbody>' +
     r.excesos.slice(0, 80).map(function (x) { return '<tr><td class="l"><b>' + esc(x.cc) + '</b> · ' + esc(x.id_ao) + '</td><td class="mono" style="text-align:left">' + esc(x.clasificador) + '</td><td>' + x.anio + '</td><td class="num">' + fmt(x.pm3) + '</td><td class="num dn">' + fmt(x.apm) + '</td></tr>'; }).join('') +
     (r.excesos.length > 80 ? '<tr><td class="l" colspan="5">… y ' + (r.excesos.length - 80) + ' más</td></tr>' : '') + '</tbody></table></div>';
   if (r.aplicado) {
@@ -1666,7 +1663,7 @@ function htmlAoi(x, aos) {
     '<div class="tw" style="margin-top:12px"><table class="pm1"><thead><tr><th class="l">' + YS[0] + '</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' +
     '<tr><td class="l">Física</td>' + mm.fis.map(function (v) { return '<td class="num">' + fmt2(v) + '</td>'; }).join('') + '<td class="num"><b>' + fmt2(tf) + '</b></td></tr>' +
     '<tr><td class="l">Financiera (S/)</td>' + mm.fin.map(function (v) { return '<td class="num">' + fmt(v) + '</td>'; }).join('') + '<td class="num"><b>' + fmt(tn) + '</b></td></tr></tbody></table></div>' +
-    '<p class="hint">La física es la fila de las metas representativas del PA 2; la financiera, la suma de los recursos priorizados del PA 3.</p>' +
+    '<p class="hint">La física es la fila de las metas representativas del PA 2; la financiera, la suma de los recursos del PA 3.</p>' +
     '<div class="acts"><button class="btn bAoi" type="button">Guardar ficha PA 1</button><span class="msg"></span></div>' +
     '<h3>Metas de la AOI (sec_func)</h3><p class="hint">Abre cada meta para ver su ficha y su programación por meses.</p>' +
     aos.map(function (a) { return '<div class="pa-blk" id="pa1-' + a.id_ao + '">' + htmlAo(a, false) + '</div>'; }).join('') + '</div></details>' +
@@ -1710,7 +1707,7 @@ function enlazarAoi(x) {
   };
 }
 function hintPa2() { return '' + YS[0] + ' se registra con el formato PA 2 (la fila de la meta, si vino en el formato, es la meta física). En ' + YS[1] + ' y ' + YS[2] + ' la meta física es la suma de las tareas de primer nivel marcadas <b>Repr.</b>. Las tareas padre suman sus subtareas, salvo que tengan valor propio (<b>✎ propio</b>). <b>Acum.</b>: el total anual es la suma de los meses; si no, el mayor valor mensual.'; }
-function hintPa3() { return 'Misma estructura del formato PA 3: la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos con su código (sec_func.tarea.n). En el código del recurso eliges su tarea; en Clasificador, la partida del techo (el FF se completa solo). La suma de recursos de cada partida no puede superar su techo del año; lo que exceda queda como propuesta no priorizada.'; }
+function hintPa3() { return 'Misma estructura del formato PA 3: la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos con su código (sec_func.tarea.n). En el código del recurso eliges su tarea; en Clasificador, la partida del techo (el FF se completa solo). La suma de recursos de cada partida no puede superar su techo del año.'; }
 function bloquePa2(a) {
   return '<div class="pa-meta"></div>' +
     '<div class="tw"><table class="pm2"><thead></thead><tbody></tbody></table></div>' +
@@ -1863,7 +1860,8 @@ function resumen(a) {
   box.querySelectorAll('.st').forEach(function (e) { e.innerHTML = chipAo(a); });
   box.querySelectorAll('.pm1m').forEach(function (e) { e.innerHTML = mesesMetaHtml(a); });
   var dm = demandaDe(id);
-  box.querySelector('.dem').innerHTML = !dm.length ? '' : '<h4>Propuesta no priorizada (fuera del techo APM)</h4><p class="hint">Forma parte de la propuesta del área pero no entra en el proyecto de ley. Se usa en la consistencia del POI con el PIA o para sustentar una NMP.</p><div class="tw"><table><thead><tr><th class="l">Recurso</th><th>Clasificador</th><th>Tarea</th>' + YS.map(function (yy) { return '<th>' + yy + ' (S/)</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
+  // Lo no priorizado ya no se muestra (Renee, 2026-12-14); las filas guardadas se conservan sin cambios
+  box.querySelector('.dem').innerHTML = true ? '' : '<h4>Propuesta no priorizada (fuera del techo APM)</h4><p class="hint">Forma parte de la propuesta del área pero no entra en el proyecto de ley. Se usa en la consistencia del POI con el PIA o para sustentar una NMP.</p><div class="tw"><table><thead><tr><th class="l">Recurso</th><th>Clasificador</th><th>Tarea</th>' + YS.map(function (yy) { return '<th>' + yy + ' (S/)</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
     dm.map(function (r) { return '<tr data-k="' + r.k + '"><td class="l">' + esc(r.nombre) + '</td><td class="mono">' + esc(r.clasificador) + '</td><td>' + esc(r.tarea) + '</td>' + YS.map(function (yy) { return '<td class="num">' + fmt2(totR(r, yy)) + '</td>'; }).join('') + '<td><button class="del d-del" type="button" title="Quitar">×</button></td></tr>'; }).join('') + '</tbody></table></div>';
   box.querySelectorAll('.d-del').forEach(function (b) { b.onclick = function () { var k = b.closest('tr').dataset.k; S.data.recursos.forEach(function (r) { if (String(r.k) === k) r.eliminar = true; }); resumen(a); }; });
 }
@@ -2860,7 +2858,7 @@ function xlsPA(cod) {
   });
   put(w3, 'B8:D8', ext(stA, { v: x.codigo })); put(w3, 'E8', ext(stA, { v: x.nombre }));
   vacias(8, stA); suma3(8, filasMeta, stA, mm.fin);
-  put(w3, 'B' + (f3 + 1), { v: '(*) Unidad de medida del recurso. FF: rubro de la fuente de financiamiento. Solo recursos priorizados (dentro del techo).', i: true, size: 9, wrap: false });
+  put(w3, 'B' + (f3 + 1), { v: '(*) Unidad de medida del recurso. FF: rubro de la fuente de financiamiento. Solo recursos programados (dentro del techo).', i: true, size: 9, wrap: false });
 
   // ---------- PA 1 · contenido ----------
   put(w1, 'B2:AS2', { v: 'PA1: FICHA DE ACTIVIDAD OPERATIVA O DE INVERSIÓN ANUAL', b: true, size: 14, color: BL, fill: NAVY, h: 'center' }); w1.getRow(2).height = 24;
@@ -2962,7 +2960,7 @@ function pintarCert() {
   var inp = function (l, c, cls, ph) { return '<input class="' + (cls || 'sx') + ' c-in" data-c="' + c + '" value="' + esc(l[c] == null ? '' : l[c]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '>'; };
   box.innerHTML = '<div class="panel"><h2>Nueva solicitud de certificación · ' + esc(S.cc) + '</h2>' +
     '<p class="sub">Cada línea se vincula a un recurso priorizado del PA 3: la meta, la tarea, el recurso (sec_func.tarea.recurso), la fuente y el clasificador se completan solos. Lo solicitado de cada recurso no puede superar su saldo por certificar (programado ' + YS[0] + ' menos lo ya solicitado). Puedes importar el Excel del formato.</p>' +
-    (recs.length ? '' : '<p class="empty">Este centro de costo aún no tiene recursos priorizados en el PA 3 ' + YS[0] + '. Primero se importa su PA.</p>') +
+    (recs.length ? '' : '<p class="empty">Este centro de costo aún no tiene recursos programados en el PA 3 ' + YS[0] + '. Primero se importa su PA.</p>') +
     '<label for="ctAs">Asunto o requerimiento</label><input class="inp" id="ctAs" value="' + esc(S.certAs || '') + '" placeholder="Ej. Requerimiento 42 locadores de servicio">' +
     '<div class="acts"><button class="btn sec sm" type="button" id="bCtAdd">+ Línea</button><label class="btn sec sm" for="fCt">Importar Excel del formato</label><input type="file" id="fCt" accept=".xlsx,.xls" class="vh"><button class="btn sec sm" type="button" id="bCtVac"' + (S.certL.length ? '' : ' disabled') + '>Vaciar</button><span class="msg" id="ctImp"></span></div>' +
     '<div class="tw"><table class="ct"><thead><tr><th>#</th><th class="l">Recurso (PA 3)</th><th>Meta</th><th class="l">Tarea</th><th>Fuente</th><th>Clasificador</th><th>Código ítem SIGA</th><th>Descripción ítem SIGA</th><th>Órgano</th><th>Descripción del objeto del servicio</th><th>N° armadas</th><th>Plazo (días)</th><th>Nombre</th><th>RUC</th><th>Teléfono</th><th>Correo</th><th>DNI</th><th>Valor de la cuantía (S/)</th><th></th></tr></thead><tbody>' +
