@@ -263,6 +263,8 @@ details.pa1{background:var(--card);border:1px solid var(--line);border-radius:10
 details.pa1>summary{padding:10px 14px;font-weight:500;cursor:pointer}
 .pa1-b{padding:0 14px 14px;border-top:1px solid var(--line)}
 .pa1-b textarea.inp{min-height:60px;resize:vertical}
+.pa-blk{margin-top:14px}.pa-blk+.pa-blk{border-top:1px dashed var(--line);padding-top:14px}
+.pa-blk .acts{margin-top:8px}
 .pa-meta{margin:6px 0 8px}
 .pa-meta table td{background:#eaf6fc}
 .red-ao{color:var(--warn);margin:6px 0 0}
@@ -1362,6 +1364,7 @@ var r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
 var ceros = function () { return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; };
 var nuevoY = function () { var o = {}; YS.forEach(function (y) { o[y] = ceros(); }); return o; };
 S.anio = {};
+S.paAbierto = {};
 function aoDe(id) { return S.data.aos.find(function (a) { return a.id_ao === id; }); }
 function tareasDe(id) { return S.data.tareas.filter(function (t) { return t.id_ao === id && !t.eliminar; }).sort(function (a, b) { return cmpCod(a.codigo, b.codigo); }); }
 function recursosDe(id) { return S.data.recursos.filter(function (r) { return r.id_ao === id && !r.eliminar && !r.demanda; }); }
@@ -1610,7 +1613,7 @@ function pintarProg() {
   var aois = d.aoi || [], sinAoi = d.aos.filter(function (a) { return !a.aoi || !aois.some(function (x) { return x.codigo === a.aoi; }); });
   $('aoList').innerHTML = registroHtml() +
     aois.map(function (x) { return htmlAoi(x, d.aos.filter(function (a) { return a.aoi === x.codigo; })); }).join('') +
-    (sinAoi.length ? '<div class="aoi-g"><div class="aoi-h"><div><span class="eyeb">Sin AOI</span><h2>Metas sin ficha PA 1</h2><p class="sub">Se asignan a su AOI al importar los formatos PA del área.</p></div></div>' + sinAoi.map(htmlAo).join('') + '</div>' : '');
+    (sinAoi.length ? '<div class="aoi-g"><div class="aoi-h"><div><span class="eyeb">Sin AOI</span><h2>Metas sin ficha PA 1</h2><p class="sub">Se asignan a su AOI al importar los formatos PA del área.</p></div></div>' + sinAoi.map(function (a) { return htmlAo(a, true); }).join('') + '</div>' : '');
   d.aos.forEach(enlazarAo);
   aois.forEach(enlazarAoi);
   enlazarRegistro();
@@ -1653,11 +1656,30 @@ function htmlAoi(x, aos) {
     '<tr><td class="l">Financiera (S/)</td>' + mm.fin.map(function (v) { return '<td class="num">' + fmt(v) + '</td>'; }).join('') + '<td class="num"><b>' + fmt(tn) + '</b></td></tr></tbody></table></div>' +
     '<p class="hint">La física es la fila de las metas representativas del PA 2; la financiera, la suma de los recursos priorizados del PA 3.</p>' +
     '<div class="acts"><button class="btn bAoi" type="button">Guardar ficha PA 1</button><span class="msg"></span></div></div></details>' +
-    aos.map(htmlAo).join('') + '</div>';
+    // PA 2 y PA 3 de la AOI con la misma presentación del PA 1: una barra desplegable con todas sus metas
+    '<details class="pa1 pa2d"' + (S.paAbierto[x.codigo + '|2'] ? ' open' : '') + '><summary>PA 2 · Programación física de las metas</summary><div class="pa1-b">' + anosAoi(x.codigo, aos) +
+    '<p class="hint">' + hintPa2() + '</p>' +
+    aos.map(function (a) { return '<div class="pa-blk" id="pa2-' + a.id_ao + '">' + bloquePa2(a) + accionesPa(a, 'Guardar meta ' + a.id_ao) + '</div>'; }).join('') + '</div></details>' +
+    '<details class="pa1 pa3d"' + (S.paAbierto[x.codigo + '|3'] ? ' open' : '') + '><summary>PA 3 · Programación financiera de las metas</summary><div class="pa1-b">' + anosAoi(x.codigo, aos) +
+    '<p class="hint">' + hintPa3() + '</p>' +
+    aos.map(function (a) { return '<div class="pa-blk" id="pa3-' + a.id_ao + '">' + bloquePa3(a) + accionesPa(a, 'Guardar meta ' + a.id_ao) + '</div>'; }).join('') + '</div></details>' +
+    aos.map(function (a) { return htmlAo(a, false); }).join('') + '</div>';
 }
+function anosAoi(cod, aos) {
+  var y = S.anio[aos[0] && aos[0].id_ao] || YS[0];
+  return '<div class="yrs yrs-aoi" role="tablist" style="margin:12px 0 0">' + YS.map(function (yy) { return '<button type="button" data-y="' + yy + '" class="' + (y === yy ? 'on' : '') + '">' + yy + '</button>'; }).join('') + '</div>';
+}
+function accionesPa(a, txt) { return '<div class="acts"><button class="btn bSave" type="button">' + esc(txt) + '</button><span class="msg"></span></div>'; }
 function enlazarAoi(x) {
   var box = $('aoi-' + x.codigo); if (!box) return;
   if (S.flashAoi === x.codigo) { S.flashAoi = null; var dt = box.querySelector('details.pa1'); dt.open = true; var ms = box.querySelector('.bAoi').parentNode.querySelector('.msg'); ms.className = 'msg ok'; ms.textContent = 'Ficha PA 1 guardada.'; box.scrollIntoView({ block: 'start' }); }
+  var aos = aosDeAoi(x.codigo);
+  [['.pa2d', '2'], ['.pa3d', '3']].forEach(function (q) {
+    var dt = box.querySelector('details' + q[0]); if (!dt) return;
+    dt.addEventListener('toggle', function () { S.paAbierto[x.codigo + '|' + q[1]] = dt.open; if (dt.open) aos.forEach(pintarAo); });
+    if (dt.open) aos.forEach(pintarAo);
+  });
+  box.querySelectorAll('.yrs-aoi button').forEach(function (b) { b.onclick = function () { aos.forEach(function (a) { S.anio[a.id_ao] = b.dataset.y; pintarAo(a); }); }; });
   box.querySelector('.bPaXls').onclick = function () { var b = this; b.disabled = true; cargarExcelJS(function () { xlsPA(x.codigo).then(function () { b.disabled = false; }, function (e) { b.disabled = false; alert('No se pudo generar el Excel: ' + (e && e.message || e)); }); }); };
   box.querySelector('.bAoi').onclick = function () {
     var v = function (c) { return box.querySelector('.' + c).value; }, msg = this.parentNode.querySelector('.msg'), b = this;
@@ -1672,7 +1694,32 @@ function enlazarAoi(x) {
     }).catch(function () { b.disabled = false; msg.className = 'msg bad'; msg.textContent = 'Sin conexión: no se guardó.'; });
   };
 }
-function htmlAo(a) {
+function hintPa2() { return '' + YS[0] + ' se registra con el formato PA 2 (la fila de la meta, si vino en el formato, es la meta física). En ' + YS[1] + ' y ' + YS[2] + ' la meta física es la suma de las tareas de primer nivel marcadas <b>Repr.</b>. Las tareas padre suman sus subtareas, salvo que tengan valor propio (<b>✎ propio</b>). <b>Acum.</b>: el total anual es la suma de los meses; si no, el mayor valor mensual.'; }
+function hintPa3() { return 'Misma estructura del formato PA 3: la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos con su código (sec_func.tarea.n). En el código del recurso eliges su tarea; en Clasificador, la partida del techo (el FF se completa solo). La suma de recursos de cada partida no puede superar su techo del año; lo que exceda queda como propuesta no priorizada.'; }
+function bloquePa2(a) {
+  return '<div class="pa-meta"></div>' +
+    '<div class="tw"><table class="pm2"><thead></thead><tbody></tbody></table></div>' +
+    '<div class="acts" style="margin-top:8px"><button class="btn sec sm addT" type="button">+ Tarea</button></div>';
+}
+function bloquePa3(a) {
+  return '<div class="tw"><table class="pm3"><thead></thead><tbody></tbody></table></div>' +
+    '<div class="acts" style="margin-top:8px"><button class="btn sec sm addR" type="button">+ Recurso</button></div>' +
+    '<div class="altz"></div>' +
+    '<h4>Cuadre con la APM <span class="ylab"></span></h4><div class="tw"><table class="cq"><thead><tr><th class="l">Partida APM</th><th>APM</th><th>Programado</th><th>Diferencia</th></tr></thead><tbody></tbody></table></div>' +
+    '<div class="dem"></div>';
+}
+// Una meta puede tener sus partes en tres cajas: la fila de la meta (ao-) y sus bloques dentro del PA 2 (pa2-) y PA 3 (pa3-) de la AOI
+function cajaAo(id) {
+  var rs = ['ao-', 'pa2-', 'pa3-'].map(function (p) { return $(p + id); }).filter(Boolean);
+  rs = rs.filter(function (r) { return !rs.some(function (o) { return o !== r && o.contains(r); }); });
+  if (!rs.length) return null;
+  return {
+    raiz: rs[0],
+    querySelector: function (sel) { for (var i = 0; i < rs.length; i++) { var e = rs[i].querySelector(sel); if (e) return e; } return null; },
+    querySelectorAll: function (sel) { var out = []; rs.forEach(function (r) { out = out.concat(Array.prototype.slice.call(r.querySelectorAll(sel))); }); return out; }
+  };
+}
+function htmlAo(a, conPa) {
   if (YS.indexOf(S.anio[a.id_ao]) < 0) S.anio[a.id_ao] = YS[0];
   return '<div class="ao" id="ao-' + a.id_ao + '"><div class="ao-h"><span class="id">' + a.id_ao + '</span><span class="sf">Sec_func ' + esc(a.sec_func) + '</span><span class="nm">' + esc(a.nombre_ao || a.finalidad) + '</span><span class="m num">S/ ' + fmt(apmA(a, YS[0])) + '</span><span class="st">' + chipAo(a) + '</span></div>' +
     '<div class="ao-b hidden">' +
@@ -1691,27 +1738,20 @@ function htmlAo(a) {
     '<p class="hint red-ao">' + redAo(a.nombre_ao, a) + '</p>' +
     ((a.um_otras || []).length ? '<p class="hint red-ao">Otras actividades con el mismo nombre usan la unidad de medida <b>' + esc(a.um_otras.join(', ')) + '</b>. La guía pide la misma unidad y tipo de agregación para actividades similares.</p>' : '') +
     '<div class="tw" style="margin-top:12px"><table class="pm1"><thead><tr><th class="l">Año</th><th>Meta física (PA 2)</th><th>Programación financiera (PA 3)</th><th>Techo (S/)</th><th>Diferencia (S/)</th></tr></thead><tbody></tbody></table></div>' +
-    '<div class="yrs" role="tablist">' + YS.map(function (y) { return '<button type="button" data-y="' + y + '" class="' + (S.anio[a.id_ao] === y ? 'on' : '') + '">' + y + '</button>'; }).join('') + '</div>' +
-    '<h3>PA 2 · Programación física <span class="ylab"></span></h3>' +
-    '<p class="hint">' + YS[0] + ' se registra con el formato PA 2 (la fila de la meta, si vino en el formato, es la meta física). En ' + YS[1] + ' y ' + YS[2] + ' la meta física es la suma de las tareas de primer nivel marcadas <b>Repr.</b>. Las tareas padre suman sus subtareas, salvo que tengan valor propio (<b>✎ propio</b>). <b>Acum.</b>: el total anual es la suma de los meses; si no, el mayor valor mensual.</p>' +
-    '<div class="pa-meta"></div>' +
-    '<div class="tw"><table class="pm2"><thead></thead><tbody></tbody></table></div>' +
-    '<div class="acts" style="margin-top:8px"><button class="btn sec sm addT" type="button">+ Tarea</button></div>' +
-    '<h3>PA 3 · Programación financiera <span class="ylab"></span></h3>' +
-    '<p class="hint">Misma estructura del formato PA 3: la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos con su código (sec_func.tarea.n). En el código del recurso eliges su tarea; en Clasificador, la partida del techo (el FF se completa solo). La suma de recursos de cada partida no puede superar su techo del año; lo que exceda queda como propuesta no priorizada.</p>' +
-    '<div class="tw"><table class="pm3"><thead></thead><tbody></tbody></table></div>' +
-    '<div class="acts" style="margin-top:8px"><button class="btn sec sm addR" type="button">+ Recurso</button></div>' +
-    '<div class="altz"></div>' +
-    '<h4>Cuadre con la APM <span class="ylab"></span></h4><div class="tw"><table class="cq"><thead><tr><th class="l">Partida APM</th><th>APM</th><th>Programado</th><th>Diferencia</th></tr></thead><tbody></tbody></table></div>' +
-    '<div class="dem"></div>' +
-    '<div class="acts"><button class="btn bSave" type="button">Guardar actividad</button><span class="msg"></span></div></div></div>';
+    (conPa
+      ? '<div class="yrs" role="tablist">' + YS.map(function (y) { return '<button type="button" data-y="' + y + '" class="' + (S.anio[a.id_ao] === y ? 'on' : '') + '">' + y + '</button>'; }).join('') + '</div>' +
+        '<h3>PA 2 · Programación física <span class="ylab"></span></h3><p class="hint">' + hintPa2() + '</p>' + bloquePa2(a) +
+        '<h3>PA 3 · Programación financiera <span class="ylab"></span></h3><p class="hint">' + hintPa3() + '</p>' + bloquePa3(a)
+      : '<p class="hint">La programación física (tareas) y financiera (recursos) de esta meta se registra en las barras <b>PA 2</b> y <b>PA 3</b> de la AOI, arriba.</p>') +
+    '<div class="acts"><button class="btn bSave" type="button">' + (conPa ? 'Guardar actividad' : 'Guardar meta') + '</button><span class="msg"></span></div></div></div>';
 }
 
 function opcTareas(id, sel) { var ts = tareasDe(id); return (ts.some(function (t) { return t.codigo === sel; }) ? '' : '<option value="" selected>Tarea…</option>') + ts.map(function (t) { return '<option value="' + esc(t.codigo) + '"' + (t.codigo === sel ? ' selected' : '') + '>' + esc(t.codigo) + '</option>'; }).join(''); }
 function opcPartidas(id, sel) { return '<option value="">Partida…</option>' + partidasDe(id).map(function (p) { return '<option value="' + esc(p.llave) + '"' + (p.llave === sel ? ' selected' : '') + '>' + esc('FF' + p.ff.split('-')[0] + ' · ' + p.clasificador + ' · ' + p.concepto) + '</option>'; }).join(''); }
 
 function pintarAo(a) {
-  var box = $('ao-' + a.id_ao), y = S.anio[a.id_ao], id = a.id_ao;
+  var box = cajaAo(a.id_ao), y = S.anio[a.id_ao], id = a.id_ao; if (!box) return;
+  if (a.aoi && $('aoi-' + a.aoi)) $('aoi-' + a.aoi).querySelectorAll('.yrs-aoi button').forEach(function (b) { b.classList.toggle('on', b.dataset.y === y); });
   box.querySelectorAll('.ylab').forEach(function (e) { e.textContent = y; });
   box.querySelectorAll('.yrs button').forEach(function (b) { b.classList.toggle('on', b.dataset.y === y); });
   box.querySelector('.pm2 thead').innerHTML = '<tr><th class="l">Código · actividad / tarea / acción</th><th>Repr.</th><th>Acum.</th><th>Unidad</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th><th></th></tr>';
@@ -1777,7 +1817,7 @@ function pintarAo(a) {
   pintarAltasAo(a);
 }
 function resumen(a) {
-  var box = $('ao-' + a.id_ao), y = S.anio[a.id_ao], id = a.id_ao;
+  var box = cajaAo(a.id_ao), y = S.anio[a.id_ao], id = a.id_ao;
   box.querySelector('.pm1 tbody').innerHTML = YS.map(function (yy) {
     var f = (yy === YS[0] && a.pa_propio && a.pa_m) ? totAcum(a.pa_m, a.pa_acum !== false) : reprAnio(id, yy), mf = r2(a['meta_' + yy]), p = progAo(id, yy), ap = apmA(a, yy), d = r2(ap - p);
     return '<tr><td class="l">' + yy + '</td><td class="num">' + fmt2(f) + ' ' + esc(a.unidad_medida) + '</td><td class="num">' + fmt2(p) + '</td><td class="num">' + fmt2(ap) + '</td><td class="num ' + (d === 0 ? 'd0' : 'dn') + '">' + fmt2(d) + '</td></tr>';
@@ -1801,7 +1841,8 @@ function filasCab(a, y, pa) {
     if (y === YS[0]) return metaMes(b);
     return ceros().map(function (_, m) { return r2(tareasDe(b.id_ao).filter(function (t) { return t.repr && t.codigo.indexOf('.') < 0; }).reduce(function (s, t) { return s + (valT(t, y)[m] || 0); }, 0)); });
   };
-  if (a.aoi) {
+  var enBarra = !!(x && $('pa2-' + id)), primera = enBarra && aosDeAoi(a.aoi)[0] === a;
+  if (a.aoi && (!enBarra || primera)) {
     var aos = aosDeAoi(a.aoi), rep = aos.filter(function (b) { return b.pa_repr; })[0] || a, nom = esc(x ? x.nombre : (a.nombre_aoi || ''));
     out += pa === 'PA2'
       ? '<tr class="ag"><td class="l"><span class="mono">' + esc(a.aoi) + '</span>&nbsp; ' + nom + '</td><td class="c">Sí</td><td class="c">' + (rep.pa_acum !== false ? 'Sí' : 'No') + '</td><td>' + esc((x && x.unidad_medida) || rep.pa_um || '') + '</td>' + cel(fisY(rep), rep.pa_acum !== false) + '<td></td></tr>'
@@ -1817,7 +1858,7 @@ function nuevoRec(a, cod) {
   S.data.recursos.push({ k: 'n' + (++S.seq), id: '', id_ao: a.id_ao, tarea: cod, nombre: '', um: '', llave: '', prev: '', cant: (function () { var o = {}; YS.forEach(function (y) { o[y] = ''; }); return o; })(), y: nuevoY() }); pintarAo(a);
 }
 function enlazarTablas(a) {
-  var box = $('ao-' + a.id_ao), id = a.id_ao;
+  var box = cajaAo(a.id_ao), id = a.id_ao;
   box.querySelectorAll('.r-addt').forEach(function (b) { b.onclick = function () { nuevoRec(a, b.dataset.t); }; });
   box.querySelectorAll('.pm2 tbody tr[data-k]').forEach(function (tr) {
     var t = S.data.tareas.find(function (x) { return String(x.k) === tr.dataset.k; });
@@ -1879,7 +1920,7 @@ function enlazarTablas(a) {
   });
 }
 function enlazarAo(a) {
-  var box = $('ao-' + a.id_ao), id = a.id_ao;
+  var box = cajaAo(a.id_ao), id = a.id_ao;
   box.querySelector('.ao-h').onclick = function () { var b = box.querySelector('.ao-b'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) pintarAo(a); };
   box.querySelectorAll('.yrs button').forEach(function (b) { b.onclick = function () { S.anio[id] = b.dataset.y; pintarAo(a); }; });
   box.querySelector('.addT').onclick = function () {
@@ -1887,11 +1928,11 @@ function enlazarAo(a) {
     S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: String(n), nombre: '', repr: false, acum: true, um: a.unidad_medida, y: nuevoY() }); pintarAo(a);
   };
   box.querySelector('.addR').onclick = function () { var t0 = tareasDe(id)[0]; nuevoRec(a, t0 ? t0.codigo : '1'); };
-  box.querySelector('.bSave').onclick = function () { guardarAo(a, 'Portal'); };
+  box.querySelectorAll('.bSave').forEach(function (b) { b.onclick = function () { guardarAo(a, 'Portal', null, b); }; });
   box.querySelector('.f-nombre').addEventListener('input', function () { box.querySelector('.red-ao').innerHTML = redAo(this.value, a); });
 }
 function payloadAo(a, origen) {
-  var box = $('ao-' + a.id_ao), id = a.id_ao;
+  var box = cajaAo(a.id_ao), id = a.id_ao;
   return {
     id_ao: id, origen: origen,
     pa1: { nombre_ao: box.querySelector('.f-nombre').value, descripcion: box.querySelector('.f-desc').value, beneficiarios: box.querySelector('.f-ben').value, indicador: box.querySelector('.f-ind').value, medio: box.querySelector('.f-med').value, unidad_medida: box.querySelector('.f-um').value, prioridad: box.querySelector('.f-pri').value, departamento: box.querySelector('.f-dep').value, provincia: box.querySelector('.f-prov').value, distrito: box.querySelector('.f-dis').value },
@@ -1899,9 +1940,8 @@ function payloadAo(a, origen) {
     pm3: S.data.recursos.filter(function (r) { return r.id_ao === id && (r.id || !r.eliminar); }).map(function (r) { return { id: r.id, tarea: r.tarea, nombre: r.nombre, um: r.um, llave: r.llave, prev: r.prev, item: r.item || '', cant: r.cant, y: r.y, eliminar: !!r.eliminar, demanda: !!r.demanda, ff: r.ff || '', clasificador: r.clasificador || '', concepto: r.concepto || '', num: r.num || null }; })
   };
 }
-function guardarAo(a, origen, alTerminar) {
-  var box = $('ao-' + a.id_ao), btn = box.querySelector('.bSave'), msg = box.querySelector('.acts .msg:last-child') || box.querySelector('.msg');
-  msg = box.querySelector('.bSave').parentNode.querySelector('.msg');
+function guardarAo(a, origen, alTerminar, boton) {
+  var box = cajaAo(a.id_ao), btn = boton || box.querySelector('.bSave'), msg = btn.parentNode.querySelector('.msg');
   var payload = payloadAo(a, origen);
   btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Guardando…';
   return api('guardarAO', payload).then(function (j) {
@@ -1916,9 +1956,9 @@ function guardarAo(a, origen, alTerminar) {
         S.data.recursos = S.data.recursos.filter(function (r) { return r.id_ao !== a.id_ao; }).concat(d.recursos.filter(function (r) { return r.id_ao === a.id_ao; }).map(function (r) { r.k = 's' + (++S.seq); return r; }));
       }
       box.querySelector('.ao-h .nm').textContent = a.nombre_ao || a.finalidad;
-      if (!box.querySelector('.ao-b').classList.contains('hidden')) pintarAo(a); else resumen(a);
+      pintarAo(a);
       pintarKpis();
-      msg = box.querySelector('.bSave').parentNode.querySelector('.msg');
+      msg = btn.parentNode.querySelector('.msg');
       msg.className = 'msg ok';
       msg.innerHTML = esc('Guardado ' + hora + '.') + (j.avisos && j.avisos.length ? ' Por revisar:<ul class="avs">' + j.avisos.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ' Todo cuadra con la APM.');
       if (alTerminar) alTerminar(true);
@@ -3073,7 +3113,7 @@ function altaResumen(x) {
   return 'Recurso «' + f.nombre + '» en la tarea ' + f.tarea + ' · ' + (f.clasificador || '') + ' · ' + YS.map(function (y) { return y + ': S/ ' + fmt2(sum12(altaY(f, y))); }).join(' · ');
 }
 function pintarAltasAo(a) {
-  var box = $('ao-' + a.id_ao); if (!box) return;
+  var box = cajaAo(a.id_ao); if (!box) return;
   var id = a.id_ao, y = S.anio[id], L = altasDe(id), pend = L.filter(function (x) { return x.estado === 'ENVIADO' || x.estado === 'OBSERVADO'; });
   var chip = function (x) { return ' <span class="chip ' + (x.estado === 'OBSERVADO' ? 'bad' : 'warn') + '" title="' + esc(x.numero) + '">' + (x.estado === 'OBSERVADO' ? 'Observada' : 'Pendiente OPP') + '</span>'; };
   box.querySelector('.pm2 tbody').insertAdjacentHTML('beforeend', pend.filter(function (x) { return x.tipo === 'TAREA'; }).map(function (x) {
@@ -3104,7 +3144,7 @@ function pintarAltasAo(a) {
   z.querySelectorAll('.altC').forEach(function (b) { b.onclick = function () { var x = L.find(function (q) { return q.numero === b.dataset.n; }); formAlta(a, x.tipo, x); }; });
 }
 function formAlta(a, tipo, prev) {
-  var id = a.id_ao, box = $('ao-' + id), fb = box.querySelector('.alt-f'), f = prev ? prev.fila : {};
+  var id = a.id_ao, box = cajaAo(id), fb = box.querySelector('.alt-f'), f = prev ? prev.fila : {};
   if (!tareasDe(id).length) { alert('Esta actividad aún no tiene tareas en el PA 2.'); return; }
   var sug = tareasDe(id).filter(function (t) { return t.codigo.indexOf('.') < 0; }).reduce(function (mx, t) { return Math.max(mx, +t.codigo); }, 0) + 1;
   var inp = function (c, v, ph, cls) { return '<input class="inp ' + (cls || '') + ' a-' + c + '" value="' + esc(v == null ? '' : v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>'; };
