@@ -1,4 +1,4 @@
--- 28_cargadas_con_recursos.sql · PROPUESTA (no aplicada)
+-- 28_cargadas_con_recursos.sql · aplicado el 14/12/2026
 -- Pedido de Renee (2026-12-14): «Actividades cargadas» debe contar solo las actividades
 -- que tienen al menos un recurso con programación en el PA 3, no toda actividad que alguna
 -- vez se guardó (poi.ao.actualizado no nulo).
