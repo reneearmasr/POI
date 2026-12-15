@@ -1110,6 +1110,11 @@ function distTxt(a, b) {
   for (i = 1; i <= m; i++) { cur = [i]; for (j = 1; j <= k; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
   return prev[k];
 }
+function sfCentro(sf) {
+  var k = String(sf || '').trim(); if (/^\d+$/.test(k)) k = k.padStart(4, '0');
+  var x = (S.data.sf_cc || []).filter(function (r) { return r.sf === k; });
+  return x.length === 1 ? x[0].cc : '';
+}
 function ccDeArchivo(nombre, centros) {
   var t = String(nombre || '').replace(/\.[^.]+$/, '').toUpperCase().split(/[^A-Z0-9ÑÁÉÍÓÚ]+/);
   var hits = centros.filter(function (c) { return t.indexOf(c) >= 0; });
@@ -1140,6 +1145,10 @@ function leerBulk(lista) {
           // Una fila por meta (sec_func) de la AOI
           pa.metas.forEach(function (mt) {
             var fila = Object.assign({}, base, { x: metaPA(pa, mt), sf: mt.sf, aoi: pa.aoi.codigo });
+            // Vista general de OPP: el centro de costo sale del sec_func (cada meta pertenece a una sola actividad);
+            // la carpeta puede ser del órgano (DFS con SF y SS) o tener otro nombre (UFEC = EC)
+            var porSf = !S.bulkCc && sfCentro(mt.sf);
+            if (porSf) { if (fila.cc && fila.cc !== porSf) fila.nota = 'Centro de costo ' + porSf + ' tomado del sec_func ' + mt.sf + ' (la carpeta o la PA 1 indicaban ' + fila.cc + '). '; fila.cc = porSf; }
             if (!fila.cc) { fila.est = 'err'; fila.msg = 'No se reconoce el centro de costo (PA 1: «' + (pa.aoi.centro || '—') + '»; carpeta: ' + (ruta.split('/').slice(-2, -1)[0] || '—') + '). Pon el nombre exacto del centro en la PA 1 o usa «Elegir carpeta».'; }
             S.bulk.filas.push(fila);
           });
@@ -1208,7 +1217,7 @@ function validarBulk() {
     }
     var reg = d.registro && d.registro.estado;
     var aj = f.x.pa && f.x.pa.meta && f.x.pa.meta.ajustes;
-    f.est = 'ok'; f.sel = true; f.msg = (reg && reg !== 'EN REGISTRO' ? 'Registro del área: ' + reg.toLowerCase() + ' (OPP puede importar igual). ' : '') + (aj ? aj + (aj === 1 ? ' recurso pasa' : ' recursos pasan') + ' a la subtarea bajo la que están en el PA 3, con nuevo número. ' : '') + (f.rep.cent ? 'Se quitaron céntimos de redondeo de los decimales del Excel para cuadrar con el techo.' : ''); f.msgReg = f.msg;
+    f.est = 'ok'; f.sel = true; f.msg = (f.nota || '') + (reg && reg !== 'EN REGISTRO' ? 'Registro del área: ' + reg.toLowerCase() + ' (OPP puede importar igual). ' : '') + (aj ? aj + (aj === 1 ? ' recurso pasa' : ' recursos pasan') + ' a la subtarea bajo la que están en el PA 3, con nuevo número. ' : '') + (f.rep.cent ? 'Se quitaron céntimos de redondeo de los decimales del Excel para cuadrar con el techo.' : ''); f.msgReg = f.msg;
     (vistos[a.id_ao] = vistos[a.id_ao] || []).push(f);
   });
   Object.keys(vistos).forEach(function (k) {
