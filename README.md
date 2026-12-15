@@ -8,4 +8,4 @@ Página estática (GitHub Pages) conectada a una base de datos Supabase.
 - `.github/workflows/mantener-activa.yml` — consulta la base cada 3 días para que el plan gratuito no la pause.
 
 Los datos (AO, partidas APM, programación) y los usuarios **no** están en este repositorio: viven solo en Supabase.
-Actualizado 14/12/2026
+Actualizado 15/12/2026
