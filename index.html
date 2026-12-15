@@ -420,7 +420,7 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
   <main>
     <div id="tProg">
       <div class="kpis" id="kpis"></div>
-      <p class="hint">Programación multianual (tres años) ajustada a la APM: ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). La programación de cada partida no puede superar su techo APM.</p>
+      <p class="hint">Programación multianual (tres años): ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). El techo de 2027 es la Ley de Presupuesto 2027 aprobada (sec_func + rubro + clasificador); 2028 y 2029 se ajustan a la APM. La programación de cada partida no puede superar su techo.</p>
       <div id="bulkBox" class="hidden"></div>
       <div id="aoList"></div>
       <div id="regBox"></div>
@@ -1167,7 +1167,7 @@ function prepararBulk() {
   var i = 0;
   var sig = function () {
     if (i >= ccs.length) return validarBulk();
-    var cc = ccs[i++]; $('bulkMsg').textContent = 'Consultando la APM de ' + cc + ' (' + i + ' de ' + ccs.length + ')…';
+    var cc = ccs[i++]; $('bulkMsg').textContent = 'Consultando el techo (Ley ' + YS[0] + ') de ' + cc + ' (' + i + ' de ' + ccs.length + ')…';
     api('datos', { cc: cc }).then(function (d) { S.bulk.datos[cc] = d.ok ? d : { error: d.error || 'No se pudo consultar.' }; sig(); }).catch(function () { S.bulk.datos[cc] = { error: 'Sin conexión.' }; sig(); });
   };
   sig();
@@ -1192,10 +1192,16 @@ function repartirBulk(x, ps, ao) {
         var c0 = null;
         its.forEach(function (o) { o.y[y].forEach(function (v, m) { if (!c0 || v > c0[0].y[y][c0[1]]) c0 = [o, m]; }); });
         c0[0].y[y][c0[1]] = r2(c0[0].y[y][c0[1]] - dif); cent++;
-      } else excesos.push((p.clasificador || '') + ' (FF ' + String(p.ff || '').split('-')[0] + ') ' + y + ': S/ ' + fmt(tot) + ' supera el techo de S/ ' + fmt(apm));
+      } else excesos.push((p.clasificador || '') + ' (FF ' + String(p.ff || '').split('-')[0] + ') ' + y + ': S/ ' + fmt(tot) + ' supera ' + (y === YS[0] ? 'la Ley ' + y : 'la APM') + ' de S/ ' + fmt(apm) + pistaLey(p.clasificador, p.ff, ps, y));
     });
   });
   return { ok: ok, dem: [], fuera: fuera, excesos: excesos, cent: cent };
+}
+// Pista: si la Ley pone el monto en otro clasificador de la misma subgenérica detalle (p. ej. 2.1.1.9.1.4 → 2.1.1.9.1.1)
+function pistaLey(cl, ff, ps, y) {
+  var pre = String(cl || '').split('.').slice(0, 5).join('.'), f0 = String(ff || '').split('-')[0];
+  var alt = ps.filter(function (q) { return q.clasificador !== cl && String(q.clasificador).split('.').slice(0, 5).join('.') === pre && (!f0 || String(q.ff || '').split('-')[0] === f0) && apmP(q, y) > 0; });
+  return alt.length ? ' (la Ley lo tiene en ' + alt.map(function (q) { return q.clasificador + ' S/ ' + fmt(apmP(q, y)); }).join(', ') + ')' : '';
 }
 function validarBulk() {
   var vistos = {};
@@ -1209,10 +1215,11 @@ function validarBulk() {
     var tot = function (arr) { return r2(arr.reduce(function (s, r) { return s + r.y[YS[0]].reduce(function (u, v) { return u + v; }, 0); }, 0)); };
     f.prop = r2(f.x.recursos.reduce(function (s, r) { return s + r.y[YS[0]].reduce(function (u, v) { return u + v; }, 0); }, 0)); f.prio = tot(f.rep.ok); f.techo = r2(a['apm_' + YS[0]] || 0);
     if (f.rep.fuera.length || f.rep.excesos.length) {
-      var fu = f.rep.fuera.map(function (r) { return (r.clasificador || 'sin clasificador') + ' «' + String(r.nombre || '').slice(0, 40) + '»'; });
-      f.est = 'err'; f.msg = (fu.length ? 'Clasificador que no está en la APM de la actividad: ' + fu.slice(0, 3).join('; ') + (fu.length > 3 ? ' y ' + (fu.length - 3) + ' más' : '') + '. ' : '') +
-        (f.rep.excesos.length ? 'El Excel supera el techo: ' + f.rep.excesos.slice(0, 3).join('; ') + (f.rep.excesos.length > 3 ? ' y ' + (f.rep.excesos.length - 3) + ' más' : '') + '. ' : '') +
-        'Corrige el Excel (o solicita una NMP) y vuelve a cargarlo.';
+      var ps0 = (d.partidas || []).filter(function (p) { return p.id_ao === a.id_ao; });
+      var fu = f.rep.fuera.map(function (r) { return (r.clasificador || 'sin clasificador') + ' «' + String(r.nombre || '').slice(0, 40) + '»' + pistaLey(r.clasificador, '', ps0, YS[0]); });
+      f.est = 'err'; f.msg = (fu.length ? 'Clasificador que no está en la Ley ' + YS[0] + ' de la actividad: ' + fu.slice(0, 3).join('; ') + (fu.length > 3 ? ' y ' + (fu.length - 3) + ' más' : '') + '. ' : '') +
+        (f.rep.excesos.length ? 'El Excel supera el techo de la partida: ' + f.rep.excesos.slice(0, 3).join('; ') + (f.rep.excesos.length > 3 ? ' y ' + (f.rep.excesos.length - 3) + ' más' : '') + '. ' : '') +
+        'El techo ' + YS[0] + ' es la Ley de Presupuesto aprobada: corrige el Excel (o solicita una NMP) y vuelve a cargarlo.';
       return;
     }
     var reg = d.registro && d.registro.estado;
