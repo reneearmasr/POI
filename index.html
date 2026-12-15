@@ -1233,6 +1233,7 @@ function validarBulk() {
     elegirBulk(win, ' (el más reciente)');
   });
   $('bulkMsg').textContent = '';
+  S.bulk.orden = null;
   pintarPrevBulk();
 }
 function elegirBulk(win, nota) {
@@ -1246,7 +1247,9 @@ function pintarPrevBulk() {
   var fs = S.bulk.filas, n = function (e) { return fs.filter(function (f) { return f.est === e; }).length; };
   var sel = fs.filter(function (f) { return f.est === 'ok' && f.sel; });
   var orden = { ok: 0, dup: 1, err: 2, nopm: 3, hecho: 0, falla: 2 };
-  var filas = fs.slice().sort(function (a, b) { return (orden[a.est] - orden[b.est]) || String(a.cc).localeCompare(String(b.cc)) || a.ruta.localeCompare(b.ruta); });
+  // El orden se fija una vez (al validar): marcar o desmarcar una casilla no mueve las filas
+  if (!S.bulk.orden || S.bulk.orden.length !== fs.length) S.bulk.orden = fs.slice().sort(function (a, b) { return (orden[a.est] - orden[b.est]) || String(a.cc).localeCompare(String(b.cc)) || a.ruta.localeCompare(b.ruta); });
+  var filas = S.bulk.orden;
   var chip = { ok: '<span class="chip info">Listo</span>', dup: '<span class="chip neu">Duplicado</span>', err: '<span class="chip bad">Revisar</span>', nopm: '<span class="chip neu">No es PA</span>', hecho: '<span class="chip ok">Importado</span>', falla: '<span class="chip bad">Error</span>' };
   $('bulkPrev').innerHTML = '<p class="hint">' + fs.length + ' metas leídas · <b>' + n('ok') + ' listas</b>' + (n('dup') ? ' · ' + n('dup') + ' duplicadas' : '') + (n('err') ? ' · ' + n('err') + ' por revisar' : '') + (n('nopm') ? ' · ' + n('nopm') + ' archivos sin formato PA' : '') + (n('hecho') ? ' · ' + n('hecho') + ' importadas' : '') + (n('falla') ? ' · ' + n('falla') + ' con error' : '') + '. Cada importación reemplaza la programación ' + YS[0] + ' de la meta (queda en el Historial).</p>' +
     '<div class="tw"><table class="pnl bulk-t"><thead><tr><th></th><th class="l">Archivo</th><th>Centro de costo</th><th class="l">AOI · meta</th><th>Tareas · recursos</th><th>Excel ' + YS[0] + ' (S/)</th><th>Techo ' + YS[0] + ' (S/)</th><th>Estado</th></tr></thead><tbody>' +
