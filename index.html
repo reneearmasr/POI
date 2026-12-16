@@ -164,6 +164,7 @@ h4{font-size:13px;margin:16px 0 6px;color:var(--ink2)}
 .pm3 thead tr>:first-child{z-index:3}
 .pm3 tr.ag>:first-child{background:#203764}.pm3 tr.mg>:first-child{background:#B4C6E7}.pm3 tr.tg>:first-child,.pm3 tr.tg1>:first-child{background:#DDEFF8}
 .pm3 thead th{background:#F7F9FB}
+.pm3 tr.pa3-vacr td{text-align:left;background:#FAFBFC;position:static}
 .pm3 tr.ag td.num,.pm3 tr.mg td.num,.pm3 tr.tg td.num{font-size:10px;letter-spacing:-.2px}
 /* Pantalla completa */
 .pa3-tools{display:flex;justify-content:flex-end;margin-bottom:6px}
@@ -1979,15 +1980,22 @@ function pintarAo(a) {
   numerarRecs(id);
   var porNum = function (x, z) { return (x.num || 0) - (z.num || 0); };
   var h3 = filasCab(a, y, 'PA3');
-  h3 += ts3.map(function (t) {
+  // Como el formato PA 3: solo las tareas con recursos (las subtareas del PA 2 sin recursos se ocultan; se pueden mostrar)
+  var conRec = function (t) { return rs.some(function (r) { return r.tarea === t.codigo || String(r.tarea).indexOf(t.codigo + '.') === 0; }); };
+  S.pa3Vac = S.pa3Vac || {};
+  var vacias = ts3.filter(function (t) { return t.codigo.indexOf('.') > 0 && !conRec(t); });
+  var ts3v = S.pa3Vac[id] ? ts3 : ts3.filter(function (t) { return vacias.indexOf(t) < 0; });
+  h3 += ts3v.map(function (t) {
     var lv = t.codigo.split('.').length - 1, propios = rs.filter(function (r) { return r.tarea === t.codigo; }).sort(porNum);
     var bajo = rs.filter(function (r) { return r.tarea === t.codigo || String(r.tarea).indexOf(t.codigo + '.') === 0; });
     return filaT(t.codigo, t.nombre, lv, bajo) + propios.map(function (r, n) { return filaR(r, n + 1); }).join('');
   }).join('');
   var sueltos = rs.filter(function (r) { return cods.indexOf(r.tarea) < 0; });
   if (sueltos.length) h3 += filaT('', 'Recursos sin tarea en el PA 2 (asígnales una tarea)', 0, sueltos) + sueltos.map(function (r, n) { return filaR(r, n + 1); }).join('');
+  if (vacias.length) h3 += '<tr class="pa3-vacr"><td class="l" colspan="23"><span class="hint">' + (S.pa3Vac[id] ? 'Se muestran ' : '') + vacias.length + (vacias.length === 1 ? ' subtarea del PA 2 sin recursos' : ' subtareas del PA 2 sin recursos') + (S.pa3Vac[id] ? '.' : ' no se muestran, como en el formato PA 3 (' + vacias.slice(0, 6).map(function (t) { return esc(sf + '.' + t.codigo); }).join(', ') + (vacias.length > 6 ? '…' : '') + ').') + '</span> <button class="mini pa3-vac" type="button">' + (S.pa3Vac[id] ? 'Ocultar' : 'Mostrar para agregarles recursos') + '</button></td></tr>';
   box.querySelector('.pm3 tbody').innerHTML = h3;
-  var mixtas = ts3.filter(function (t) { return hijosDe(id, t.codigo).length && rs.some(function (r) { return r.tarea === t.codigo; }); });
+  box.querySelectorAll('.pa3-vac').forEach(function (b) { b.onclick = function () { S.pa3Vac[id] = !S.pa3Vac[id]; pintarAo(a); }; });
+  var mixtas = ts3v.filter(function (t) { return hijosDe(id, t.codigo).some(function (h) { return ts3v.indexOf(h) >= 0; }) && rs.some(function (r) { return r.tarea === t.codigo; }); });
   box.querySelectorAll('.av-cod').forEach(function (e) {
     e.innerHTML = mixtas.length ? 'La tarea ' + mixtas.map(function (t) { return '<b>' + esc(sf + '.' + t.codigo) + '</b>'; }).join(', ') + (mixtas.length > 1 ? ' tienen' : ' tiene') + ' subtareas y también recursos propios, así que el código de sus recursos (' + esc(sf + '.' + mixtas[0].codigo) + '.n) se parece al de sus subtareas. Para que cada recurso derive de su subtarea, usa «Mover a…» en el recurso: toma el siguiente número de esa subtarea.' : '';
     e.classList.toggle('hidden', !mixtas.length);
