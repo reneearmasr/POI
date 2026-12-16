@@ -1518,13 +1518,20 @@ function chipAo(a) {
 }
 
 function pintarKpis() {
-  var d = S.data, apm = 0, prog = 0, comp = 0;
-  d.aos.forEach(function (a) { YS.forEach(function (y) { apm += apmA(a, y); prog += progAo(a.id_ao, y); }); if (estadoAo(a).ok) comp++; });
-  var pct = apm ? Math.min(100, Math.floor(prog / apm * 1000) / 10) : 0;
+  // El techo de 2027 es la Ley de Presupuesto aprobada (más NMP aprobadas); 2028 y 2029 siguen con la APM
+  var d = S.data, y1 = YS[0], ley = 0, prog = 0, apmR = 0, progR = 0, comp = 0;
+  d.aos.forEach(function (a) {
+    partidasDe(a.id_ao).forEach(function (p) { ley += apmP(p, y1); });
+    prog += progAo(a.id_ao, y1);
+    YS.slice(1).forEach(function (y) { apmR += apmA(a, y); progR += progAo(a.id_ao, y); });
+    if (estadoAo(a).ok) comp++;
+  });
+  ley = r2(ley); prog = r2(prog);
+  var pct = ley ? Math.min(100, Math.floor(prog / ley * 1000) / 10) : 0;
   $('kpis').innerHTML = !d.aos.length ? '' :
     '<div class="kpi"><div class="l">Actividades operativas</div><div class="v">' + d.aos.length + '</div></div>' +
-    '<div class="kpi"><div class="l">APM ' + YS[0] + '–' + YS[2] + '</div><div class="v num">S/ ' + fmt(apm) + '</div></div>' +
-    '<div class="kpi"><div class="l">Programado por meses (PA 3)</div><div class="v num">S/ ' + fmt(prog) + '</div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
+    '<div class="kpi"><div class="l">Ley de Presupuesto ' + y1 + ' (techo)</div><div class="v num">S/ ' + fmt(ley) + '</div><div class="s">APM ' + YS[1] + '–' + YS[2] + ': S/ ' + fmt(apmR) + '</div></div>' +
+    '<div class="kpi"><div class="l">Programado ' + y1 + ' por meses (PA 3)</div><div class="v num">S/ ' + fmt(prog) + '</div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="s">' + pctTecho(prog, ley) + ' de la Ley ' + y1 + (prog < ley ? ' · falta S/ ' + fmt(r2(ley - prog)) : prog > ley ? ' · excede S/ ' + fmt(r2(prog - ley)) : '') + (progR ? ' · ' + YS[1] + '–' + YS[2] + ': S/ ' + fmt(progR) : '') + '</div></div>' +
     '<div class="kpi"><div class="l">Actividades completas</div><div class="v">' + comp + ' de ' + d.aos.length + '</div>' + (comp < d.aos.length ? '<div class="s">' + esc(faltasTxt(d.aos)) + '</div>' : '') + '</div>';
 }
 function estPanel(r) { return !r.cargadas ? 'sin' : (r.completas === r.aos ? 'ok' : 'proc'); }
