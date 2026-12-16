@@ -974,7 +974,7 @@ function enlazarRegistro() {
       }).catch(function () { b.disabled = false; });
     };
   });
-  if (!regEditable()) document.querySelectorAll('#aoList .bSave, #aoList .addT, #aoList .addR, #aoList .r-addt').forEach(function (b) { b.disabled = true; b.title = 'Registro ' + REG[S.data.registro.estado][1].toLowerCase() + ': no se puede modificar'; });
+  if (!regEditable()) document.querySelectorAll('#aoList .bSave, #aoList .addT, #aoList .addT3, #aoList .r-addt, #aoList .r-addst').forEach(function (b) { b.disabled = true; b.title = 'Registro ' + REG[S.data.registro.estado][1].toLowerCase() + ': no se puede modificar'; });
 }
 
 // ---------- Revisión de calidad y prelación (panel OPP) ----------
@@ -1865,7 +1865,7 @@ document.addEventListener('click', function (e) { var b = e.target.closest && e.
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var d = document.querySelector('details.pa3d.full'); if (d) pa3Full(d, false); } });
 function bloquePa3(a) {
   return '<p class="hint av-cod hidden"></p><div class="tw"><table class="pm3"><thead></thead><tbody></tbody></table></div>' +
-    '<div class="acts" style="margin-top:8px"><button class="btn sec sm addR" type="button">+ Recurso</button></div>' +
+    '<div class="acts" style="margin-top:8px"><button class="btn sec sm addT3" type="button" title="Agregar una tarea a esta meta (sec_func); luego usa «+ recurso» en la fila de la tarea">+ Tarea</button></div>' +
     '<div class="altz"></div>' +
     '<h4>Cuadre con el techo (Ley ' + YS[0] + '; APM en 2028–2029) <span class="ylab"></span></h4><div class="tw"><table class="cq"><thead><tr><th class="l">Partida</th><th>Techo</th><th>Programado</th><th>Diferencia</th></tr></thead><tbody></tbody></table></div>' +
     '<div class="dem"></div>';
@@ -1975,7 +1975,7 @@ function pintarAo(a) {
   };
   var filaT = function (cod, nom, lv, lista) {
     return '<tr class="tg"><td class="l mono">' + esc(cod ? sf + '.' + cod : '') + '</td><td class="l" colspan="6"><div style="padding-left:' + (lv * 14) + 'px">' + esc(nom) + '</div></td>' +
-      celdasSuma(sumMes(lista)) + '<td colspan="2"></td><td class="nw">' + (cod ? '<button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar un recurso a esta tarea">+ recurso</button>' : '') + '</td></tr>';
+      celdasSuma(sumMes(lista)) + '<td colspan="2"></td><td class="nw">' + (cod ? '<button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar una subtarea a esta tarea" data-st="1">+ subtarea</button> <button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar un recurso a esta tarea">+ recurso</button>' : '') + '</td></tr>';
   };
   numerarRecs(id);
   var porNum = function (x, z) { return (x.num || 0) - (z.num || 0); };
@@ -1983,7 +1983,7 @@ function pintarAo(a) {
   // Como el formato PA 3: solo las tareas con recursos (las subtareas del PA 2 sin recursos se ocultan; se pueden mostrar)
   var conRec = function (t) { return rs.some(function (r) { return r.tarea === t.codigo || String(r.tarea).indexOf(t.codigo + '.') === 0; }); };
   S.pa3Vac = S.pa3Vac || {};
-  var vacias = ts3.filter(function (t) { return t.codigo.indexOf('.') > 0 && !conRec(t); });
+  var vacias = ts3.filter(function (t) { return t.codigo.indexOf('.') > 0 && !conRec(t) && t.id; });
   var ts3v = S.pa3Vac[id] ? ts3 : ts3.filter(function (t) { return vacias.indexOf(t) < 0; });
   h3 += ts3v.map(function (t) {
     var lv = t.codigo.split('.').length - 1, propios = rs.filter(function (r) { return r.tarea === t.codigo; }).sort(porNum);
@@ -1992,7 +1992,7 @@ function pintarAo(a) {
   }).join('');
   var sueltos = rs.filter(function (r) { return cods.indexOf(r.tarea) < 0; });
   if (sueltos.length) h3 += filaT('', 'Recursos sin tarea en el PA 2 (asígnales una tarea)', 0, sueltos) + sueltos.map(function (r, n) { return filaR(r, n + 1); }).join('');
-  if (vacias.length) h3 += '<tr class="pa3-vacr"><td class="l" colspan="23"><span class="hint">' + (S.pa3Vac[id] ? 'Se muestran ' : '') + vacias.length + (vacias.length === 1 ? ' subtarea del PA 2 sin recursos' : ' subtareas del PA 2 sin recursos') + (S.pa3Vac[id] ? '.' : ' no se muestran, como en el formato PA 3 (' + vacias.slice(0, 6).map(function (t) { return esc(sf + '.' + t.codigo); }).join(', ') + (vacias.length > 6 ? '…' : '') + ').') + '</span> <button class="mini pa3-vac" type="button">' + (S.pa3Vac[id] ? 'Ocultar' : 'Mostrar para agregarles recursos') + '</button></td></tr>';
+  if (vacias.length) h3 += '<tr class="pa3-vacr"><td class="l" colspan="23"><span class="hint">' + (S.pa3Vac[id] ? 'Se muestran ' : '') + vacias.length + (vacias.length === 1 ? ' subtarea del PA 2 sin recursos' : ' subtareas del PA 2 sin recursos') + (S.pa3Vac[id] ? '.' : (vacias.length === 1 ? ' no se muestra' : ' no se muestran') + ', como en el formato PA 3 (' + vacias.slice(0, 6).map(function (t) { return esc(sf + '.' + t.codigo); }).join(', ') + (vacias.length > 6 ? '…' : '') + ').') + '</span> <button class="mini pa3-vac" type="button">' + (S.pa3Vac[id] ? 'Ocultar' : 'Mostrar para agregarles recursos') + '</button></td></tr>';
   box.querySelector('.pm3 tbody').innerHTML = h3;
   box.querySelectorAll('.pa3-vac').forEach(function (b) { b.onclick = function () { S.pa3Vac[id] = !S.pa3Vac[id]; pintarAo(a); }; });
   var mixtas = ts3v.filter(function (t) { return hijosDe(id, t.codigo).some(function (h) { return ts3v.indexOf(h) >= 0; }) && rs.some(function (r) { return r.tarea === t.codigo; }); });
@@ -2050,12 +2050,21 @@ function sigNumRec(id, tarea, sin) {
 }
 function numerarRecs(id) { S.data.recursos.forEach(function (r) { if (r.id_ao === id && !r.eliminar && !r.num && r.tarea) r.num = sigNumRec(id, r.tarea, r); }); }
 function codRecAo(sf, r) { return (sf ? sf + '.' : '') + (r.tarea || '?') + '.' + (r.num || '?'); }
+// Nueva tarea (padre vacío) o subtarea de «padre» en la meta: el código sigue la numeración (1, 2… o 1.1, 1.2…)
+function nuevaTarea(a, pad) {
+  var id = a.id_ao, pre = pad ? pad + '.' : '';
+  var nom = prompt((pad ? 'Nombre de la subtarea de ' + (a.sec_func || '') + '.' + pad : 'Nombre de la nueva tarea de la meta ' + (a.sec_func || '')) + ':', '');
+  if (nom == null) return; nom = nom.trim(); if (!nom) { alert('Escribe el nombre de la tarea.'); return; }
+  var n = tareasDe(id).filter(function (t) { return pad ? padre(t.codigo) === pad : t.codigo.indexOf('.') < 0; }).reduce(function (mx, t) { return Math.max(mx, +String(t.codigo).split('.').pop() || 0); }, 0) + 1;
+  S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: pre + n, nombre: nom, repr: false, acum: true, um: a.unidad_medida, y: nuevoY() });
+  pintarAo(a);
+}
 function nuevoRec(a, cod) {
   S.data.recursos.push({ k: 'n' + (++S.seq), id: '', id_ao: a.id_ao, tarea: cod, num: sigNumRec(a.id_ao, cod), nombre: '', um: '', llave: '', prev: '', cant: (function () { var o = {}; YS.forEach(function (y) { o[y] = ''; }); return o; })(), y: nuevoY() }); pintarAo(a);
 }
 function enlazarTablas(a) {
   var box = cajaAo(a.id_ao), id = a.id_ao;
-  box.querySelectorAll('.r-addt').forEach(function (b) { b.onclick = function () { nuevoRec(a, b.dataset.t); }; });
+  box.querySelectorAll('.r-addt').forEach(function (b) { b.onclick = function () { if (b.dataset.st) nuevaTarea(a, b.dataset.t); else nuevoRec(a, b.dataset.t); }; });
   box.querySelectorAll('.pm2 tbody tr[data-k]').forEach(function (tr) {
     var t = S.data.tareas.find(function (x) { return String(x.k) === tr.dataset.k; });
     tr.querySelector('.t-nom').oninput = function () { t.nombre = this.value; };
@@ -2130,7 +2139,7 @@ function enlazarAo(a) {
     var n = tareasDe(id).filter(function (t) { return t.codigo.indexOf('.') < 0; }).reduce(function (mx, t) { return Math.max(mx, +t.codigo); }, 0) + 1;
     S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: String(n), nombre: '', repr: false, acum: true, um: a.unidad_medida, y: nuevoY() }); pintarAo(a);
   };
-  box.querySelector('.addR').onclick = function () { var t0 = tareasDe(id)[0]; nuevoRec(a, t0 ? t0.codigo : '1'); };
+  box.querySelector('.addT3').onclick = function () { nuevaTarea(a, ''); };
   box.querySelectorAll('.bSave').forEach(function (b) { b.onclick = function () { guardarAo(a, 'Portal', null, b); }; });
   box.querySelector('.f-nombre').addEventListener('input', function () { box.querySelector('.red-ao').innerHTML = redAo(this.value, a); });
 }
