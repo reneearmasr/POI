@@ -1511,7 +1511,7 @@ function chipAo(a) {
 function pintarKpis() {
   var d = S.data, apm = 0, prog = 0, comp = 0;
   d.aos.forEach(function (a) { YS.forEach(function (y) { apm += apmA(a, y); prog += progAo(a.id_ao, y); }); if (estadoAo(a).ok) comp++; });
-  var pct = apm ? Math.min(100, Math.round(prog / apm * 100)) : 0;
+  var pct = apm ? Math.min(100, Math.floor(prog / apm * 1000) / 10) : 0;
   $('kpis').innerHTML = !d.aos.length ? '' :
     '<div class="kpi"><div class="l">Actividades operativas</div><div class="v">' + d.aos.length + '</div></div>' +
     '<div class="kpi"><div class="l">APM ' + YS[0] + '–' + YS[2] + '</div><div class="v num">S/ ' + fmt(apm) + '</div></div>' +
@@ -1522,7 +1522,7 @@ function estPanel(r) { return !r.cargadas ? 'sin' : (r.completas === r.aos ? 'ok
 function pintarPanel() {
   var rows = S.data.panel || [], T = { aos: 0, car: 0, comp: 0, apm: 0, prog: 0, dem: 0, nmp: 0, ccCar: 0 };
   rows.forEach(function (r) { T.aos += r.aos; T.car += r.cargadas; T.comp += r.completas; T.apm += +r.apm_a1; T.prog += +r.prog_a1; T.dem += +r.demanda_a1; T.nmp += r.nmp_pendientes; if (r.cargadas) T.ccCar++; });
-  var pct = function (a, b) { return b ? Math.min(100, Math.round(a / b * 100)) : 0; };
+  var pct = function (a, b) { return b ? Math.min(100, Math.floor(a / b * 1000) / 10) : 0; };
   var pctTxt = pctTecho;
   $('kpis').innerHTML =
     '<div class="kpi"><div class="l">Centros de costo con carga</div><div class="v">' + T.ccCar + ' de ' + rows.length + '</div><div class="bar"><i style="width:' + pct(T.ccCar, rows.length) + '%"></i></div></div>' +
