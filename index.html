@@ -1269,6 +1269,16 @@ function pintarPrevBulk() {
   $('bBulkXls').onclick = exportarObsBulk;
 }
 // Excel de observaciones de la importación masiva: lo más detallado posible, para devolverlo a cada área
+// % del techo sin redondear a 100% cuando falta programar (656.8 M de 659.6 M = 99.6%, no 100%)
+function pctTecho(a, b) {
+  a = +a || 0; b = +b || 0; if (!b || !a) return '0%';
+  if (Math.abs(a - b) <= 1) return '100%';
+  var v = a / b * 100;
+  if (v > 0 && v < 1) return '<1%';
+  var r = Math.round(v);
+  if (r === 100 || r === 0) return (v < 100 ? Math.min(99.9, Math.floor(v * 10) / 10) : Math.max(100.1, Math.ceil(v * 10) / 10)).toFixed(1) + '%';
+  return r + '%';
+}
 function exportarObsBulk() {
   if (!S.bulk || !S.bulk.filas.length) return;
   var y1 = YS[0], ESTADO = { ok: 'Listo', dup: 'Duplicado', err: 'Revisar', nopm: 'No es PA', hecho: 'Importado', falla: 'Error al guardar' };
@@ -1513,7 +1523,7 @@ function pintarPanel() {
   var rows = S.data.panel || [], T = { aos: 0, car: 0, comp: 0, apm: 0, prog: 0, dem: 0, nmp: 0, ccCar: 0 };
   rows.forEach(function (r) { T.aos += r.aos; T.car += r.cargadas; T.comp += r.completas; T.apm += +r.apm_a1; T.prog += +r.prog_a1; T.dem += +r.demanda_a1; T.nmp += r.nmp_pendientes; if (r.cargadas) T.ccCar++; });
   var pct = function (a, b) { return b ? Math.min(100, Math.round(a / b * 100)) : 0; };
-  var pctTxt = function (a, b) { var v = b ? a / b * 100 : 0; return v > 0 && v < 1 ? '<1%' : Math.min(100, Math.round(v)) + '%'; };
+  var pctTxt = pctTecho;
   $('kpis').innerHTML =
     '<div class="kpi"><div class="l">Centros de costo con carga</div><div class="v">' + T.ccCar + ' de ' + rows.length + '</div><div class="bar"><i style="width:' + pct(T.ccCar, rows.length) + '%"></i></div></div>' +
     '<div class="kpi"><div class="l">Actividades cargadas</div><div class="v">' + T.car + ' de ' + T.aos + '</div><div class="s">' + T.comp + ' completas</div></div>' +
@@ -1585,9 +1595,9 @@ function progMesHtml(rows) {
     '<div class="tw"><table class="pnl pm-t"><thead><tr><th class="l">' + (vista === 'cc' ? 'Centro de costo' : 'Genérica de gasto') + '</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total ' + YS[0] + '</th>' + (vista === 'cc' ? '<th>Techo</th><th>% del techo</th>' : '<th>% del total</th>') + '</tr></thead><tbody>' +
     (fs.length ? fs.map(function (f) {
       return '<tr' + (vista === 'cc' ? ' data-cc="' + esc(f.k) + '"' : '') + '><td class="l"><b>' + esc(f.k) + '</b>' + (f.nom ? '<div class="uo">' + esc(f.nom) + '</div>' : '') + '</td>' + f.m.map(function (v) { return '<td class="num">' + (v ? fmt(v) : '<span class="hint">–</span>') + '</td>'; }).join('') +
-        '<td class="num"><b>' + fmt(f.total) + '</b></td>' + (vista === 'cc' ? '<td class="num">' + fmt(f.techo) + '</td><td class="num">' + (f.techo ? Math.round(f.total / f.techo * 100) + '%' : '–') + '</td>' : '<td class="num">' + (tot ? Math.round(f.total / tot * 100) + '%' : '–') + '</td>') + '</tr>';
+        '<td class="num"><b>' + fmt(f.total) + '</b></td>' + (vista === 'cc' ? '<td class="num">' + fmt(f.techo) + '</td><td class="num">' + (f.techo ? pctTecho(f.total, f.techo) : '–') + '</td>' : '<td class="num">' + (tot ? Math.round(f.total / tot * 100) + '%' : '–') + '</td>') + '</tr>';
     }).join('') : '<tr><td class="l" colspan="16" style="color:var(--mut)">Aún no hay programación cargada.</td></tr>') +
-    '<tr class="tot"><td class="l">Total</td>' + T.map(function (v) { return '<td class="num">' + fmt(v) + '</td>'; }).join('') + '<td class="num">' + fmt(tot) + '</td>' + (vista === 'cc' ? '<td class="num">' + fmt(techo) + '</td><td class="num">' + (techo ? Math.round(tot / techo * 100) + '%' : '–') + '</td>' : '<td class="num">100%</td>') + '</tr>' +
+    '<tr class="tot"><td class="l">Total</td>' + T.map(function (v) { return '<td class="num">' + fmt(v) + '</td>'; }).join('') + '<td class="num">' + fmt(tot) + '</td>' + (vista === 'cc' ? '<td class="num">' + fmt(techo) + '</td><td class="num">' + (techo ? pctTecho(tot, techo) : '–') + '</td>' : '<td class="num">100%</td>') + '</tr>' +
     '</tbody></table></div></div>';
 }
 function enlazarProgMes() {
