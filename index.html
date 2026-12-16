@@ -1174,7 +1174,7 @@ function prepararBulk() {
 }
 function repartirBulk(x, ps, ao) {
   // Cada recurso del Excel es una fila con su código y su monto: no se parte por el techo.
-  var ok = [], fuera = [], excesos = [], cent = 0;
+  var ok = [], fuera = [], excesos = [], exc = [], cent = 0;
   x.recursos.forEach(function (r0) {
     // Montos a céntimos: el Excel puede traer más decimales (p. ej. 160317.975)
     var yr = {}; Object.keys(r0.y || {}).forEach(function (k) { yr[k] = (r0.y[k] || []).map(function (v) { return r2(+v || 0); }); });
@@ -1192,10 +1192,10 @@ function repartirBulk(x, ps, ao) {
         var c0 = null;
         its.forEach(function (o) { o.y[y].forEach(function (v, m) { if (!c0 || v > c0[0].y[y][c0[1]]) c0 = [o, m]; }); });
         c0[0].y[y][c0[1]] = r2(c0[0].y[y][c0[1]] - dif); cent++;
-      } else excesos.push((p.clasificador || '') + ' (FF ' + String(p.ff || '').split('-')[0] + ') ' + y + ': S/ ' + fmt(tot) + ' supera ' + (y === YS[0] ? 'la Ley ' + y : 'la APM') + ' de S/ ' + fmt(apm) + pistaLey(p.clasificador, p.ff, ps, y));
+      } else { exc.push({ p: p, y: y, tot: tot, apm: apm, pista: pistaLey(p.clasificador, p.ff, ps, y), its: its }); excesos.push((p.clasificador || '') + ' (FF ' + String(p.ff || '').split('-')[0] + ') ' + y + ': S/ ' + fmt(tot) + ' supera ' + (y === YS[0] ? 'la Ley ' + y : 'la APM') + ' de S/ ' + fmt(apm) + pistaLey(p.clasificador, p.ff, ps, y)); }
     });
   });
-  return { ok: ok, dem: [], fuera: fuera, excesos: excesos, cent: cent };
+  return { ok: ok, dem: [], fuera: fuera, excesos: excesos, exc: exc, cent: cent };
 }
 // Pista: si la Ley pone el monto en otro clasificador de la misma subgenérica detalle (p. ej. 2.1.1.9.1.4 → 2.1.1.9.1.1)
 function pistaLey(cl, ff, ps, y) {
@@ -1211,7 +1211,7 @@ function validarBulk() {
     if (!d || d.error) { f.est = 'err'; f.msg = (d && d.error) || 'No se pudo consultar ' + f.cc + '.'; return; }
     var a = (d.aos || []).find(function (o) { return String(o.sec_func).padStart(4, '0') === f.sf; });
     if (!a) { f.est = 'err'; f.msg = 'El sec_func ' + f.sf + ' no corresponde a ninguna actividad de ' + f.cc + '.'; return; }
-    f.ao = a; f.rep = repartirBulk(f.x, (d.partidas || []).filter(function (p) { return p.id_ao === a.id_ao; }), a);
+    f.ao = a; f.ps = (d.partidas || []).filter(function (p) { return p.id_ao === a.id_ao; }); f.rep = repartirBulk(f.x, f.ps, a);
     var tot = function (arr) { return r2(arr.reduce(function (s, r) { return s + r.y[YS[0]].reduce(function (u, v) { return u + v; }, 0); }, 0)); };
     f.prop = r2(f.x.recursos.reduce(function (s, r) { return s + r.y[YS[0]].reduce(function (u, v) { return u + v; }, 0); }, 0)); f.prio = tot(f.rep.ok); f.techo = r2(a['apm_' + YS[0]] || 0);
     if (f.rep.fuera.length || f.rep.excesos.length) {
@@ -1262,10 +1262,81 @@ function pintarPrevBulk() {
         '<td class="num">' + (f.ao ? fmt(f.prop) : '—') + '</td><td class="num">' + (f.ao ? fmt(f.techo) : '—') + '</td>' +
         '<td>' + chip[f.est] + (f.msg ? '<div class="uo">' + esc(f.msg) + '</div>' : '') + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
-    '<div class="acts"><button class="btn" type="button" id="bBulkGo"' + (sel.length ? '' : ' disabled') + '>Importar ' + sel.length + (sel.length === 1 ? ' archivo' : ' archivos') + '</button><button class="btn sec" type="button" id="bBulkX">Cancelar</button><span class="msg" id="bulkRes"></span></div>';
+    '<div class="acts"><button class="btn" type="button" id="bBulkGo"' + (sel.length ? '' : ' disabled') + '>Importar ' + sel.length + (sel.length === 1 ? ' archivo' : ' archivos') + '</button><button class="btn sec" type="button" id="bBulkX">Cancelar</button><button class="btn sec" type="button" id="bBulkXls" title="Resumen por archivo, cada observación, partidas contra la Ley y recursos observados mes a mes">Descargar observaciones (Excel)</button><span class="msg" id="bulkRes"></span></div>';
   $('bulkPrev').querySelectorAll('[data-b]').forEach(function (c) { c.onchange = function () { var f = fs[+c.dataset.b]; if (f.est === 'dup' && c.checked) elegirBulk(f, ' (elegido por ti)'); else f.sel = c.checked; pintarPrevBulk(); }; });
   $('bBulkX').onclick = function () { S.bulk = null; $('bulkPrev').innerHTML = ''; $('bulkMsg').textContent = ''; };
   $('bBulkGo').onclick = importarBulk;
+  $('bBulkXls').onclick = exportarObsBulk;
+}
+// Excel de observaciones de la importación masiva: lo más detallado posible, para devolverlo a cada área
+function exportarObsBulk() {
+  if (!S.bulk || !S.bulk.filas.length) return;
+  var y1 = YS[0], ESTADO = { ok: 'Listo', dup: 'Duplicado', err: 'Revisar', nopm: 'No es PA', hecho: 'Importado', falla: 'Error al guardar' };
+  var fs = (S.bulk.orden || S.bulk.filas), sum = function (a) { return r2((a || []).reduce(function (s, v) { return s + (+v || 0); }, 0)); };
+  var ffDe = function (r, p) { return p ? String(p.ff || '').split('-')[0] : (r.rubro != null ? String(r.rubro).padStart(2, '0') : String(r.ff || '')); };
+  var base = function (f) { return { 'Archivo': f.nombre, 'Ruta': f.ruta, 'Centro de costo': f.cc || '', 'AOI': f.aoi || '', 'Actividad': f.ao ? f.ao.id_ao : '', 'Sec_func': f.sf || '',
+    'Meta': (f.x && f.x.pm1 && f.x.pm1.nombre_ao) || (f.ao && (f.ao.nombre_ao || f.ao.finalidad)) || '' }; };
+  var res = [], obs = [], par = [], rec = [];
+  var addObs = function (f, tipo, o) { obs.push(Object.assign(base(f), { 'Estado': ESTADO[f.est] || f.est, 'Tipo de observación': tipo, 'Clasificador': '', 'FF': '', 'Año': '', 'Monto Excel (S/)': '', 'Techo Ley (S/)': '', 'Diferencia (S/)': '', 'Detalle': '', 'Qué hacer': '' }, o || {})); };
+  var addRec = function (f, r, p, motivo) {
+    var o = Object.assign(base(f), { 'Motivo': motivo, 'Código': (f.sf || '') + '.' + r.tarea + '.' + (r.num || ''), 'Tarea': r.tarea, 'Recurso': r.nombre || '', 'Unidad de medida': r.um || '', 'FF': ffDe(r, p), 'Clasificador': r.clasificador || '', 'Cantidad': (r.cant && r.cant[y1]) || '' });
+    MES.forEach(function (m, i) { o[m] = r2(+((r.y && r.y[y1]) || [])[i] || 0); }); o['Total ' + y1] = sum(r.y && r.y[y1]); rec.push(o);
+  };
+  fs.forEach(function (f) {
+    var nObs0 = obs.length, techo = f.ao ? f.techo : '', prop = f.ao ? f.prop : '';
+    // Partidas de la actividad contra la Ley (año 1) y la APM (años 2 y 3)
+    if (f.rep && f.ps) {
+      f.ps.forEach(function (p) {
+        YS.forEach(function (y) {
+          var tot = r2(f.rep.ok.filter(function (o) { return o.llave === p.llave; }).reduce(function (s, o) { return s + sum(o.y[y]); }, 0)), apm = apmP(p, y);
+          if (y !== y1 && !tot) return;
+          par.push(Object.assign(base(f), { 'Año': y, 'Techo': y === y1 ? 'Ley ' + y : 'APM', 'FF': String(p.ff || '').split('-')[0], 'Clasificador': p.clasificador, 'Techo (S/)': apm, 'Excel (S/)': tot, 'Diferencia (S/)': r2(tot - apm),
+            'Situación': tot > apm + 1 ? 'SUPERA EL TECHO' : tot < apm ? (tot ? 'Por debajo del techo' : 'Sin programar') : 'Cuadra' }));
+        });
+      });
+      // Clasificadores del Excel que la Ley no asigna a la actividad (agrupados)
+      var g = {};
+      f.rep.fuera.forEach(function (r) { var k = (r.clasificador || 'sin clasificador') + '|' + ffDe(r); (g[k] = g[k] || []).push(r); });
+      Object.keys(g).forEach(function (k) {
+        var rs = g[k], cl = k.split('|')[0], ff = k.split('|')[1], tot = rs.reduce(function (s, r) { return s + sum(r.y[y1]); }, 0), pista = pistaLey(cl, '', f.ps, y1);
+        par.push(Object.assign(base(f), { 'Año': y1, 'Techo': 'Ley ' + y1, 'FF': ff, 'Clasificador': cl, 'Techo (S/)': 0, 'Excel (S/)': r2(tot), 'Diferencia (S/)': r2(tot), 'Situación': 'NO ESTÁ EN LA LEY' }));
+        addObs(f, 'Clasificador que no está en la Ley ' + y1 + ' de la actividad', { 'Clasificador': cl, 'FF': ff, 'Año': y1, 'Monto Excel (S/)': r2(tot), 'Techo Ley (S/)': 0, 'Diferencia (S/)': r2(tot),
+          'Detalle': rs.length + (rs.length === 1 ? ' recurso: ' : ' recursos: ') + rs.map(function (r) { return r.tarea + '.' + (r.num || '') + ' ' + (r.nombre || ''); }).join(' | ') + pista,
+          'Qué hacer': pista ? 'Reclasificar los recursos al clasificador que tiene la Ley.' : 'Quitar o reclasificar los recursos a un clasificador con techo en la Ley, o solicitar una NMP.' });
+        rs.forEach(function (r) { addRec(f, r, null, 'Clasificador no está en la Ley ' + y1); });
+      });
+      (f.rep.exc || []).forEach(function (e) {
+        addObs(f, 'Supera el techo de la partida', { 'Clasificador': e.p.clasificador, 'FF': String(e.p.ff || '').split('-')[0], 'Año': e.y, 'Monto Excel (S/)': e.tot, 'Techo Ley (S/)': e.apm, 'Diferencia (S/)': r2(e.tot - e.apm),
+          'Detalle': e.its.length + (e.its.length === 1 ? ' recurso en la partida' : ' recursos en la partida') + e.pista, 'Qué hacer': 'Reducir S/ ' + fmt(r2(e.tot - e.apm)) + ' en los recursos de esta partida (o solicitar una NMP).' });
+        e.its.forEach(function (o) { addRec(f, o.src, e.p, 'Partida supera el techo en S/ ' + fmt(r2(e.tot - e.apm)) + ' (' + e.y + ')'); });
+      });
+    }
+    if (f.nota) addObs(f, 'Centro de costo asignado por el sec_func', { 'Detalle': f.nota.trim(), 'Qué hacer': 'Ninguna acción: informativo.' });
+    if (f.rep && f.rep.cent) addObs(f, 'Céntimos de redondeo', { 'Detalle': 'Se quitaron céntimos de redondeo de los decimales del Excel para cuadrar con el techo.', 'Qué hacer': 'Ninguna acción: informativo.' });
+    if (f.x && f.x.ajustes) addObs(f, 'Recursos reubicados en subtarea', { 'Detalle': f.x.ajustes + ' recurso(s) pasan a la subtarea bajo la que están en el PA 3, con nuevo número.', 'Qué hacer': 'Revisar la codificación de los recursos en el PA 3.' });
+    if (f.est === 'err' && !(f.rep && (f.rep.fuera.length || (f.rep.exc || []).length))) {
+      var t = /centro de costo/.test(f.msg) ? 'Centro de costo no reconocido' : /no corresponde a ninguna actividad/.test(f.msg) ? 'Sec_func no corresponde a ninguna actividad' : 'Error de validación';
+      addObs(f, t, { 'Detalle': f.msg, 'Qué hacer': t === 'Sec_func no corresponde a ninguna actividad' ? 'Corregir el sec_func de la meta según la Ley ' + y1 + '.' : 'Revisar el archivo.' });
+    }
+    if (f.est === 'nopm') addObs(f, 'No es formato PA', { 'Detalle': f.msg, 'Qué hacer': 'Usar el formato con las hojas PA 1, PA 2 y PA 3.' });
+    if (f.est === 'dup') addObs(f, 'Duplicado', { 'Detalle': f.msg, 'Qué hacer': 'Confirmar qué archivo es el correcto para la actividad; quitar la meta del archivo que no corresponde.' });
+    if (f.est === 'falla') addObs(f, 'Error al guardar', { 'Detalle': f.msg, 'Qué hacer': 'Corregir y volver a importar.' });
+    (f.avisos || []).forEach(function (a) { addObs(f, 'Aviso al guardar', { 'Detalle': a }); });
+    if (obs.length === nObs0 && (f.est === 'ok' || f.est === 'hecho')) addObs(f, 'Sin observaciones', { 'Detalle': f.est === 'hecho' ? 'Importado: cuadra con el techo.' : 'Listo para importar.', 'Qué hacer': '' });
+    res.push(Object.assign(base(f), { 'Tareas': f.x ? f.x.tareas.length : '', 'Recursos': f.x ? f.x.recursos.length : '', ['Excel ' + y1 + ' (S/)']: prop, ['Techo Ley ' + y1 + ' (S/)']: techo,
+      'Diferencia (S/)': f.ao ? r2(prop - techo) : '', 'Estado': ESTADO[f.est] || f.est, 'N° observaciones': obs.slice(nObs0).filter(function (o) { return !/Sin observaciones|informativo/.test(o['Tipo de observación'] + o['Qué hacer']); }).length, 'Mensaje': f.msg || '' }));
+  });
+  var wb = XLSX.utils.book_new();
+  var hoja = function (rows, nom, anchos) {
+    var ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ '': 'Sin registros' }]);
+    if (rows.length) ws['!cols'] = Object.keys(rows[0]).map(function (k) { return { wch: anchos[k] || (MES.indexOf(k) >= 0 ? 11 : Math.max(10, Math.min(18, k.length + 2))) }; });
+    if (rows.length) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: Object.keys(rows[0]).length - 1 } }) };
+    XLSX.utils.book_append_sheet(wb, ws, nom);
+  };
+  var W = { 'Archivo': 40, 'Ruta': 50, 'Meta': 50, 'Mensaje': 90, 'Detalle': 90, 'Qué hacer': 55, 'Tipo de observación': 40, 'Recurso': 50, 'Motivo': 40, 'Situación': 20, 'Código': 16 };
+  hoja(res, 'Resumen por archivo', W); hoja(obs, 'Observaciones', W); hoja(par, 'Partidas vs Ley', W); hoja(rec, 'Recursos observados', W);
+  var d = new Date(), z = function (n) { return String(n).padStart(2, '0'); };
+  XLSX.writeFile(wb, 'Observaciones_importacion_POI_' + y1 + '_' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()) + '.xlsx');
 }
 // Arma el guardado de una meta: el año 1 viene del PA; los años 2 y 3 se conservan de lo ya registrado
 function payloadPA(x, a, tareasAct, recursosAct, ok, dem, cc) {
@@ -1329,6 +1400,7 @@ function importarBulk() {
       // Ficha PA 1 de la AOI y fila de la meta en el PA 2
       return api('guardarAOI', aoiPayload(f.x, f.ao, f.cc)).then(function (k) { return k.ok ? j : { ok: false, error: 'Programación guardada, pero la ficha PA 1 no: ' + (k.error || '') }; });
     }).then(function (j) {
+      f.avisos = (j && j.avisos) || []; if (!j.ok) f.errSrv = j.error || '';
       if (j.ok) { f.est = 'hecho'; oks++; f.msg = (j.avisos && j.avisos.length) ? j.avisos.length + ' aviso(s): ' + j.avisos.slice(0, 2).join(' ') : 'Cuadra con el techo.'; }
       else { f.est = 'falla'; errs++; f.msg = j.error || 'No se pudo guardar.'; }
       pintarPrevBulk(); $('bBulkGo').disabled = true; $('bBulkX').disabled = true; sig();
