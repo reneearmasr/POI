@@ -1,5 +1,5 @@
 -- =====================================================================
--- 27 · Mapa sec_func → centro de costo para la importación masiva (15/12/2026)
+-- 28 · Mapa sec_func → centro de costo para la importación masiva (15/12/2026)
 --   La carpeta de cargas se ordena por órgano (DFS contiene SF y SS; DIR
 --   contiene SIGT; UFEC = EC en el portal), así que el centro de costo no
 --   se puede deducir del nombre de la carpeta. Cada sec_func pertenece a

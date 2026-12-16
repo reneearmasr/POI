@@ -964,7 +964,7 @@ function calidadHtml() {
   return '<div class="panel"><div class="reg-h"><div><h2>Revisión según la guía CEPLAN</h2><p class="sub">Elementos que la guía pide para cada actividad operativa e inversión (tabla 9 y numeral 3.2.2). Haz clic en cada punto para ver el detalle.</p></div>' +
     '<div class="acts"><button class="btn sec sm" type="button" id="bCerrarTodos" title="Cierra el registro de las áreas que no han enviado su programación">Cerrar registro de áreas pendientes</button><span class="msg" id="ctMsg"></span></div></div>' +
     it(!c.sin_prioridad, 'Prioridad de las actividades', (c.total - c.sin_prioridad) + ' de ' + c.total + ' con prioridad · Muy alta ' + (pr['MUY ALTA'] || 0) + ' · Alta ' + (pr['ALTA'] || 0) + ' · Media ' + (pr['MEDIA'] || 0),
-       '<p class="hint">La prioridad (Muy alta, Alta, Media) la define el Grupo de Trabajo según la ruta estratégica del PEI. Sin prioridad la actividad no queda completa.</p>') +
+       '<p class="hint">La prioridad (Muy alta, Alta, Media) la define el Grupo de Trabajo según la ruta estratégica del PEI. ' + (EXIGE_PRIORIDAD ? 'Sin prioridad la actividad no queda completa.' : 'Mientras el GT no la defina, la prioridad no se exige para que la actividad quede completa.') + '</p>') +
     it(!red.length, 'Redacción de la denominación', red.length + ' de ' + c.total + ' por revisar · sustantivo derivado de verbo + objeto directo; inversiones con CUI',
        lista(red, function (x) { return '<li><b>' + esc(x.id) + '</b> · ' + esc(x.cc) + ' · ' + esc(x.nombre) + '</li>'; })) +
     it(!invSin.length, 'Inversiones con CUI', inv.length + ' inversiones · ' + (inv.length - invSin.length) + ' con código único de inversión',
@@ -1493,8 +1493,10 @@ function apmP(p, y) { return r2(y === YS[0] && p.programado_vigente != null ? p.
 function apmA(a, y) { return r2(a['apm_' + y]); }
 function progAo(id, y) { return r2(recursosDe(id).reduce(function (s, r) { return s + totR(r, y); }, 0)); }
 
+// Mientras el Grupo de Trabajo no defina las prioridades, no se exigen para «Completa» (Renee, 16/12/2026)
+var EXIGE_PRIORIDAD = false;
 function estadoAo(a) {
-  var ficha = !!(a.descripcion && a.indicador && a.medio), pri = !!a.prioridad;
+  var ficha = !!(a.descripcion && a.indicador && a.medio), pri = !EXIGE_PRIORIDAD || !!a.prioridad;
   // «Completa» se mide solo con el primer año (Renee, 2026-12-14): 2028 y 2029 en cero no lo impiden
   var fisica = reprAnio(a.id_ao, YS[0]) > 0;
   var cuadra = partidasDe(a.id_ao).every(function (p) { return progPartida(a.id_ao, p.llave, YS[0]) === apmP(p, YS[0]); });
