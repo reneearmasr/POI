@@ -151,7 +151,28 @@ ul.avs{margin:6px 0 0;padding-left:18px;color:var(--warn);font-size:12px}
 h4{font-size:13px;margin:16px 0 6px;color:var(--ink2)}
 .pm1 td,.pm1 th{font-size:12px}
 .pm2 td.l,.pm2 th.l{min-width:300px;max-width:380px}
-.pm3 td.l,.pm3 th.l{min-width:220px}
+.pm3 td.l,.pm3 th.l{min-width:0}
+/* PA 3 compacto: entra en pantalla con menos desplazamiento; el código queda fijo al desplazar */
+.pm3{font-size:11px}
+.pm3 td,.pm3 th{padding:3px 3px}
+.pm3 td input.mi{width:62px;padding:3px 3px;font-size:11px}
+.pm3 input.r-nom{min-width:0;width:192px}
+.pm3 input.r-um{width:60px}.pm3 input.r-prev{width:66px}.pm3 input.r-cant{width:34px}.pm3 input.r-con{width:62px}.pm3 input.r-item{width:50px}
+.pm3 select.r-par{max-width:112px;font-size:11px}.pm3 select.mv{max-width:50px;font-size:11px}
+.pm3 th{white-space:normal;vertical-align:bottom}
+.pm3 tr>:first-child{position:sticky;left:0;z-index:1;background:#fff;min-width:74px}
+.pm3 thead tr>:first-child{z-index:3}
+.pm3 tr.ag>:first-child{background:#203764}.pm3 tr.mg>:first-child{background:#B4C6E7}.pm3 tr.tg>:first-child,.pm3 tr.tg1>:first-child{background:#DDEFF8}
+.pm3 thead th{background:#F7F9FB}
+.pm3 tr.ag td.num,.pm3 tr.mg td.num,.pm3 tr.tg td.num{font-size:10px;letter-spacing:-.2px}
+/* Pantalla completa */
+.pa3-tools{display:flex;justify-content:flex-end;margin-bottom:6px}
+details.pa3d.full{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;overflow:auto;background:#fff;padding:8px 12px}
+details.pa3d.full > summary{pointer-events:none}
+details.pa3d.full .tw{max-height:calc(100vh - 150px);overflow:auto}
+details.pa3d.full .pm3 thead th{position:sticky;top:0;z-index:2}
+details.pa3d.full .pm3 thead tr>:first-child{z-index:4}
+body.pa3-full-on{overflow:hidden}
 /* Identidad visual: señalética de transporte urbano */
 :root{--ink:#12233D;--ink2:#3A4A64;--mut:#66748A;--line:#DCE3EA;--bg:#F1F4F7;--acc:#0A7EA4;--acc2:#E4F2F7;--ok:#2E8B57;--okbg:#E5F3EB;--warn:#8A5600;--warnbg:#FDF1DC;--amb:#C77F00;--r:12px}
 .num,.mono,.sf,.lst .top b,td input.mi{font-family:'IBM Plex Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -1791,7 +1812,7 @@ function htmlAoi(x, aos) {
     '<details class="pa1 pa2d"' + (S.paAbierto[x.codigo + '|2'] ? ' open' : '') + '><summary>PA 2 · Programación física de las metas</summary><div class="pa1-b">' + anosAoi(x.codigo, aos) +
     '<p class="hint">' + hintPa2() + '</p>' +
     aos.map(function (a) { return '<div class="pa-blk" id="pa2-' + a.id_ao + '">' + cabMeta(a, 'pa-mh') + bloquePa2(a) + accionesPa(a, 'Guardar meta ' + a.id_ao) + '</div>'; }).join('') + '</div></details>' +
-    '<details class="pa1 pa3d"' + (S.paAbierto[x.codigo + '|3'] ? ' open' : '') + '><summary>PA 3 · Programación financiera de las metas</summary><div class="pa1-b">' + anosAoi(x.codigo, aos) +
+    '<details class="pa1 pa3d"' + (S.paAbierto[x.codigo + '|3'] ? ' open' : '') + '><summary>PA 3 · Programación financiera de las metas</summary><div class="pa1-b"><div class="pa3-tools"><button class="btn sec sm pa3-full" type="button" title="Ver el PA 3 en toda la pantalla (Esc para salir)">⤢ Pantalla completa</button></div>' + anosAoi(x.codigo, aos) +
     '<p class="hint">' + hintPa3() + '</p>' +
     aos.map(function (a) { return '<div class="pa-blk" id="pa3-' + a.id_ao + '">' + cabMeta(a, 'pa-mh') + bloquePa3(a) + accionesPa(a, 'Guardar meta ' + a.id_ao) + '</div>'; }).join('') + '</div></details>' +
     '</div>';
@@ -1833,11 +1854,19 @@ function bloquePa2(a) {
     '<div class="tw"><table class="pm2"><thead></thead><tbody></tbody></table></div>' +
     '<div class="acts" style="margin-top:8px"><button class="btn sec sm addT" type="button">+ Tarea</button></div>';
 }
+// Pantalla completa del PA 3 (botón y Esc)
+function pa3Full(d, on) {
+  if (!d) return; d.classList.toggle('full', on); document.body.classList.toggle('pa3-full-on', on);
+  var b = d.querySelector('.pa3-full'); if (b) b.textContent = on ? '✕ Salir de pantalla completa' : '⤢ Pantalla completa';
+  if (on) d.open = true;
+}
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.pa3-full'); if (!b) return; var d = b.closest('details.pa3d'); pa3Full(d, !d.classList.contains('full')); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var d = document.querySelector('details.pa3d.full'); if (d) pa3Full(d, false); } });
 function bloquePa3(a) {
   return '<p class="hint av-cod hidden"></p><div class="tw"><table class="pm3"><thead></thead><tbody></tbody></table></div>' +
     '<div class="acts" style="margin-top:8px"><button class="btn sec sm addR" type="button">+ Recurso</button></div>' +
     '<div class="altz"></div>' +
-    '<h4>Cuadre con la APM <span class="ylab"></span></h4><div class="tw"><table class="cq"><thead><tr><th class="l">Partida APM</th><th>APM</th><th>Programado</th><th>Diferencia</th></tr></thead><tbody></tbody></table></div>' +
+    '<h4>Cuadre con el techo (Ley ' + YS[0] + '; APM en 2028–2029) <span class="ylab"></span></h4><div class="tw"><table class="cq"><thead><tr><th class="l">Partida</th><th>Techo</th><th>Programado</th><th>Diferencia</th></tr></thead><tbody></tbody></table></div>' +
     '<div class="dem"></div>';
 }
 // Una meta puede tener sus partes en tres cajas: la fila de la meta (ao-) y sus bloques dentro del PA 2 (pa2-) y PA 3 (pa3-) de la AOI
