@@ -935,7 +935,7 @@ function registroHtml() {
     if (e !== 'EN REGISTRO') bt.push('<button class="btn sec" type="button" data-rg="habilitar">Habilitar edición</button>');
   }
   return '<div class="panel reg reg-' + e.toLowerCase().replace(' ', '-') + '"><div class="reg-h"><div><span class="reg-l">Registro del centro de costo</span> ' + chipReg(e) + (g.fecha ? ' <span class="hint">' + esc(g.fecha) + (g.por ? ' · ' + esc(g.por) : '') + '</span>' : '') + '</div><div class="acts">' + bt.join('') + '<span class="msg" id="regMsg"></span></div></div>' +
-    '<p class="sub">' + esc(txt) + (inc && (e === 'EN REGISTRO' || e === 'OBSERVADO') ? ' Hay ' + inc + (inc === 1 ? ' actividad incompleta.' : ' actividades incompletas.') : '') + '</p></div>';
+    '<p class="sub">' + esc(txt) + (inc && (e === 'EN REGISTRO' || e === 'OBSERVADO') ? ' Hay ' + inc + (inc === 1 ? ' actividad incompleta' : ' actividades incompletas') + ' (' + faltasTxt(S.data.aos || []) + ').' : '') + '</p></div>';
 }
 function enlazarRegistro() {
   $('regBox').querySelectorAll('[data-rg]').forEach(function (b) {
@@ -1501,6 +1501,13 @@ function estadoAo(a) {
   var cmn = !(S.data.cmn && (S.data.cmn.dif_aos || []).indexOf(a.id_ao) >= 0);
   return { ok: ficha && pri && fisica && cuadra && cmn, ficha: ficha, pri: pri, fisica: fisica, cuadra: cuadra, cmn: cmn };
 }
+// Por qué hay actividades incompletas: «Falta prioridad (2), PA 3 (1)»
+function faltasTxt(aos) {
+  var n = { 'PA 1': 0, 'prioridad': 0, 'PA 2 (meta física)': 0, 'PA 3 (cuadre con el techo)': 0, 'cuadre CMN': 0 };
+  aos.forEach(function (a) { var e = estadoAo(a); if (e.ok) return; if (!e.ficha) n['PA 1']++; if (!e.pri) n['prioridad']++; if (!e.fisica) n['PA 2 (meta física)']++; if (!e.cuadra) n['PA 3 (cuadre con el techo)']++; if (!e.cmn) n['cuadre CMN']++; });
+  var t = Object.keys(n).filter(function (k) { return n[k]; }).map(function (k) { return k + ' (' + n[k] + ')'; });
+  return t.length ? 'Falta ' + t.join(', ') + (n['prioridad'] ? ' · la prioridad la define el Grupo de Trabajo' : '') : '';
+}
 function chipAo(a) {
   var e = estadoAo(a);
   if (e.ok) return '<span class="chip ok">Completa</span>';
@@ -1516,7 +1523,7 @@ function pintarKpis() {
     '<div class="kpi"><div class="l">Actividades operativas</div><div class="v">' + d.aos.length + '</div></div>' +
     '<div class="kpi"><div class="l">APM ' + YS[0] + '–' + YS[2] + '</div><div class="v num">S/ ' + fmt(apm) + '</div></div>' +
     '<div class="kpi"><div class="l">Programado por meses (PA 3)</div><div class="v num">S/ ' + fmt(prog) + '</div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
-    '<div class="kpi"><div class="l">Actividades completas</div><div class="v">' + comp + ' de ' + d.aos.length + '</div></div>';
+    '<div class="kpi"><div class="l">Actividades completas</div><div class="v">' + comp + ' de ' + d.aos.length + '</div>' + (comp < d.aos.length ? '<div class="s">' + esc(faltasTxt(d.aos)) + '</div>' : '') + '</div>';
 }
 function estPanel(r) { return !r.cargadas ? 'sin' : (r.completas === r.aos ? 'ok' : 'proc'); }
 function pintarPanel() {
