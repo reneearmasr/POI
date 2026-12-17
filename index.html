@@ -1073,7 +1073,7 @@ function peiHtml() {
     oeis.map(function (o) {
       var aeis = pe.filter(function (e) { return e.tipo === 'AEI' && e.oei === o.codigo; });
       var tot = aeis.reduce(function (s, e) { return s + +e.prio; }, 0), nop = aeis.reduce(function (s, e) { return s + +e.nopri; }, 0), nao = aeis.reduce(function (s, e) { return s + e.aos; }, 0);
-      return '<details class="pei-o"' + (o.prioridad === 1 ? ' open' : '') + '><summary><span class="pei-n">' + o.prioridad + '</span><b>' + esc(o.codigo) + '</b> ' + esc(o.descripcion) + '<span class="hint">' + aeis.length + ' AEI · ' + nao + ' actividades · programado ' + YS[0] + ' S/ ' + fmt(tot) + '</span></summary>' +
+      return '<details class="pei-o"><summary><span class="pei-n">' + o.prioridad + '</span><b>' + esc(o.codigo) + '</b> ' + esc(o.descripcion) + '<span class="hint">' + aeis.length + ' AEI · ' + nao + ' actividades · programado ' + YS[0] + ' S/ ' + fmt(tot) + '</span></summary>' +
         '<div class="pei-oi">' + (o.indicadores || []).map(function (i) { return '<span>' + esc(i.nombre) + ': <b>' + YS.map(function (y) { return esc((i.logros || {})[y] || '—'); }).join(' · ') + '</b> <span class="hint">(' + YS[0] + '–' + YS[2] + ')</span></span>'; }).join('') + '</div>' +
         '<div class="tw"><table class="pnl pei-t2"><thead><tr><th>Ruta</th><th class="l">Acción estratégica institucional</th><th class="l">Indicadores · logros ' + YS.join(' / ') + '</th><th>Actividades<br>cargadas</th><th>Programado<br>' + YS[0] + ' (S/)</th></tr></thead><tbody>' +
         aeis.map(function (e) {
