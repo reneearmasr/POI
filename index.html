@@ -150,7 +150,20 @@ ul.avs{margin:6px 0 0;padding-left:18px;color:var(--warn);font-size:12px}
 .imp{border-style:dashed}
 h4{font-size:13px;margin:16px 0 6px;color:var(--ink2)}
 .pm1 td,.pm1 th{font-size:12px}
-.pm2 td.l,.pm2 th.l{min-width:300px;max-width:380px}
+.pm2 td.l,.pm2 th.l{min-width:0;max-width:330px}
+/* PA 2 compacto, como el PA 3: el código y la tarea quedan fijos al desplazar */
+.pm2{font-size:11px}
+.pm2 td,.pm2 th{padding:3px 3px}
+.pm2 td input.mi{width:56px;padding:3px 3px;font-size:11px}
+.pm2 .tn{gap:4px}.pm2 .tn input.tx{min-width:0;width:190px;font-size:11px;padding:3px 4px}
+.pm2 input.t-um{width:70px;font-size:11px;padding:3px 4px}
+.pm2 th{white-space:normal;vertical-align:bottom}
+.pm2 tr>:first-child{position:sticky;left:0;z-index:1;background:#fff}
+.pm2 thead tr>:first-child{z-index:3}
+.pm2 tr.ag>:first-child{background:#203764}.pm2 tr.mg>:first-child{background:#B4C6E7}.pm2 tr.tg1>:first-child{background:#DDEFF8}
+.pm2 thead th{background:#F7F9FB}
+.pm2 tr.ag td.num,.pm2 tr.mg td.num{font-size:10px;letter-spacing:-.2px}
+.pm2 .mini{padding:2px 4px;font-size:10px}
 .pm3 td.l,.pm3 th.l{min-width:0}
 /* PA 3 compacto: entra en pantalla con menos desplazamiento; el código queda fijo al desplazar */
 .pm3{font-size:11px}
@@ -168,11 +181,11 @@ h4{font-size:13px;margin:16px 0 6px;color:var(--ink2)}
 .pm3 tr.ag td.num,.pm3 tr.mg td.num,.pm3 tr.tg td.num{font-size:10px;letter-spacing:-.2px}
 /* Pantalla completa */
 .pa3-tools{display:flex;justify-content:flex-end;margin-bottom:6px}
-details.pa3d.full{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;overflow:auto;background:#fff;padding:8px 12px}
-details.pa3d.full > summary{pointer-events:none}
-details.pa3d.full .tw{max-height:calc(100vh - 150px);overflow:auto}
-details.pa3d.full .pm3 thead th{position:sticky;top:0;z-index:2}
-details.pa3d.full .pm3 thead tr>:first-child{z-index:4}
+details.pa2d.full,details.pa3d.full{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;overflow:auto;background:#fff;padding:8px 12px}
+details.pa2d.full > summary,details.pa3d.full > summary{pointer-events:none}
+details.pa2d.full .tw,details.pa3d.full .tw{max-height:calc(100vh - 150px);overflow:auto}
+details.pa2d.full .pm2 thead th,details.pa3d.full .pm3 thead th{position:sticky;top:0;z-index:2}
+details.pa2d.full .pm2 thead tr>:first-child,details.pa3d.full .pm3 thead tr>:first-child{z-index:4}
 body.pa3-full-on{overflow:hidden}
 /* Identidad visual: señalética de transporte urbano */
 :root{--ink:#12233D;--ink2:#3A4A64;--mut:#66748A;--line:#DCE3EA;--bg:#F1F4F7;--acc:#0A7EA4;--acc2:#E4F2F7;--ok:#2E8B57;--okbg:#E5F3EB;--warn:#8A5600;--warnbg:#FDF1DC;--amb:#C77F00;--r:12px}
@@ -1815,7 +1828,7 @@ function htmlAoi(x, aos) {
     '<h3>Metas de la AOI (sec_func)</h3><p class="hint">Abre cada meta para ver su ficha y su programación por meses.</p>' +
     aos.map(function (a) { return '<div class="pa-blk" id="pa1-' + a.id_ao + '">' + htmlAo(a, false) + '</div>'; }).join('') + '</div></details>' +
     // PA 2 y PA 3 de la AOI con la misma presentación del PA 1: una barra desplegable con todas sus metas
-    '<details class="pa1 pa2d"' + (S.paAbierto[x.codigo + '|2'] ? ' open' : '') + '><summary>PA 2 · Programación física de las metas</summary><div class="pa1-b">' + anosAoi(x.codigo, aos) +
+    '<details class="pa1 pa2d"' + (S.paAbierto[x.codigo + '|2'] ? ' open' : '') + '><summary>PA 2 · Programación física de las metas</summary><div class="pa1-b"><div class="pa3-tools"><button class="btn sec sm pa3-full" type="button" title="Ver el PA 2 en toda la pantalla (Esc para salir)">⤢ Pantalla completa</button></div>' + anosAoi(x.codigo, aos) +
     '<p class="hint">' + hintPa2() + '</p>' +
     aos.map(function (a) { return '<div class="pa-blk" id="pa2-' + a.id_ao + '">' + cabMeta(a, 'pa-mh') + bloquePa2(a) + accionesPa(a, 'Guardar meta ' + a.id_ao) + '</div>'; }).join('') + '</div></details>' +
     '<details class="pa1 pa3d"' + (S.paAbierto[x.codigo + '|3'] ? ' open' : '') + '><summary>PA 3 · Programación financiera de las metas</summary><div class="pa1-b"><div class="pa3-tools"><button class="btn sec sm pa3-full" type="button" title="Ver el PA 3 en toda la pantalla (Esc para salir)">⤢ Pantalla completa</button></div>' + anosAoi(x.codigo, aos) +
@@ -1867,8 +1880,8 @@ function pa3Full(d, on) {
   var b = d.querySelector('.pa3-full'); if (b) b.textContent = on ? '✕ Salir de pantalla completa' : '⤢ Pantalla completa';
   if (on) d.open = true;
 }
-document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.pa3-full'); if (!b) return; var d = b.closest('details.pa3d'); pa3Full(d, !d.classList.contains('full')); });
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var d = document.querySelector('details.pa3d.full'); if (d) pa3Full(d, false); } });
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.pa3-full'); if (!b) return; var d = b.closest('details.pa2d, details.pa3d'); pa3Full(d, !d.classList.contains('full')); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var d = document.querySelector('details.pa2d.full, details.pa3d.full'); if (d) pa3Full(d, false); } });
 function bloquePa3(a) {
   return '<p class="hint av-cod hidden"></p><div class="tw"><table class="pm3"><thead></thead><tbody></tbody></table></div>' +
     '<div class="acts" style="margin-top:8px"><button class="btn sec sm addT3" type="button" title="Agregar una tarea a esta meta (sec_func); luego usa «+ recurso» en la fila de la tarea">+ Tarea</button></div>' +
