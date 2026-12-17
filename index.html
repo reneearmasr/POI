@@ -974,7 +974,7 @@ function enlazarRegistro() {
       }).catch(function () { b.disabled = false; });
     };
   });
-  if (!regEditable()) document.querySelectorAll('#aoList .bSave, #aoList .addT, #aoList .addT3, #aoList .r-addt, #aoList .r-addst').forEach(function (b) { b.disabled = true; b.title = 'Registro ' + REG[S.data.registro.estado][1].toLowerCase() + ': no se puede modificar'; });
+  if (!regEditable()) document.querySelectorAll('#aoList .bSave, #aoList .addT, #aoList .addT3, #aoList .r-addt, #aoList .r-addst, #aoList .bMetaN').forEach(function (b) { b.disabled = true; b.title = 'Registro ' + REG[S.data.registro.estado][1].toLowerCase() + ': no se puede modificar'; });
 }
 
 // ---------- Revisión de calidad y prelación (panel OPP) ----------
@@ -1445,7 +1445,7 @@ function soloLectura() {
   if (!bn) { bn = document.createElement('div'); bn.id = 'roBan'; bn.className = 'panel'; bn.style.cssText = 'background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:500'; $('app').querySelector('main').insertBefore(bn, $('app').querySelector('main').firstChild); }
   bn.classList.toggle('hidden', !ro);
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
-  if (ro) document.querySelectorAll('.bSave, #bSendNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
+  if (ro) document.querySelectorAll('.bSave, .bMetaN, #bSendNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
 var TABS = [['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['seg', 'tSeg']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
@@ -1469,6 +1469,7 @@ function cargar() {
     if (!j.ok) { alert(j.error || 'No se pudo cargar.'); return; }
     S.data = j; S.sesion = j.sesion; S.seq = S.seq || 0;
     (S.data.tareas = S.data.tareas || []).forEach(function (t) { t.k = 's' + (++S.seq); }); (S.data.recursos = S.data.recursos || []).forEach(function (r) { r.k = 's' + (++S.seq); });
+    normSinTecho(S.data.recursos);
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
     $('hArea').textContent = j.sesion.rol === 'OPP' ? 'OPP · ' + (j.sesion.cc || 'Panel general') : j.sesion.cc + ' · ' + j.sesion.nombre;
     if (j.anios) YS = j.anios;
@@ -1502,6 +1503,9 @@ function tareasDe(id) { return S.data.tareas.filter(function (t) { return t.id_a
 function recursosDe(id) { return S.data.recursos.filter(function (r) { return r.id_ao === id && !r.eliminar && !r.demanda; }); }
 function demandaDe(id) { return S.data.recursos.filter(function (r) { return r.id_ao === id && !r.eliminar && r.demanda; }); }
 function partidasDe(id) { return S.data.partidas.filter(function (p) { return p.id_ao === id; }); }
+// Meta nueva (sec_func temporal N001…) sin partidas en la Ley: sus recursos son no priorizados, pero se programan en el PA 3 como los demás
+function sinTecho(a) { return !!a && !partidasDe(a.id_ao).length; }
+function normSinTecho(rs) { rs.forEach(function (r) { if (r.demanda && sinTecho(aoDe(r.id_ao))) { r.demanda = false; r.nt = true; } }); return rs; }
 function cmpCod(a, b) { var x = String(a).split('.'), y = String(b).split('.'); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (x[i] === undefined) return -1; if (y[i] === undefined) return 1; if (d) return d; } return 0; }
 function padre(c) { return String(c).split('.').slice(0, -1).join('.'); }
 function hijosDe(id, c) { return tareasDe(id).filter(function (t) { return padre(t.codigo) === c; }); }
@@ -1541,11 +1545,12 @@ function chipAo(a) {
 
 function pintarKpis() {
   // El techo de 2027 es la Ley de Presupuesto aprobada (más NMP aprobadas); 2028 y 2029 siguen con la APM
-  var d = S.data, y1 = YS[0], ley = 0, prog = 0, apmR = 0, progR = 0, comp = 0;
+  var d = S.data, y1 = YS[0], ley = 0, prog = 0, apmR = 0, progR = 0, comp = 0, noPri = 0, nNue = 0;
   d.aos.forEach(function (a) {
     partidasDe(a.id_ao).forEach(function (p) { ley += apmP(p, y1); });
+    if (sinTecho(a)) { noPri += progAo(a.id_ao, y1); nNue++; } else {
     prog += progAo(a.id_ao, y1);
-    YS.slice(1).forEach(function (y) { apmR += apmA(a, y); progR += progAo(a.id_ao, y); });
+    YS.slice(1).forEach(function (y) { apmR += apmA(a, y); progR += progAo(a.id_ao, y); }); }
     if (estadoAo(a).ok) comp++;
   });
   ley = r2(ley); prog = r2(prog);
@@ -1553,7 +1558,7 @@ function pintarKpis() {
   $('kpis').innerHTML = !d.aos.length ? '' :
     '<div class="kpi"><div class="l">Actividades operativas</div><div class="v">' + d.aos.length + '</div></div>' +
     '<div class="kpi"><div class="l">Ley de Presupuesto ' + y1 + ' (techo)</div><div class="v num">S/ ' + fmt(ley) + '</div><div class="s">APM ' + YS[1] + '–' + YS[2] + ': S/ ' + fmt(apmR) + '</div></div>' +
-    '<div class="kpi"><div class="l">Programado ' + y1 + ' por meses (PA 3)</div><div class="v num">S/ ' + fmt(prog) + '</div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="s">' + pctTecho(prog, ley) + ' de la Ley ' + y1 + (prog < ley ? ' · falta S/ ' + fmt(r2(ley - prog)) : prog > ley ? ' · excede S/ ' + fmt(r2(prog - ley)) : '') + (progR ? ' · ' + YS[1] + '–' + YS[2] + ': S/ ' + fmt(progR) : '') + '</div></div>' +
+    '<div class="kpi"><div class="l">Programado ' + y1 + ' por meses (PA 3)</div><div class="v num">S/ ' + fmt(prog) + '</div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="s">' + pctTecho(prog, ley) + ' de la Ley ' + y1 + (prog < ley ? ' · falta S/ ' + fmt(r2(ley - prog)) : prog > ley ? ' · excede S/ ' + fmt(r2(prog - ley)) : '') + (progR ? ' · ' + YS[1] + '–' + YS[2] + ': S/ ' + fmt(progR) : '') + (nNue ? ' · no priorizado de ' + nNue + (nNue === 1 ? ' meta nueva' : ' metas nuevas') + ' (sin techo): S/ ' + fmt(r2(noPri)) : '') + '</div></div>' +
     '<div class="kpi"><div class="l">Actividades completas</div><div class="v">' + comp + ' de ' + d.aos.length + '</div>' + (comp < d.aos.length ? '<div class="s">' + esc(faltasTxt(d.aos)) + '</div>' : '') + '</div>';
 }
 function estPanel(r) { return !r.cargadas ? 'sin' : (r.completas === r.aos ? 'ok' : 'proc'); }
@@ -1793,7 +1798,7 @@ function htmlAoi(x, aos) {
   var txt = function (cls, v) { return '<textarea class="inp ' + cls + '">' + esc(v || '') + '</textarea>'; };
   return '<div class="aoi-g" id="aoi-' + esc(x.codigo) + '"><div class="aoi-h"><div><span class="eyeb">' + esc(x.codigo) + ' · ' + aos.length + (aos.length === 1 ? ' meta' : ' metas') + '</span><h2>' + esc(x.nombre) + '</h2>' +
     '<p class="sub">' + esc([x.cod_oei, x.cod_aei].filter(Boolean).join(' · ')) + (x.cod_inversion ? ' · Inversión ' + esc(x.cod_inversion) : '') + ' · Financiera ' + YS[0] + ': <b class="num">S/ ' + fmt(tn) + '</b> de S/ ' + fmt(techo) + ' de techo · Física: <b class="num">' + fmt2(tf) + '</b> ' + esc(x.unidad_medida || '') + '</p></div>' +
-    '<div class="acts" style="margin:0"><button class="btn sec sm bPaXls" type="button">Descargar PA (Excel)</button></div></div>' +
+    '<div class="acts" style="margin:0"><button class="btn sec sm bMetaN" type="button" title="Crear una meta (sec_func temporal) en esta AOI. No tiene techo en la Ley: sus recursos quedan como no priorizados">+ Meta nueva</button><button class="btn sec sm bPaXls" type="button">Descargar PA (Excel)</button></div></div>' +
     '<details class="pa1 pa1d"' + (S.paAbierto[x.codigo + '|1'] ? ' open' : '') + '><summary>PA 1 · Ficha de la actividad operativa o inversión</summary><div class="pa1-b">' +
     '<div class="grid2"><div><label>Código AOI</label><input class="inp" value="' + esc(x.codigo) + '" disabled></div><div><label>Actividad operativa o inversión</label>' + inp('x-nom', x.nombre) + '</div>' +
     '<div><label>Descripción de la intervención</label>' + txt('x-desc', x.descripcion) + '</div><div><label>Beneficiarios</label>' + txt('x-ben', x.beneficiarios) + '</div>' +
@@ -1834,6 +1839,7 @@ function enlazarAoi(x) {
     if (dt.open) aos.forEach(pintarAo);
   });
   box.querySelectorAll('.yrs-aoi button').forEach(function (b) { b.onclick = function () { aos.forEach(function (a) { S.anio[a.id_ao] = b.dataset.y; pintarAo(a); }); }; });
+  box.querySelector('.bMetaN').onclick = function () { crearMeta(x, this); };
   box.querySelector('.bPaXls').onclick = function () { var b = this; b.disabled = true; cargarExcelJS(function () { xlsPA(x.codigo).then(function () { b.disabled = false; }, function (e) { b.disabled = false; alert('No se pudo generar el Excel: ' + (e && e.message || e)); }); }); };
   box.querySelector('.bAoi').onclick = function () {
     var v = function (c) { return box.querySelector('.' + c).value; }, msg = this.parentNode.querySelector('.msg'), b = this;
@@ -1883,7 +1889,7 @@ function cajaAo(id) {
 }
 // Encabezado de la meta: código, sec_func, nombre, monto y estado
 function cabMeta(a, cls, extra) {
-  return '<div class="ao-h' + (cls ? ' ' + cls : '') + '"><span class="id">' + a.id_ao + '</span><span class="sf">Sec_func ' + esc(a.sec_func) + '</span><span class="nm">' + esc(a.nombre_ao || a.finalidad) + '</span><span class="m num">S/ ' + fmt(apmA(a, YS[0])) + '</span><span class="st">' + chipAo(a) + '</span>' + (extra || '') + '</div>';
+  return '<div class="ao-h' + (cls ? ' ' + cls : '') + '"><span class="id">' + a.id_ao + '</span><span class="sf">Sec_func ' + esc(a.sec_func) + '</span><span class="nm">' + esc(a.nombre_ao || a.finalidad) + '</span>' + (sinTecho(a) ? '<span class="m"><span class="chip warn" title="Meta nueva: no tiene partidas en la Ley ' + YS[0] + '; sus recursos son no priorizados">Sin techo</span></span>' : '<span class="m num">S/ ' + fmt(apmA(a, YS[0])) + '</span>') + '<span class="st">' + chipAo(a) + '</span>' + (extra || '') + '</div>';
 }
 // Programación por meses de una meta (primer año): física y financiera
 function mesesMetaHtml(a) {
@@ -1945,7 +1951,7 @@ function pintarAo(a) {
   // PA 3 con la estructura del formato: Código · Tarea / Recurso · Unidad · FF · Clasificador · N° previsión · Cant. · meses · Total
   // Fila de la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos (sec_func.tarea.n)
   box.querySelector('.pm3 thead').innerHTML = '<tr><th class="l">Código</th><th class="l">Tarea / Recurso</th><th>Unidad de medida</th><th>FF</th><th>Clasificador</th><th>N° único de previsión</th><th>Cant.</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th><th>Concepto</th><th title="Código del ítem en el catálogo SIGA / CUBSO: vincula el recurso con el Cuadro de Necesidades">Ítem SIGA</th><th></th></tr>';
-  var rs = recursosDe(id), ts3 = tareasDe(id), cods = ts3.map(function (t) { return t.codigo; }), sf = a.sec_func || '', ps3 = partidasDe(id);
+  var rs = recursosDe(id), ts3 = tareasDe(id), cods = ts3.map(function (t) { return t.codigo; }), sf = a.sec_func || '', ps3 = partidasDe(id), nt = sinTecho(a);
   var rubroP = function (p) { return p ? (p.rubro != null && p.rubro !== '' ? String(p.rubro).padStart(2, '0') : String(p.ff || '').split('-')[0].trim().padStart(2, '0')) : ''; };
   var dupCl = {}; ps3.forEach(function (p) { dupCl[p.clasificador] = (dupCl[p.clasificador] || 0) + 1; });
   var opcCl = function (sel) {
@@ -1963,15 +1969,16 @@ function pintarAo(a) {
     return '<tr data-k="' + r.k + '"><td class="l nw"><span class="mono codc">' + esc(codRecAo(sf, r)) + '</span></td>' +
       '<td class="l"><input class="tx r-nom" value="' + esc(r.nombre) + '" placeholder="Recurso"></td>' +
       '<td><input class="sx r-um" value="' + esc(r.um) + '" placeholder="Unidad"></td>' +
-      '<td class="c mono">' + esc(rubroP(p)) + '</td>' +
-      '<td><select class="r-par" aria-label="Clasificador">' + opcCl(r.llave) + '</select></td>' +
+      (nt ? '<td><input class="cx r-ff" value="' + esc(r.ff || '') + '" placeholder="FF" title="Fuente de financiamiento (ej. 1-RO)" aria-label="Fuente de financiamiento"></td><td><input class="sx r-cl" value="' + esc(r.clasificador || '') + '" placeholder="2.3.x.x.x.x" aria-label="Clasificador"></td>'
+        : '<td class="c mono">' + esc(rubroP(p)) + '</td>' +
+      '<td><select class="r-par" aria-label="Clasificador">' + opcCl(r.llave) + '</select></td>') +
       '<td><input class="sx r-prev" value="' + esc(r.prev) + '" placeholder="N° / año"></td>' +
       '<td><input class="cx r-cant" value="' + esc(r.cant[y]) + '"></td>' +
       r.y[y].map(function (x, m) { return '<td><input class="mi r-m" data-m="' + m + '" value="' + (x ? fmt2(x) : '') + '" inputmode="decimal" aria-label="' + MES[m] + '"></td>'; }).join('') +
       '<td class="num">' + fmt2(totR(r, y)) + '</td>' +
       '<td><input class="sx r-con" value="' + esc(r.concepto || '') + '" placeholder="Concepto"></td>' +
       '<td><input class="sx r-item" value="' + esc(r.item || '') + '" placeholder="Código" inputmode="numeric" aria-label="Código de ítem SIGA"></td>' +
-      '<td class="nw"><button class="mini r-fill" type="button" title="Repartir en 12 meses lo que falta de la partida">÷12</button> <select class="r-tar mv" title="Mover el recurso a otra tarea (toma el siguiente número de esa tarea)" aria-label="Mover a otra tarea">' + opcTar3(r.tarea) + '</select> <button class="del r-del" type="button" title="Quitar">×</button></td></tr>';
+      '<td class="nw">' + (nt ? '' : '<button class="mini r-fill" type="button" title="Repartir en 12 meses lo que falta de la partida">÷12</button> ') + '<select class="r-tar mv" title="Mover el recurso a otra tarea (toma el siguiente número de esa tarea)" aria-label="Mover a otra tarea">' + opcTar3(r.tarea) + '</select> <button class="del r-del" type="button" title="Quitar">×</button></td></tr>';
   };
   var filaT = function (cod, nom, lv, lista) {
     return '<tr class="tg"><td class="l mono">' + esc(cod ? sf + '.' + cod : '') + '</td><td class="l" colspan="6"><div style="padding-left:' + (lv * 14) + 'px">' + esc(nom) + '</div></td>' +
@@ -1980,6 +1987,7 @@ function pintarAo(a) {
   numerarRecs(id);
   var porNum = function (x, z) { return (x.num || 0) - (z.num || 0); };
   var h3 = filasCab(a, y, 'PA3');
+  if (nt) h3 += '<tr class="pa3-vacr"><td class="l" colspan="23"><span class="hint"><b>Meta nueva sin techo:</b> no tiene partidas en la Ley ' + YS[0] + '. Sus recursos se guardan como <b>no priorizados</b> (demanda adicional): escribe la FF (ej. 1-RO) y el clasificador. Tendrán techo con una NMP o cuando el sec_func se habilite en el SIAF.</span></td></tr>';
   // Como el formato PA 3: solo las tareas con recursos (las subtareas del PA 2 sin recursos se ocultan; se pueden mostrar)
   var conRec = function (t) { return rs.some(function (r) { return r.tarea === t.codigo || String(r.tarea).indexOf(t.codigo + '.') === 0; }); };
   S.pa3Vac = S.pa3Vac || {};
@@ -2010,7 +2018,7 @@ function resumen(a) {
     var f = (yy === YS[0] && a.pa_propio && a.pa_m) ? totAcum(a.pa_m, a.pa_acum !== false) : reprAnio(id, yy), mf = r2(a['meta_' + yy]), p = progAo(id, yy), ap = apmA(a, yy), d = r2(ap - p);
     return '<tr><td class="l">' + yy + '</td><td class="num">' + fmt2(f) + ' ' + esc(a.unidad_medida) + '</td><td class="num">' + fmt2(p) + '</td><td class="num">' + fmt2(ap) + '</td><td class="num ' + (d === 0 ? 'd0' : 'dn') + '">' + fmt2(d) + '</td></tr>';
   }).join('');
-  box.querySelector('.cq tbody').innerHTML = partidasDe(id).map(function (p) {
+  box.querySelector('.cq tbody').innerHTML = sinTecho(a) ? '<tr><td class="l" colspan="4"><span class="hint">Meta nueva sin techo: no hay partidas de la Ley. Programado no priorizado ' + y + ': S/ ' + fmt2(progAo(id, y)) + '.</span></td></tr>' : partidasDe(id).map(function (p) {
     var ap = apmP(p, y), pr = progPartida(id, p.llave, y), d = r2(ap - pr);
     return '<tr><td class="l">' + esc('FF' + p.ff.split('-')[0] + ' · ' + p.clasificador + ' · ' + p.concepto) + '</td><td class="num">' + fmt2(ap) + '</td><td class="num">' + fmt2(pr) + '</td><td class="num ' + (d === 0 ? 'd0' : 'dn') + '">' + fmt2(d) + '</td></tr>';
   }).join('');
@@ -2050,13 +2058,29 @@ function sigNumRec(id, tarea, sin) {
 }
 function numerarRecs(id) { S.data.recursos.forEach(function (r) { if (r.id_ao === id && !r.eliminar && !r.num && r.tarea) r.num = sigNumRec(id, r.tarea, r); }); }
 function codRecAo(sf, r) { return (sf ? sf + '.' : '') + (r.tarea || '?') + '.' + (r.num || '?'); }
+// Meta nueva (sec_func temporal) en una AOI, sin techo: sus recursos quedan como no priorizados (30_meta_nueva.sql)
+function crearMeta(x, btn) {
+  var nom = prompt('Nombre de la meta nueva (sec_func) en la AOI ' + x.codigo + ':', ''); if (nom == null) return; nom = nom.trim();
+  if (!nom) { alert('Escribe el nombre de la meta.'); return; }
+  var um = prompt('Unidad de medida de la meta:', x.unidad_medida || ''); if (um == null) return; um = um.trim();
+  if (!um) { alert('Escribe la unidad de medida.'); return; }
+  if (!confirm('Se creará la meta «' + nom + '» con un sec_func temporal (N001, N002…).\n\nNo tiene techo en la Ley ' + YS[0] + ': sus recursos se registrarán como no priorizados (demanda adicional) hasta que una NMP o la habilitación del sec_func en el SIAF le dé techo.\n\n¿Crear la meta?')) return;
+  btn.disabled = true;
+  api('crearMeta', { aoi: x.codigo, nombre: nom, unidad_medida: um }).then(function (j) {
+    btn.disabled = false;
+    if (!j.ok) { alert(j.error || 'No se pudo crear la meta.'); return; }
+    S.paAbierto[x.codigo + '|2'] = true; S.paAbierto[x.codigo + '|3'] = true; cargar();
+  }).catch(function () { btn.disabled = false; alert('Sin conexión: no se creó la meta.'); });
+}
 // Nueva tarea (padre vacío) o subtarea de «padre» en la meta: el código sigue la numeración (1, 2… o 1.1, 1.2…)
 function nuevaTarea(a, pad) {
   var id = a.id_ao, pre = pad ? pad + '.' : '';
   var nom = prompt((pad ? 'Nombre de la subtarea de ' + (a.sec_func || '') + '.' + pad : 'Nombre de la nueva tarea de la meta ' + (a.sec_func || '')) + ':', '');
   if (nom == null) return; nom = nom.trim(); if (!nom) { alert('Escribe el nombre de la tarea.'); return; }
   var n = tareasDe(id).filter(function (t) { return pad ? padre(t.codigo) === pad : t.codigo.indexOf('.') < 0; }).reduce(function (mx, t) { return Math.max(mx, +String(t.codigo).split('.').pop() || 0); }, 0) + 1;
-  S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: pre + n, nombre: nom, repr: false, acum: true, um: a.unidad_medida, y: nuevoY() });
+  // la primera tarea de una meta sin tareas representativas queda como representativa (meta física)
+  var rep = !pad && !tareasDe(id).some(function (t) { return t.repr && t.codigo.indexOf('.') < 0; });
+  S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: pre + n, nombre: nom, repr: rep, acum: true, um: a.unidad_medida, y: nuevoY() });
   pintarAo(a);
 }
 function nuevoRec(a, cod) {
@@ -2114,12 +2138,14 @@ function enlazarTablas(a) {
       gem.forEach(function (x) { x.tarea = r.tarea; x.num = r.num; });
       pintarAo(a);
     };
-    tr.querySelector('.r-par').onchange = function () { r.llave = this.value; pintarAo(a); };
+    if (tr.querySelector('.r-par')) tr.querySelector('.r-par').onchange = function () { r.llave = this.value; pintarAo(a); };
+    if (tr.querySelector('.r-ff')) tr.querySelector('.r-ff').oninput = function () { r.ff = this.value.trim(); };
+    if (tr.querySelector('.r-cl')) tr.querySelector('.r-cl').oninput = function () { r.clasificador = this.value.trim(); };
     tr.querySelectorAll('.r-m').forEach(function (inp) {
       inp.oninput = function () { var v = pn(inp.value); r.y[S.anio[id]][+inp.dataset.m] = isNaN(v) ? 0 : v; };
       inp.onchange = function () { pintarAo(a); };
     });
-    tr.querySelector('.r-fill').onclick = function () {
+    if (tr.querySelector('.r-fill')) tr.querySelector('.r-fill').onclick = function () {
       var y = S.anio[id], p = partidasDe(id).find(function (x) { return x.llave === r.llave; });
       if (!p) { alert('Primero elige la partida APM del recurso.'); return; }
       var otros = r2(progPartida(id, r.llave, y) - totR(r, y)), falta = r2(apmP(p, y) - otros);
@@ -2149,7 +2175,7 @@ function payloadAo(a, origen) {
     id_ao: id, origen: origen,
     pa1: { nombre_ao: box.querySelector('.f-nombre').value, descripcion: box.querySelector('.f-desc').value, beneficiarios: box.querySelector('.f-ben').value, indicador: box.querySelector('.f-ind').value, medio: box.querySelector('.f-med').value, unidad_medida: box.querySelector('.f-um').value, prioridad: box.querySelector('.f-pri').value, departamento: box.querySelector('.f-dep').value, provincia: box.querySelector('.f-prov').value, distrito: box.querySelector('.f-dis').value },
     pm2: S.data.tareas.filter(function (t) { return t.id_ao === id && (t.id || !t.eliminar); }).map(function (t) { return { id: t.id, codigo: t.codigo, nombre: t.nombre, repr: t.repr, acum: t.acum, um: t.um, y: t.y, eliminar: !!t.eliminar, propio: !!t.propio }; }),
-    pm3: S.data.recursos.filter(function (r) { return r.id_ao === id && (r.id || !r.eliminar); }).map(function (r) { return { id: r.id, tarea: r.tarea, nombre: r.nombre, um: r.um, llave: r.llave, prev: r.prev, item: r.item || '', cant: r.cant, y: r.y, eliminar: !!r.eliminar, demanda: !!r.demanda, ff: r.ff || '', clasificador: r.clasificador || '', concepto: r.concepto || '', num: r.num || null }; })
+    pm3: S.data.recursos.filter(function (r) { return r.id_ao === id && (r.id || !r.eliminar); }).map(function (r) { return { id: r.id, tarea: r.tarea, nombre: r.nombre, um: r.um, llave: r.llave, prev: r.prev, item: r.item || '', cant: r.cant, y: r.y, eliminar: !!r.eliminar, demanda: !!r.demanda || sinTecho(a), ff: r.ff || '', clasificador: r.clasificador || '', concepto: r.concepto || '', num: r.num || null }; })
   };
 }
 function guardarAo(a, origen, alTerminar, boton) {
@@ -2165,7 +2191,7 @@ function guardarAo(a, origen, alTerminar, boton) {
       if (d.ok) {
         S.data.cmn = d.cmn || S.data.cmn;
         S.data.tareas = S.data.tareas.filter(function (t) { return t.id_ao !== a.id_ao; }).concat(d.tareas.filter(function (t) { return t.id_ao === a.id_ao; }).map(function (t) { t.k = 's' + (++S.seq); return t; }));
-        S.data.recursos = S.data.recursos.filter(function (r) { return r.id_ao !== a.id_ao; }).concat(d.recursos.filter(function (r) { return r.id_ao === a.id_ao; }).map(function (r) { r.k = 's' + (++S.seq); return r; }));
+        S.data.recursos = S.data.recursos.filter(function (r) { return r.id_ao !== a.id_ao; }).concat(normSinTecho(d.recursos.filter(function (r) { return r.id_ao === a.id_ao; }).map(function (r) { r.k = 's' + (++S.seq); return r; })));
       }
       box.querySelectorAll('.ao-h .nm').forEach(function (e) { e.textContent = a.nombre_ao || a.finalidad; });
       pintarAo(a);
