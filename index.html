@@ -1209,12 +1209,16 @@ function prepararBulk() {
 }
 function repartirBulk(x, ps, ao) {
   // Cada recurso del Excel es una fila con su código y su monto: no se parte por el techo.
-  var ok = [], fuera = [], excesos = [], exc = [], cent = 0;
+  var ok = [], fuera = [], excesos = [], exc = [], cent = 0, corr = [], ceros = [];
   x.recursos.forEach(function (r0) {
     // Montos a céntimos: el Excel puede traer más decimales (p. ej. 160317.975)
     var yr = {}; Object.keys(r0.y || {}).forEach(function (k) { yr[k] = (r0.y[k] || []).map(function (v) { return r2(+v || 0); }); });
-    var r = Object.assign({}, r0, { y: yr }), p = partidaRecurso(r, ps);
+    var r = Object.assign({}, r0, { y: yr }), p = partidaRecurso(r, ps), cero = !YS.some(function (y) { return (r.y[y] || []).some(function (v) { return v; }); });
+    // Clasificador mal digitado (2.1.19.1.1 por 2.1.1.9.1.1): se toma la partida de la Ley con los mismos dígitos
+    if (!p && !cero) { p = partidaAprox(r, ps); if (p) corr.push({ r: r, de: r.clasificador, a: p.clasificador }); }
     if (p) ok.push({ src: r, llave: p.llave, y: JSON.parse(JSON.stringify(r.y)) });
+    // Clasificador que la Ley no tiene pero en cero: se importa igual (sin partida)
+    else if (cero) { ok.push({ src: r, llave: '', y: JSON.parse(JSON.stringify(r.y)) }); ceros.push(r); }
     else fuera.push(r);
   });
   ps.forEach(function (p) {
@@ -1230,7 +1234,21 @@ function repartirBulk(x, ps, ao) {
       } else { exc.push({ p: p, y: y, tot: tot, apm: apm, pista: pistaLey(p.clasificador, p.ff, ps, y), its: its }); excesos.push((p.clasificador || '') + ' (FF ' + String(p.ff || '').split('-')[0] + ') ' + y + ': S/ ' + fmt(tot) + ' supera ' + (y === YS[0] ? 'la Ley ' + y : 'la APM') + ' de S/ ' + fmt(apm) + pistaLey(p.clasificador, p.ff, ps, y)); }
     });
   });
-  return { ok: ok, dem: [], fuera: fuera, excesos: excesos, exc: exc, cent: cent };
+  return { ok: ok, dem: [], fuera: fuera, excesos: excesos, exc: exc, cent: cent, corr: corr, ceros: ceros };
+}
+// Partida de la Ley para un clasificador mal digitado: mismos dígitos (2.1.19.1.1 → 2.1.1.9.1.1) o un dígito de más/menos
+// (2.1.1.3.1.1 → 2.1.1.13.1.1), solo si hay una única partida posible en la actividad
+function partidaAprox(r, ps) {
+  var dg = function (c) { return String(c || '').replace(/\D/g, ''); }, d = dg(r.clasificador);
+  if (d.length < 5) return null;
+  var c = ps;
+  if (r.rubro != null) { var c1 = c.filter(function (p) { return +p.rubro === r.rubro; }); if (c1.length) c = c1; }
+  else if (r.ff) { var ffc = r.ff.replace(/\D/g, '').slice(0, 1); var c2 = c.filter(function (p) { return String(p.ff).split('-')[0] === ffc; }); if (c2.length) c = c2; }
+  var eq = c.filter(function (p) { return dg(p.clasificador) === d; });
+  if (eq.length) return eq.length === 1 ? eq[0] : null;
+  var sub = function (a, b) { var i = 0; for (var j = 0; j < b.length && i < a.length; j++) if (a[i] === b[j]) i++; return i === a.length; };
+  var cs = c.filter(function (p) { var q = dg(p.clasificador); return apmP(p, YS[0]) > 0 && q.slice(0, 3) === d.slice(0, 3) && Math.abs(q.length - d.length) === 1 && (q.length > d.length ? sub(d, q) : sub(q, d)); });
+  return cs.length === 1 ? cs[0] : null;
 }
 // Pista: si la Ley pone el monto en otro clasificador de la misma subgenérica detalle (p. ej. 2.1.1.9.1.4 → 2.1.1.9.1.1)
 function pistaLey(cl, ff, ps, y) {
@@ -1254,12 +1272,14 @@ function validarBulk() {
       var fu = f.rep.fuera.map(function (r) { return (r.clasificador || 'sin clasificador') + ' «' + String(r.nombre || '').slice(0, 40) + '»' + pistaLey(r.clasificador, '', ps0, YS[0]); });
       f.est = 'err'; f.msg = (fu.length ? 'Clasificador que no está en la Ley ' + YS[0] + ' de la actividad: ' + fu.slice(0, 3).join('; ') + (fu.length > 3 ? ' y ' + (fu.length - 3) + ' más' : '') + '. ' : '') +
         (f.rep.excesos.length ? 'El Excel supera el techo de la partida: ' + f.rep.excesos.slice(0, 3).join('; ') + (f.rep.excesos.length > 3 ? ' y ' + (f.rep.excesos.length - 3) + ' más' : '') + '. ' : '') +
-        'El techo ' + YS[0] + ' es la Ley de Presupuesto aprobada: corrige el Excel (o solicita una NMP) y vuelve a cargarlo.';
+        'El techo ' + YS[0] + ' es la Ley de Presupuesto aprobada: corrige el Excel (o solicita una NMP) y vuelve a cargarlo.' +
+        (f.nota ? ' Revisa también el sec_func: el archivo es de otro centro de costo y el sec_func ' + f.sf + ' es de ' + f.cc + ' (techo S/ ' + fmt(f.techo) + ').' : '');
       return;
     }
     var reg = d.registro && d.registro.estado;
     var aj = f.x.pa && f.x.pa.meta && f.x.pa.meta.ajustes;
-    f.est = 'ok'; f.sel = true; f.msg = (f.nota || '') + (reg && reg !== 'EN REGISTRO' ? 'Registro del área: ' + reg.toLowerCase() + ' (OPP puede importar igual). ' : '') + (aj ? aj + (aj === 1 ? ' recurso pasa' : ' recursos pasan') + ' a la subtarea bajo la que están en el PA 3, con nuevo número. ' : '') + (f.rep.cent ? 'Se quitaron céntimos de redondeo de los decimales del Excel para cuadrar con el techo.' : ''); f.msgReg = f.msg;
+    var nc = f.rep.corr.length, n0 = f.rep.ceros.length;
+    f.est = 'ok'; f.sel = true; f.msg = (f.nota || '') + (nc ? 'Clasificador corregido según la Ley: ' + f.rep.corr.slice(0, 3).map(function (c) { return c.de + ' → ' + c.a; }).join('; ') + (nc > 3 ? ' y ' + (nc - 3) + ' más' : '') + '. ' : '') + (n0 ? n0 + (n0 === 1 ? ' recurso en cero con clasificador' : ' recursos en cero con clasificadores') + ' que no tiene la Ley: se importan sin partida. ' : '') + (reg && reg !== 'EN REGISTRO' ? 'Registro del área: ' + reg.toLowerCase() + ' (OPP puede importar igual). ' : '') + (aj ? aj + (aj === 1 ? ' recurso pasa' : ' recursos pasan') + ' a la subtarea bajo la que están en el PA 3, con nuevo número. ' : '') + (f.rep.cent ? 'Se quitaron céntimos de redondeo de los decimales del Excel para cuadrar con el techo.' : ''); f.msgReg = f.msg;
     (vistos[a.id_ao] = vistos[a.id_ao] || []).push(f);
   });
   Object.keys(vistos).forEach(function (k) {
@@ -1357,6 +1377,8 @@ function exportarObsBulk() {
       });
     }
     if (f.nota) addObs(f, 'Centro de costo asignado por el sec_func', { 'Detalle': f.nota.trim(), 'Qué hacer': 'Ninguna acción: informativo.' });
+    if (f.rep) (f.rep.corr || []).forEach(function (c) { addObs(f, 'Clasificador corregido según la Ley', { 'Clasificador': c.a, 'Año': y1, 'Monto Excel (S/)': sum(c.r.y[y1]), 'Detalle': 'Recurso ' + c.r.tarea + '.' + (c.r.num || '') + ' «' + (c.r.nombre || '') + '»: el Excel dice ' + c.de + ', se importa en ' + c.a + '.', 'Qué hacer': 'Corregir el clasificador en el Excel del área.' }); });
+    if (f.rep) (f.rep.ceros || []).forEach(function (r) { addObs(f, 'Clasificador que no tiene la Ley, en cero', { 'Clasificador': r.clasificador || '', 'FF': ffDe(r), 'Año': y1, 'Monto Excel (S/)': 0, 'Detalle': 'Recurso ' + r.tarea + '.' + (r.num || '') + ' «' + (r.nombre || '') + '»: se importa sin partida (monto 0).', 'Qué hacer': 'Ninguna acción: informativo. Para programarle monto se necesita una NMP.' }); });
     if (f.rep && f.rep.cent) addObs(f, 'Céntimos de redondeo', { 'Detalle': 'Se quitaron céntimos de redondeo de los decimales del Excel para cuadrar con el techo.', 'Qué hacer': 'Ninguna acción: informativo.' });
     if (f.x && f.x.ajustes) addObs(f, 'Recursos reubicados en subtarea', { 'Detalle': f.x.ajustes + ' recurso(s) pasan a la subtarea bajo la que están en el PA 3, con nuevo número.', 'Qué hacer': 'Revisar la codificación de los recursos en el PA 3.' });
     if (f.est === 'err' && !(f.rep && (f.rep.fuera.length || (f.rep.exc || []).length))) {
@@ -1403,7 +1425,7 @@ function payloadPA(x, a, tareasAct, recursosAct, ok, dem, cc) {
     if (prev) { usados[prev.id] = 1; libresR.splice(libresR.indexOf(prev.id), 1); }
     var cant = {}; YS.forEach(function (yy) { cant[yy] = yy === y1 ? (r.cant[y1] || '') : (prev && prev.cant ? prev.cant[yy] || '' : ''); });
     return { id: prev ? prev.id : '', tarea: r.tarea, nombre: dmd ? r.nombre + ' — ' + o.motivo.toLowerCase() : r.nombre, um: r.um, llave: o.llave, prev: r.prev, concepto: r.concepto || '', num: r.num || (prev && prev.num) || null, cant: cant,
-             y: resto(prev, o.y), eliminar: false, demanda: dmd, ff: dmd ? (r.ff || '') : '', clasificador: dmd ? r.clasificador : '' };
+             y: resto(prev, o.y), eliminar: false, demanda: dmd, ff: dmd || !o.llave ? (r.ff || (r.rubro != null ? String(r.rubro) : '')) : '', clasificador: dmd || !o.llave ? r.clasificador : '' };
   };
   var pm3 = ok.map(function (o) { return rec(o, false); }).concat(dem.map(function (o) { return rec(o, true); }));
   pm3.forEach(function (r) { if (!r.id) r.id = libresR.shift() || ''; });
@@ -1967,8 +1989,8 @@ function pintarAo(a) {
   var rs = recursosDe(id), ts3 = tareasDe(id), cods = ts3.map(function (t) { return t.codigo; }), sf = a.sec_func || '', ps3 = partidasDe(id), nt = sinTecho(a);
   var rubroP = function (p) { return p ? (p.rubro != null && p.rubro !== '' ? String(p.rubro).padStart(2, '0') : String(p.ff || '').split('-')[0].trim().padStart(2, '0')) : ''; };
   var dupCl = {}; ps3.forEach(function (p) { dupCl[p.clasificador] = (dupCl[p.clasificador] || 0) + 1; });
-  var opcCl = function (sel) {
-    return '<option value="">Clasificador…</option>' + ps3.map(function (p) {
+  var opcCl = function (sel, cl) {
+    return '<option value="">' + (!sel && cl ? esc(cl) + ' (sin techo en la Ley)' : 'Clasificador…') + '</option>' + ps3.map(function (p) {
       return '<option value="' + esc(p.llave) + '" title="' + esc(p.concepto || '') + '"' + (p.llave === sel ? ' selected' : '') + '>' + esc(p.clasificador + (dupCl[p.clasificador] > 1 ? ' (FF ' + rubroP(p) + ')' : '')) + '</option>';
     }).join('');
   };
@@ -1983,8 +2005,8 @@ function pintarAo(a) {
       '<td class="l"><input class="tx r-nom" value="' + esc(r.nombre) + '" placeholder="Recurso"></td>' +
       '<td><input class="sx r-um" value="' + esc(r.um) + '" placeholder="Unidad"></td>' +
       (nt ? '<td><input class="cx r-ff" value="' + esc(r.ff || '') + '" placeholder="FF" title="Fuente de financiamiento (ej. 1-RO)" aria-label="Fuente de financiamiento"></td><td><input class="sx r-cl" value="' + esc(r.clasificador || '') + '" placeholder="2.3.x.x.x.x" aria-label="Clasificador"></td>'
-        : '<td class="c mono">' + esc(rubroP(p)) + '</td>' +
-      '<td><select class="r-par" aria-label="Clasificador">' + opcCl(r.llave) + '</select></td>') +
+        : '<td class="c mono">' + esc(p ? rubroP(p) : String(r.ff || '').split('-')[0]) + '</td>' +
+      '<td><select class="r-par" aria-label="Clasificador">' + opcCl(r.llave, r.clasificador) + '</select></td>') +
       '<td><input class="sx r-prev" value="' + esc(r.prev) + '" placeholder="N° / año"></td>' +
       '<td><input class="cx r-cant" value="' + esc(r.cant[y]) + '"></td>' +
       r.y[y].map(function (x, m) { return '<td><input class="mi r-m" data-m="' + m + '" value="' + (x ? fmt2(x) : '') + '" inputmode="decimal" aria-label="' + MES[m] + '"></td>'; }).join('') +
