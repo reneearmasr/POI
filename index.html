@@ -1412,9 +1412,11 @@ function payloadPA(x, a, tareasAct, recursosAct, ok, dem, cc) {
   var libresT = actT.map(function (t) { return t.id; }), libresR = actR.map(function (r) { return r.id; });
   var resto = function (prev, y) { YS.slice(1).forEach(function (yy) { if (prev && prev.y && prev.y[yy]) y[yy] = prev.y[yy].slice(); }); return y; };
   var cods = x.tareas.map(function (t) { return t.codigo; });
-  var pm2 = x.tareas.map(function (t) {
-    var prev = actT.find(function (o) { return o.codigo === t.codigo; }), hijos = cods.some(function (c) { return c.indexOf(t.codigo + '.') === 0; });
-    if (prev) libresT.splice(libresT.indexOf(prev.id), 1);
+  // Primero se reservan los ids de las tareas que ya existen (mismo código); recién después se reparten los libres a las nuevas.
+  // Antes, una tarea nueva podía tomar el id de una existente que venía más abajo: «ON CONFLICT … a second time»
+  var prevT = x.tareas.map(function (t) { var o = actT.find(function (q) { return q.codigo === t.codigo; }); if (o && libresT.indexOf(o.id) >= 0) { libresT.splice(libresT.indexOf(o.id), 1); return o; } return null; });
+  var pm2 = x.tareas.map(function (t, i) {
+    var prev = prevT[i], hijos = cods.some(function (c) { return c.indexOf(t.codigo + '.') === 0; });
     return { id: prev ? prev.id : (libresT.shift() || ''), codigo: t.codigo, nombre: t.nombre || (prev && prev.nombre) || ('Tarea ' + t.codigo), repr: t.repr, acum: t.acum, um: t.um || (prev && prev.um) || a.unidad_medida || '-',
              y: resto(prev, JSON.parse(JSON.stringify(t.y))), eliminar: false, propio: hijos && t.y[y1].some(function (v) { return v; }) || !!(prev && prev.propio && hijos) };
   });
@@ -1422,7 +1424,7 @@ function payloadPA(x, a, tareasAct, recursosAct, ok, dem, cc) {
   var usados = {};
   var rec = function (o, dmd) {
     var r = o.src, prev = actR.find(function (q) { return !usados[q.id] && clave(q) === clave(r) && !!q.demanda === dmd; });
-    if (prev) { usados[prev.id] = 1; libresR.splice(libresR.indexOf(prev.id), 1); }
+    if (prev) { usados[prev.id] = 1; if (libresR.indexOf(prev.id) >= 0) libresR.splice(libresR.indexOf(prev.id), 1); }
     var cant = {}; YS.forEach(function (yy) { cant[yy] = yy === y1 ? (r.cant[y1] || '') : (prev && prev.cant ? prev.cant[yy] || '' : ''); });
     return { id: prev ? prev.id : '', tarea: r.tarea, nombre: dmd ? r.nombre + ' — ' + o.motivo.toLowerCase() : r.nombre, um: r.um, llave: o.llave, prev: r.prev, concepto: r.concepto || '', num: r.num || (prev && prev.num) || null, cant: cant,
              y: resto(prev, o.y), eliminar: false, demanda: dmd, ff: dmd || !o.llave ? (r.ff || (r.rubro != null ? String(r.rubro) : '')) : '', clasificador: dmd || !o.llave ? r.clasificador : '' };
