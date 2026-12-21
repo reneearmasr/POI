@@ -2308,7 +2308,7 @@ function leerPA(wb) {
   };
   var nombreTras = function (r, k, hasta) { for (var q = k + 1; q < hasta; q++) { var t = String(r[q]).trim(); if (t) return t; } return ''; };
   // PA 2: fila de la meta y tareas, con la programación física del año 1
-  var h = buscar(p2, function (s) { return s.indexOf('actividad / sec_func') === 0 || s.indexOf('actividad / tarea') === 0; });
+  var h = buscar(p2, function (s) { return s.indexOf('actividad / sec_fun') === 0 || s.indexOf('actividad / tarea') === 0; });
   if (!h) throw new Error('No encontré la cabecera del PA 2.');
   var hr = h[0], cRep = p2[hr].findIndex(function (x) { return norm(x).indexOf('repr') === 0; }), cAcu = p2[hr].findIndex(function (x) { return norm(x).indexOf('acum') === 0; }),
       cUm = p2[hr].findIndex(function (x) { return norm(x).indexOf('unidad') === 0; }), m2 = (p2[hr + 1] || []).findIndex(function (x) { return norm(x) === 'ene'; });
@@ -2325,7 +2325,7 @@ function leerPA(wb) {
     meta(cd.sf).tareas.push(t);
   }
   // PA 3: recursos (las filas con clasificador); la tarea es el código sin el último nivel
-  h = buscar(p3, function (s) { return s.indexOf('actividad / sec_func') === 0 || s.indexOf('actividad / tarea') === 0; });
+  h = buscar(p3, function (s) { return s.indexOf('actividad / sec_fun') === 0 || s.indexOf('actividad / tarea') === 0; });
   if (!h) throw new Error('No encontré la cabecera del PA 3.');
   hr = h[0];
   var H3 = p3[hr].map(norm), H3b = (p3[hr + 1] || []).map(norm);
