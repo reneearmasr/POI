@@ -115,6 +115,23 @@ table.pnl td.nw{white-space:nowrap}
 .grp{margin-bottom:22px}
 .grp-h{font-size:18px;margin:6px 0 12px;padding-left:10px;border-left:4px solid var(--acc)}
 .pm-t td.num,.pm-t th{white-space:nowrap}
+.pm-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;align-items:end;margin:6px 0 14px}
+.ms{position:relative;min-width:0}
+.ms-l{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 4px 2px}
+.ms-b{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-align:left;color:var(--ink)}
+.ms-b::after{content:"";flex:none;width:6px;height:6px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.ms-b:hover:not(:disabled){border-color:var(--acc)} .ms-b:disabled{opacity:.6;cursor:default}
+.ms-b.act{border-color:var(--acc);background:var(--acc2)}
+.ms-v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-p{position:absolute;left:0;top:calc(100% + 4px);width:max(100%,300px);max-width:88vw;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(18,35,61,.16);z-index:40;padding:8px}
+.ms-p.der{left:auto;right:0} .ms-p[hidden]{display:none}
+.ms-q{width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-bottom:4px}
+.ms-x{background:none;border:0;color:var(--acc);padding:2px 4px 6px;font-size:12.5px}
+.ms-o{max-height:260px;overflow:auto}
+.ms-i{display:flex;gap:8px;align-items:center;margin:0;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:400;color:var(--ink)}
+.ms-i:hover{background:var(--acc2)} .ms-i input{flex:none;accent-color:var(--acc)}
+.ms-i .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .ms-i .n{flex:none;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.pm-n{display:flex;gap:10px;align-items:center;flex-wrap:wrap;grid-column:span 2;color:var(--mut);font-size:13px;min-height:38px}
 .pm-t tr.tot td{font-weight:600;background:var(--acc2)}
 .pm-t tbody tr[data-cc]{cursor:pointer}
 .pm-t tbody tr[data-cc]:hover td{background:#F7FAFC}
@@ -1617,7 +1634,7 @@ function pintarPanel() {
   var etq = { sin: '<span class="chip warn">Sin carga</span>', proc: '<span class="chip info">En proceso</span>', ok: '<span class="chip ok">Completo</span>', nada: '<span class="chip">Sin presupuesto</span>' };
   var cnt = { todos: rows.length, sin: 0, proc: 0, ok: 0, nada: 0 }; rows.forEach(function (r) { cnt[estPanel(r)]++; });
   var q = norm(S.pq), vis = rows.filter(function (r) { return (S.pf === 'todos' || estPanel(r) === S.pf) && (!q || norm(r.cc + ' ' + r.uo).indexOf(q) >= 0); });
-  $('aoList').innerHTML = '<section class="grp"><h2 class="grp-h">Programación mensual · unidades orgánicas</h2>' + progMesHtml(rows) + '</section>' +
+  $('aoList').innerHTML = '<section class="grp"><h2 class="grp-h">Programación mensual · unidades orgánicas</h2>' + progMesHtml() + '</section>' +
     '<section class="grp"><h2 class="grp-h">Panel de control · POI ' + YS[0] + '–' + YS[2] + '</h2>' + etapasHtml() + '<div class="panel"><h2>Avance por centro de costo · POI ' + YS[0] + '–' + YS[2] + '</h2><p class="sub">Avance de la programación por centro de costo. Haz clic en una fila para abrir sus actividades.</p>' +
     '<div class="pnl-f">' + [['todos', 'Todos'], ['sin', 'Sin carga'], ['proc', 'En proceso'], ['ok', 'Completos']].concat(cnt.nada ? [['nada', 'Sin presupuesto']] : []).map(function (f) { return '<button type="button" data-f="' + f[0] + '" class="' + (S.pf === f[0] ? 'on' : '') + '">' + f[1] + ' (' + cnt[f[0]] + ')</button>'; }).join('') +
     '<input id="pnlQ" placeholder="Buscar centro de costo o unidad" value="' + esc(S.pq) + '"></div>' +
@@ -1658,43 +1675,166 @@ function pintarPanel() {
 }
 // ---------- OPP: programación mensual resultante de las unidades orgánicas ----------
 var GENERICAS = { '2.1': 'Personal y obligaciones sociales', '2.2': 'Pensiones y prestaciones sociales', '2.3': 'Bienes y servicios', '2.4': 'Donaciones y transferencias', '2.5': 'Otros gastos', '2.6': 'Adquisición de activos no financieros', '2.7': 'Adquisición de activos financieros', '2.8': 'Servicio de la deuda' };
-function progMesFilas(rows) {
-  var pm = S.data.prog_mensual || [], vista = S.pmV || 'cc', g = {};
-  if (vista === 'cc') rows.forEach(function (r) { g[r.cc] = { k: r.cc, nom: r.uo || '', m: ceros(), total: 0, techo: +r.apm_a1 || 0 }; });
-  pm.forEach(function (x) {
-    var k = vista === 'cc' ? x.cc : x.gen;
-    var o = g[k] = g[k] || { k: k, nom: vista === 'cc' ? '' : (GENERICAS[x.gen] || ''), m: ceros(), total: 0, techo: null };
-    x.m.forEach(function (v, i) { o.m[i] = r2(o.m[i] + (+v || 0)); }); o.total = r2(o.total + (+x.total || 0));
+// Filtros al estilo del Tablero de ejecución; el detalle (recurso por recurso) llega aparte con la acción progDetalle
+var PM_FIL = [['og', 'Órgano'], ['uo', 'Unidad orgánica'], ['ge', 'Genérica de gasto'], ['fu', 'Fuente de financiamiento'], ['pr', 'Programa presupuestal'], ['ti', 'Tipo de gasto'], ['re', 'Tipo de partida'], ['se', 'Sectorista'], ['c2', 'Concepto'], ['cd', 'Detalle']];
+var PM_PROG = { '0148': '0148 Reducción del tiempo, inseguridad y costo ambiental', '9001': '9001 Acciones centrales', '9002': '9002 Asignaciones que no resultan en productos' };
+var PM_FTE = { '00': 'Recursos ordinarios', '09': 'Recursos directamente recaudados', '13': 'Donaciones y transferencias', '19': 'Operaciones oficiales de crédito' };
+S.pmF = {}; PM_FIL.forEach(function (f) { S.pmF[f[0]] = []; });
+function pmRub(v) { v = String(v == null ? '' : v).trim(); return /^\d+$/.test(v) ? v.padStart(2, '0') : ''; }
+function pmOrg(o) { return String(o || '').replace(' (Otros)', ''); }
+// Une partidas (techo) y recursos (meses) en una sola lista con los mismos datos de filtro
+function pmPreparar(j) {
+  var ao = {}, res = {}, con = {}, tar = {}, des = {}, h = [];
+  j.aos.forEach(function (a, i) { a.i = i; ao[a.id] = a; });
+  j.res.forEach(function (c) { res[c] = 1; });
+  j.tar.forEach(function (t) { tar[t[0] + '|' + t[1]] = t[2]; });
+  var dim = function (id, rub, cl) {
+    var a = ao[id], g = String(cl || '').slice(0, 3), f = pmRub(rub), c = con[id + '|' + f + '|' + cl] || ['Sin partida', 'Sin partida'];
+    return { a: a, cl: cl || '', rub: f, og: pmOrg(a.og), uo: a.cc, ge: g + (GENERICAS[g] ? ' ' + GENERICAS[g] : ''), fu: f ? f + ' ' + (PM_FTE[f] || '') : 'Sin fuente', pr: PM_PROG[a.pr] || a.pr || '', ti: a.ti || '', re: res[cl] ? 'Restringida' : 'Libre', se: a.se || 'Sin sectorista', c2: c[0], cd: c[1], techo: 0, total: 0 };
+  };
+  j.par.forEach(function (p) { if (!ao[p[0]]) return; con[p[0] + '|' + pmRub(p[1]) + '|' + p[2]] = [p[4] || 'Sin concepto', p[5] || 'Sin concepto']; des[p[2]] = String(p[3] || '').replace(/^[\d.\s]+-\s*/, ''); });
+  j.par.forEach(function (p) { if (ao[p[0]] && +p[6]) { var o = dim(p[0], p[1], p[2]); o.techo = +p[6]; h.push(o); } });
+  j.rec.forEach(function (r) {
+    if (!ao[r[0]]) return;
+    var o = dim(r[0], r[4], r[5]); o.rec = true; o.ct = r[1] || ''; o.num = r[2]; o.rn = r[3] || ''; o.cant = r[6]; o.m = (r[7] || ceros()).map(function (v) { return +v || 0; }); o.total = +r[8] || 0; o.tn = tar[r[0] + '|' + o.ct] || ''; h.push(o);
   });
-  return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return vista === 'cc' ? (b.total - a.total) || a.k.localeCompare(b.k) : a.k.localeCompare(b.k); });
+  return { h: h, des: des, nRec: h.filter(function (o) { return o.rec; }).length };
 }
-function progMesHtml(rows) {
-  var vista = S.pmV || 'cc', fs = progMesFilas(rows), T = ceros(), tot = 0, techo = 0;
-  fs.forEach(function (f) { f.m.forEach(function (v, i) { T[i] = r2(T[i] + v); }); tot = r2(tot + f.total); techo += f.techo || 0; });
+function pmHay() { return PM_FIL.some(function (f) { return S.pmF[f[0]].length; }); }
+function pmFiltrar(salvo) {
+  var act = PM_FIL.map(function (f) { return f[0]; }).filter(function (k) { return k !== salvo && S.pmF[k].length; });
+  return S.data.pd.h.filter(function (o) { return act.every(function (k) { return S.pmF[k].indexOf(o[k]) >= 0; }); });
+}
+function progMesFilas(rows) {
+  var vista = S.pmV || 'cc', g = {}, pd = S.data.pd, hay = pd && pmHay();
+  if (vista === 'cc') rows.forEach(function (r) { g[r.cc] = { k: r.cc, nom: r.uo || '', m: ceros(), total: 0, techo: pd ? 0 : +r.apm_a1 || 0 }; });
+  var de = function (cc, gen) { var k = vista === 'cc' ? cc : gen; return g[k] = g[k] || { k: k, nom: vista === 'cc' ? '' : (GENERICAS[gen] || ''), m: ceros(), total: 0, techo: vista === 'cc' ? 0 : null }; };
+  var sumar = function (o, m, t) { m.forEach(function (v, i) { o.m[i] = r2(o.m[i] + (+v || 0)); }); o.total = r2(o.total + (+t || 0)); };
+  if (pd) pmFiltrar().forEach(function (x) { if (vista !== 'cc' && !x.rec) return; var o = de(x.uo, x.cl.slice(0, 3)); if (x.rec) sumar(o, x.m, x.total); if (vista === 'cc') o.techo = r2(o.techo + x.techo); });
+  else (S.data.prog_mensual || []).forEach(function (x) { sumar(de(x.cc, x.gen), x.m, x.total); });
+  return Object.keys(g).map(function (k) { return g[k]; }).filter(function (f) { return !hay || f.total || f.techo; }).sort(function (a, b) { return vista === 'cc' ? (b.total - a.total) || a.k.localeCompare(b.k) : a.k.localeCompare(b.k); });
+}
+function progMesHtml() {
+  var vista = S.pmV || 'cc';
+  return '<div class="panel"><div class="reg-h"><div><h2>Programación financiera mensual ' + YS[0] + '</h2><p class="sub" id="pmSub"></p></div>' +
+    '<div class="acts" style="margin:0"><button class="btn sm" type="button" id="bPmAct" disabled>Descargar Excel de actividades y tareas</button><button class="btn sm" type="button" id="bPmProg" disabled>Descargar Excel de programación</button></div></div>' +
+    '<div class="pm-f" id="pmF">' + PM_FIL.map(function (f) {
+      return '<div class="ms" data-k="' + f[0] + '"><span class="ms-l" id="pmL_' + f[0] + '">' + f[1] + '</span><button type="button" class="ms-b" aria-haspopup="true" aria-expanded="false" aria-labelledby="pmL_' + f[0] + ' pmV_' + f[0] + '" disabled><span class="ms-v" id="pmV_' + f[0] + '">Todos</span></button>' +
+        '<div class="ms-p" hidden><input type="search" class="ms-q" placeholder="Buscar" aria-label="Buscar en ' + f[1] + '"><button type="button" class="ms-x">Quitar selección</button><div class="ms-o"></div></div></div>';
+    }).join('') + '<div class="pm-n"><span id="pmN">Cargando filtros…</span><button class="btn sec sm" type="button" id="bPmLim" disabled>Limpiar filtros</button></div></div>' +
+    '<div class="subt"><button type="button" data-pm="cc" class="' + (vista === 'cc' ? 'on' : '') + '">Por centro de costo</button><button type="button" data-pm="gen" class="' + (vista === 'gen' ? 'on' : '') + '">Por genérica</button></div>' +
+    '<div class="tw" id="pmT"></div></div>';
+}
+function pintarProgMes() {
+  var vista = S.pmV || 'cc', fs = progMesFilas(S.data.panel || []), T = ceros(), tot = 0, techo = 0;
+  fs.forEach(function (f) { f.m.forEach(function (v, i) { T[i] = r2(T[i] + v); }); tot = r2(tot + f.total); techo = r2(techo + (f.techo || 0)); });
   var con = fs.filter(function (f) { return f.total; }).length;
-  return '<div class="panel"><div class="reg-h"><div><h2>Programación financiera mensual ' + YS[0] + '</h2><p class="sub">Resultado de los PA 3 de las unidades orgánicas: recursos programados por mes. ' +
-    (vista === 'cc' ? con + ' de ' + fs.length + ' centros de costo con programación. Haz clic en una fila para abrir su programación.' : 'Por genérica de gasto.') + '</p></div>' +
-    '<div class="acts" style="margin:0"><div class="subt" style="margin:0"><button type="button" data-pm="cc" class="' + (vista === 'cc' ? 'on' : '') + '">Por centro de costo</button><button type="button" data-pm="gen" class="' + (vista === 'gen' ? 'on' : '') + '">Por genérica</button></div>' +
-    '<button class="btn sec sm" type="button" id="bPmXls">Descargar Excel</button></div></div>' +
-    '<div class="tw"><table class="pnl pm-t"><thead><tr><th class="l">' + (vista === 'cc' ? 'Centro de costo' : 'Genérica de gasto') + '</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total ' + YS[0] + '</th>' + (vista === 'cc' ? '<th>Techo</th><th>% del techo</th>' : '<th>% del total</th>') + '</tr></thead><tbody>' +
+  $('pmSub').textContent = 'Resultado de los PA 3 de las unidades orgánicas: recursos programados por mes. ' + (vista === 'cc' ? con + ' de ' + fs.length + ' centros de costo con programación. Haz clic en una fila para abrir su programación.' : 'Por genérica de gasto.') + ' Los Excel respetan los filtros elegidos.';
+  $('pmT').innerHTML = '<table class="pnl pm-t"><thead><tr><th class="l">' + (vista === 'cc' ? 'Centro de costo' : 'Genérica de gasto') + '</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total ' + YS[0] + '</th>' + (vista === 'cc' ? '<th>Techo</th><th>% del techo</th>' : '<th>% del total</th>') + '</tr></thead><tbody>' +
     (fs.length ? fs.map(function (f) {
       return '<tr' + (vista === 'cc' ? ' data-cc="' + esc(f.k) + '"' : '') + '><td class="l"><b>' + esc(f.k) + '</b>' + (f.nom ? '<div class="uo">' + esc(f.nom) + '</div>' : '') + '</td>' + f.m.map(function (v) { return '<td class="num">' + (v ? fmt(v) : '<span class="hint">–</span>') + '</td>'; }).join('') +
         '<td class="num"><b>' + fmt(f.total) + '</b></td>' + (vista === 'cc' ? '<td class="num">' + fmt(f.techo) + '</td><td class="num">' + (f.techo ? pctTecho(f.total, f.techo) : '–') + '</td>' : '<td class="num">' + (tot ? Math.round(f.total / tot * 100) + '%' : '–') + '</td>') + '</tr>';
-    }).join('') : '<tr><td class="l" colspan="16" style="color:var(--mut)">Aún no hay programación cargada.</td></tr>') +
-    '<tr class="tot"><td class="l">Total</td>' + T.map(function (v) { return '<td class="num">' + fmt(v) + '</td>'; }).join('') + '<td class="num">' + fmt(tot) + '</td>' + (vista === 'cc' ? '<td class="num">' + fmt(techo) + '</td><td class="num">' + (techo ? pctTecho(tot, techo) : '–') + '</td>' : '<td class="num">100%</td>') + '</tr>' +
-    '</tbody></table></div></div>';
+    }).join('') : '<tr><td class="l" colspan="16" style="color:var(--mut)">' + (pmHay() ? 'Ningún recurso coincide con los filtros.' : 'Aún no hay programación cargada.') + '</td></tr>') +
+    '<tr class="tot"><td class="l">Total</td>' + T.map(function (v) { return '<td class="num">' + fmt(v) + '</td>'; }).join('') + '<td class="num">' + fmt(tot) + '</td>' + (vista === 'cc' ? '<td class="num">' + fmt(techo) + '</td><td class="num">' + (techo ? pctTecho(tot, techo) : '–') + '</td>' : '<td class="num">100%</td>') + '</tr></tbody></table>';
+  $('pmT').querySelectorAll('tr[data-cc]').forEach(function (tr) { tr.onclick = function () { S.cc = tr.dataset.cc; cargar(); }; });
+}
+// Opciones de cada filtro según los demás filtros elegidos; el que se está usando no se redibuja
+function pmOpciones(salvo) {
+  if (!S.data.pd || !$('pmF')) return;
+  PM_FIL.forEach(function (f) {
+    var k = f[0], sel = S.pmF[k], w = $('pmF').querySelector('.ms[data-k="' + k + '"]'), g = {};
+    $('pmV_' + k).textContent = !sel.length ? 'Todos' : sel.length === 1 ? sel[0] : sel.length + ' seleccionados';
+    w.querySelector('.ms-b').classList.toggle('act', sel.length > 0); w.querySelector('.ms-b').disabled = false;
+    if (k === salvo) return;
+    pmFiltrar(k).forEach(function (o) { g[o[k]] = (g[o[k]] || 0) + o.total; });
+    sel.forEach(function (v) { g[v] = g[v] || 0; });
+    w.querySelector('.ms-o').innerHTML = Object.keys(g).sort(function (a, b) { return g[b] - g[a] || a.localeCompare(b, 'es'); }).map(function (v) {
+      return '<label class="ms-i" title="' + esc(v) + '"><input type="checkbox" value="' + esc(v) + '"' + (sel.indexOf(v) >= 0 ? ' checked' : '') + '><span class="t">' + esc(v) + '</span><span class="n">' + fmt(g[v]) + '</span></label>';
+    }).join('') || '<div class="hint">Sin opciones</div>';
+    pmBuscar(w);
+  });
+  var n = pmFiltrar().filter(function (o) { return o.rec; }).length;
+  $('pmN').textContent = fmt(n) + ' de ' + fmt(S.data.pd.nRec) + ' recursos'; $('bPmLim').disabled = !pmHay();
+  $('bPmAct').disabled = $('bPmProg').disabled = !n;
+}
+function pmBuscar(w) { var q = norm(w.querySelector('.ms-q').value); w.querySelectorAll('.ms-i').forEach(function (o) { o.style.display = !q || norm(o.title).indexOf(q) >= 0 ? '' : 'none'; }); }
+function pmCerrar() { document.querySelectorAll('.ms-p').forEach(function (p) { p.hidden = true; }); document.querySelectorAll('.ms-b').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); }
+document.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('.ms'))) pmCerrar(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pmCerrar(); });
+function pmCargar() {
+  var d = S.data;
+  return api('progDetalle').then(function (j) { if (!j.ok) throw new Error(j.error || 'No se pudo cargar el detalle.'); d.pd = pmPreparar(j); return d; });
 }
 function enlazarProgMes() {
-  $('aoList').querySelectorAll('[data-pm]').forEach(function (b) { b.onclick = function () { S.pmV = b.dataset.pm; pintarPanel(); }; });
-  $('aoList').querySelectorAll('.pm-t tr[data-cc]').forEach(function (tr) { tr.onclick = function () { S.cc = tr.dataset.cc; cargar(); }; });
-  $('bPmXls').onclick = function () {
-    var vista = S.pmV || 'cc', fs = progMesFilas(S.data.panel || []);
-    cargarXlsx(function () {
-      var filas = fs.map(function (f) { var o = {}; o[vista === 'cc' ? 'Centro de costo' : 'Genérica'] = f.k; o[vista === 'cc' ? 'Unidad orgánica' : 'Descripción'] = f.nom; MES.forEach(function (m, i) { o[m] = f.m[i]; }); o['Total ' + YS[0]] = f.total; if (vista === 'cc') o['Techo ' + YS[0]] = f.techo; return o; });
-      var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), vista === 'cc' ? 'Por centro de costo' : 'Por genérica');
-      XLSX.writeFile(wb, 'Programacion_mensual_' + YS[0] + '_' + (vista === 'cc' ? 'centros' : 'genericas') + '.xlsx');
-    });
-  };
+  pintarProgMes();
+  $('aoList').querySelectorAll('[data-pm]').forEach(function (b) { b.onclick = function () { S.pmV = b.dataset.pm; $('aoList').querySelectorAll('[data-pm]').forEach(function (x) { x.classList.toggle('on', x === b); }); pintarProgMes(); }; });
+  $('pmF').querySelectorAll('.ms').forEach(function (w) {
+    var k = w.dataset.k, b = w.querySelector('.ms-b'), p = w.querySelector('.ms-p');
+    b.onclick = function () { var abrir = p.hidden; pmCerrar(); if (abrir) { p.hidden = false; b.setAttribute('aria-expanded', 'true'); p.classList.toggle('der', w.getBoundingClientRect().left + 310 > document.documentElement.clientWidth); w.querySelector('.ms-q').focus(); } };
+    w.querySelector('.ms-q').oninput = function () { pmBuscar(w); };
+    w.querySelector('.ms-x').onclick = function () { S.pmF[k] = []; pmOpciones(); pintarProgMes(); };
+    w.querySelector('.ms-o').onchange = function (e) {
+      var v = e.target.value; S.pmF[k] = S.pmF[k].filter(function (x) { return x !== v; }); if (e.target.checked) S.pmF[k].push(v);
+      pmOpciones(k); pintarProgMes();
+    };
+  });
+  $('bPmLim').onclick = function () { PM_FIL.forEach(function (f) { S.pmF[f[0]] = []; }); pmOpciones(); pintarProgMes(); };
+  $('bPmAct').onclick = function () { pmDescargar(this, xlsActividades); };
+  $('bPmProg').onclick = function () { pmDescargar(this, xlsProgramacion); };
+  if (S.data.pd) pmOpciones();
+  else pmCargar().then(function (d) { if (d === S.data && $('pmF')) { pmOpciones(); pintarProgMes(); } }, function (e) { if ($('pmN')) $('pmN').textContent = 'No se pudieron cargar los filtros: ' + (e && e.message || e); });
+}
+// Antes de armar el Excel vuelve a leer la base, para que salga con lo último que cargaron las áreas
+function pmDescargar(btn, armar) {
+  var t = btn.textContent; btn.disabled = true; btn.textContent = 'Preparando…';
+  var fin = function (e) { btn.disabled = false; btn.textContent = t; if (e) alert('No se pudo generar el Excel: ' + (e.message || e)); };
+  pmCargar().then(function (d) {
+    if (d === S.data && $('pmF')) { pmOpciones(); pintarProgMes(); }
+    btn.disabled = true;
+    var rs = pmFiltrar().filter(function (o) { return o.rec; });
+    if (!rs.length) throw new Error('ningún recurso coincide con los filtros.');
+    cargarExcelJS(function () { Promise.resolve().then(function () { return armar(rs); }).then(function () { fin(); }, fin); });
+    setTimeout(function () { if (!window.ExcelJS) fin(); }, 20000);
+  }).catch(fin);
+}
+function pmNat(a, b) { a = String(a).split('.'); b = String(b).split('.'); for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (+a[i] || 0) - (+b[i] || 0); if (d) return d; } return 0; }
+// Lista en Excel con el formato de BD_AO_TAREA_RECURSOS. cols: [título, ancho, 'n' si es monto]
+function xlsLista(nombre, hoja, cols, filas) {
+  var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(hoja, { views: [{ state: 'frozen', ySplit: 1 }] });
+  wb.creator = 'Portal POI · ATU'; wb.calcProperties.fullCalcOnLoad = true;
+  ws.columns = cols.map(function (c) { return { width: c[1], style: { font: { name: 'Aptos Narrow', size: 10 }, numFmt: c[2] ? '#,##0.00' : 'General' } }; });
+  ws.addRow(cols.map(function (c) { return c[0]; })); ws.addRows(filas);
+  ws.getRow(1).height = 27;
+  ws.getRow(1).eachCell(function (c, i) { c.font = { name: 'Aptos Narrow', size: 10, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF064675' } }; c.alignment = { vertical: 'middle', horizontal: cols[i - 1][2] ? 'center' : 'left' }; });
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: filas.length + 1, column: cols.length } };
+  var d = new Date(), z = function (n) { return String(n).padStart(2, '0'); };
+  return wb.xlsx.writeBuffer().then(function (buf) {
+    var u = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), a = document.createElement('a');
+    a.href = u; a.download = nombre + '_' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()) + '.xlsx'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1000);
+  });
+}
+function xlsActividades(rs) {
+  var cod = function (p, s) { return p + '.' + (String(s || '').match(/\d+/g) || []).join('.'); }, lim = function (s) { return String(s || '').replace(/\s+/g, ' ').trim(); };
+  rs = rs.slice().sort(function (a, b) { return a.a.i - b.a.i || pmNat(a.ct, b.ct) || a.num - b.num; });
+  var cols = [['SEC_FUNC', 10], ['OEI', 9], ['AEI', 11], ['Actividad Operativa ID', 18], ['Actividad Operativa', 48], ['U. ORG', 38], ['COD SEC FUN TAREA', 13], ['TAREA', 42], ['COD SEC FUN RECURSO', 15], ['RECURSO', 48], ['FF', 6], ['Clasificador', 15], ['CANT', 9]]
+    .concat(MES.map(function (m) { return ['Prog. ' + m, 15, 'n']; }), [['TOTAL', 17, 'n'], ['ORGANO', 10], ['UO', 10], ['GEN. GASTO', 11]]);
+  return xlsLista('BD_AO_TAREA_RECURSOS_' + YS[0], 'Hoja1', cols, rs.map(function (o, i) {
+    var a = o.a, f = i + 2, c = o.cant == null || String(o.cant).trim() === '' ? null : pn(o.cant);
+    return [a.sf, cod('OEI', a.oei), cod('AEI', a.aei), a.aoi || '', lim(a.aon), a.uo, a.sf + '.' + o.ct, lim(o.tn), a.sf + '.' + o.ct + '.' + o.num, lim(o.rn), o.rub, o.cl, c !== null && isNaN(c) ? o.cant : c]
+      .concat(o.m, [{ formula: 'SUM(N' + f + ':Y' + f + ')', result: r2(o.m.reduce(function (s, v) { return s + v; }, 0)) }, o.og, a.cc, { formula: 'MID(L' + f + ',1,3)', result: o.cl.slice(0, 3) }]);
+  }));
+}
+// Programación: una fila por meta, rubro y clasificador (los recursos en cero no salen)
+function xlsProgramacion(rs) {
+  var g = {}, des = S.data.pd.des;
+  rs.forEach(function (o) { var k = o.a.id + '|' + o.rub + '|' + o.cl, x = g[k] = g[k] || { o: o, m: ceros() }; o.m.forEach(function (v, i) { x.m[i] = r2(x.m[i] + v); }); });
+  var fs = Object.keys(g).map(function (k) { return g[k]; }).filter(function (x) { return x.m.some(Boolean); }).sort(function (a, b) { return a.o.og.localeCompare(b.o.og) || a.o.uo.localeCompare(b.o.uo) || a.o.a.sf.localeCompare(b.o.a.sf) || a.o.rub.localeCompare(b.o.rub) || pmNat(a.o.cl, b.o.cl); });
+  var cols = [['Año', 7], ['Órgano', 10], ['UO', 10], ['Unidad orgánica', 46], ['Sec. func.', 10], ['Rubro', 8], ['Clasificador', 15], ['Descripción del clasificador', 46], ['Tipo', 12]].concat(MES.map(function (m) { return [m, 15, 'n']; }), [['Total ' + YS[0], 17, 'n']]);
+  return xlsLista('Programacion_POI_' + YS[0], 'Programación', cols, fs.map(function (x, i) {
+    var o = x.o, f = i + 2;
+    return [+YS[0], o.og, o.uo, o.a.uo, o.a.sf, o.rub, o.cl, des[o.cl] || '', /^inv/i.test(o.ti) ? 'Inversión' : 'Actividad'].concat(x.m, [{ formula: 'SUM(J' + f + ':U' + f + ')', result: r2(x.m.reduce(function (s, v) { return s + v; }, 0)) }]);
+  }));
 }
 // ---------- OPP: APM del MEF (techos del periodo) ----------
 function apmHtml() {
