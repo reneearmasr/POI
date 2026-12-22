@@ -3587,7 +3587,7 @@ function pintarAltasAo(a) {
   var z = box.querySelector('.altz'), puede = puedeAlta();
   if (!L.length && !puede) { z.innerHTML = ''; return; }
   z.innerHTML = '<h4>Altas de tareas y recursos</h4>' +
-    (puede ? '<p class="hint">Tu registro está ' + esc(REG[S.data.registro.estado][1].toLowerCase()) + ': puedes agregar tareas y recursos nuevos sin aprobación de OPP. Entran de inmediato al PA 2 / PA 3 con las mismas validaciones (un recurso no puede superar la APM de su partida). Las tareas padre conservan su meta; para cambiar metas o montos que ya existen usa una NMP.</p>' +
+    (puede ? '<p class="hint">Tu registro está ' + esc(REG[S.data.registro.estado][1].toLowerCase()) + ': puedes agregar tareas y recursos nuevos sin aprobación de OPP. Entran de inmediato al PA 2 / PA 3 con las mismas validaciones (un recurso no puede superar el techo de su partida). Las tareas padre conservan su meta; para cambiar metas o montos que ya existen usa una NMP.</p>' +
       '<div class="acts"><button class="btn sec sm altT" type="button">Agregar tarea (PA 2)</button><button class="btn sec sm altR" type="button">Agregar recurso (PA 3)</button></div>' : '') +
     '<div class="alt-f hidden"></div>' +
     (L.length ? '<div class="lst">' + L.map(function (x) {
@@ -3655,7 +3655,7 @@ function pintarAltas() {
       (x.observacion ? '<div class="hint dn" style="margin-top:4px">OPP: ' + esc(x.observacion) + '</div>' : '') + '</div>';
   };
   box.innerHTML = '<div class="panel"><h2>Altas de tareas y recursos' + (opp ? '' : ' de ' + esc(S.cc || '')) + '</h2>' +
-    '<p class="sub">' + (opp ? 'Registro de las tareas y recursos que las áreas agregaron con el registro enviado o validado. No requieren aprobación de OPP: entran de inmediato al PA 2 / PA 3 con las mismas validaciones que al guardar la actividad (un recurso no puede superar la APM; para eso corresponde una NMP).' : 'Se agregan desde cada actividad, en la pestaña Programación, cuando tu registro está enviado o validado. No requieren aprobación de OPP.') + '</p>' +
+    '<p class="sub">' + (opp ? 'Registro de las tareas y recursos que las áreas agregaron con el registro enviado o validado. No requieren aprobación de OPP: entran de inmediato al PA 2 / PA 3 con las mismas validaciones que al guardar la actividad (un recurso no puede superar el techo de su partida; para eso corresponde una NMP).' : 'Se agregan desde cada actividad, en la pestaña Programación, cuando tu registro está enviado o validado. No requieren aprobación de OPP.') + '</p>' +
     (pend.length ? '<h4>Pendientes del esquema anterior</h4><div class="lst">' + pend.map(function (x) { return item(x, opp); }).join('') + '</div>' : '') +
     '<div class="lst">' + (otras.length ? otras.map(function (x) { return item(x, false); }).join('') : '<p class="empty">Aún no hay altas registradas.</p>') + '</div></div>';
   box.querySelectorAll('[data-an]').forEach(function (b) {
