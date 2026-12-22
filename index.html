@@ -100,6 +100,7 @@ table.pnl .av{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 table.pnl .av .bar{width:70px;margin:0;flex:none}
 table.pnl .uo{font-size:11px;color:var(--mut);max-width:260px;white-space:normal;line-height:1.3;margin-top:2px}
 table.pnl td.nw{white-space:nowrap}
+table.pnl tfoot td,table.pnl tfoot td.l{font-weight:600;background:var(--acc2)}
 .kpi .s{font-size:12px;color:var(--mut);margin-top:2px}
 .dlg{position:fixed;inset:0;background:rgba(20,33,61,.45);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;z-index:50;overflow:auto}
 .dlg .panel{width:100%;max-width:440px}
@@ -1637,6 +1638,7 @@ function pintarPanel() {
   var etq = { sin: '<span class="chip warn">Sin carga</span>', proc: '<span class="chip info">En proceso</span>', ok: '<span class="chip ok">Completo</span>', nada: '<span class="chip">Sin presupuesto</span>' };
   var cnt = { todos: rows.length, sin: 0, proc: 0, ok: 0, nada: 0 }; rows.forEach(function (r) { cnt[estPanel(r)]++; });
   var q = norm(S.pq), vis = rows.filter(function (r) { return (S.pf === 'todos' || estPanel(r) === S.pf) && (!q || norm(r.cc + ' ' + r.uo).indexOf(q) >= 0); });
+  var VT = { t: 0, p: 0 }; vis.forEach(function (r) { VT.t = r2(VT.t + (+r.apm_a1 || 0)); VT.p = r2(VT.p + (+r.prog_a1 || 0)); });   // suma de lo que se ve
   $('aoList').innerHTML = '<section class="grp"><h2 class="grp-h">Programación mensual · unidades orgánicas</h2>' + progMesHtml() + '</section>' +
     '<section class="grp"><h2 class="grp-h">Panel de control · POI ' + YS[0] + '–' + YS[2] + '</h2>' + etapasHtml() + '<div class="panel"><h2>Avance por centro de costo · POI ' + YS[0] + '–' + YS[2] + '</h2><p class="sub">Avance de la programación por centro de costo. Haz clic en una fila para abrir sus actividades.</p>' +
     '<div class="pnl-f">' + [['todos', 'Todos'], ['sin', 'Sin carga'], ['proc', 'En proceso'], ['ok', 'Completos']].concat(cnt.nada ? [['nada', 'Sin presupuesto']] : []).map(function (f) { return '<button type="button" data-f="' + f[0] + '" class="' + (S.pf === f[0] ? 'on' : '') + '">' + f[1] + ' (' + cnt[f[0]] + ')</button>'; }).join('') +
@@ -1644,7 +1646,7 @@ function pintarPanel() {
     '<div class="tw"><table class="pnl"><thead><tr><th class="l">Centro de costo</th><th>Actividades operativas<br>cargadas</th><th>Metas (sec_func)<br>cargadas · completas</th><th>Techo (Ley)<br>' + YS[0] + ' (S/)</th><th>Programado<br>' + YS[0] + ' (S/)</th><th>Avance</th><th>CMN</th><th>Registro</th><th>Estado</th></tr></thead><tbody>' +
     (vis.length ? vis.map(function (r) { var p = pct(+r.prog_a1, +r.apm_a1); return '<tr data-cc="' + esc(r.cc) + '" title="' + esc(r.actualizado ? 'Última carga: ' + r.actualizado : 'Sin carga') + '"><td class="l"><b>' + esc(r.cc) + '</b><div class="uo">' + esc(r.uo) + '</div></td><td class="num">' + (r.metas_ley ? r.aois_carg + ' de ' + r.aois : '—') + '</td><td class="num">' + (r.metas_ley ? r.metas_ley_carg + ' de ' + r.metas_ley : '—') + '<div class="uo">' + (!r.metas_ley ? 'sin presupuesto ' + YS[0] : r.completas + (r.completas === 1 ? ' completa' : ' completas')) + (r.metas_ley && r.sin_prioridad ? ' · ' + r.sin_prioridad + ' sin prioridad' : '') + '</div></td><td class="num">' + fmt(r.apm_a1) + '</td><td class="num">' + fmt(r.prog_a1) + '</td><td><div class="av"><div class="bar"><i style="width:' + p + '%"></i></div><span class="num">' + (r.metas_ley ? pctTxt(+r.prog_a1, +r.apm_a1) : '—') + '</span></div></td><td>' + chipCmn(r) + '</td><td>' + chipReg(r.registro) + '</td><td>' + etq[estPanel(r)] + '</td></tr>'; }).join('')
       : '<tr><td class="l" colspan="10" style="color:var(--mut)">Ningún centro de costo coincide.</td></tr>') +
-    '</tbody></table></div></div>' +
+    '</tbody>' + (vis.length ? '<tfoot><tr><td class="l">Total' + (vis.length < rows.length ? ' (' + vis.length + ' de ' + rows.length + ' centros de costo)' : '') + '</td><td></td><td></td><td class="num">' + fmt(VT.t) + '</td><td class="num">' + fmt(VT.p) + '</td><td class="num">' + (VT.t ? pctTxt(VT.p, VT.t) : '—') + '</td><td></td><td></td><td></td></tr></tfoot>' : '') + '</table></div></div>' +
     calidadHtml() + apmHtml() +
     '<div class="panel"><h2>Versiones del POI</h2><p class="sub">Cierra una versión para congelar la programación tal como está (por ejemplo, al presentar el proyecto de ley). Sirve para comparar después con el PIA.</p>' +
     '<div class="lst">' + ((S.data.versiones || []).length ? S.data.versiones.map(function (v) { return '<div class="it"><div class="top"><b>' + esc(v.nombre) + '</b><span class="chip info">' + esc(v.etapa) + '</span><span class="hint">' + esc(v.fecha) + ' · ' + esc(v.por) + '</span><span class="sp" style="flex:1"></span><span class="num">Programado ' + YS[0] + ' S/ ' + fmt(v.priorizado_a1) + '</span></div></div>'; }).join('') : '<p class="empty">Aún no hay versiones cerradas.</p>') + '</div>' +
