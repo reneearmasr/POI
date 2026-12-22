@@ -1622,6 +1622,12 @@ function pintarKpis() {
 }
 // Solo cuentan las metas con presupuesto en la Ley; un centro de costo sin ninguna queda como «Sin presupuesto»
 function estPanel(r) { return !r.metas_ley ? 'nada' : !r.cargadas ? 'sin' : (r.completas === r.metas_ley ? 'ok' : 'proc'); }
+// Centros de costo en una tarjeta: «SSTF (2), UA (1)»; si son muchos, los primeros 8 y el resto al pasar el mouse
+function ccConteo(l, k) { return l.filter(function (x) { return +x[k]; }).map(function (x) { return { t: x.cc + ' (' + x[k] + ')' }; }); }
+function ccLista(l) {
+  var nom = function (x) { return '<b' + (x.nom ? ' title="' + esc(x.nom) + '"' : '') + '>' + esc(x.t) + '</b>'; };
+  return l.slice(0, 8).map(nom).join(', ') + (l.length > 8 ? ' <span title="' + esc(l.slice(8).map(function (x) { return x.t; }).join(', ')) + '">y ' + (l.length - 8) + ' más</span>' : '');
+}
 function pintarPanel() {
   var rows = S.data.panel || [], T = { aos: 0, car: 0, comp: 0, apm: 0, prog: 0, dem: 0, nmp: 0, ccCar: 0, aoi: 0, aoiC: 0, met: 0, metC: 0 };
   rows.forEach(function (r) { T.aos += r.aos; T.car += r.cargadas; T.comp += r.completas; T.apm += +r.apm_a1; T.prog += +r.prog_a1; T.dem += +r.demanda_a1; T.nmp += r.nmp_pendientes; if (r.cargadas) T.ccCar++;
@@ -1629,11 +1635,17 @@ function pintarPanel() {
     T.aoi += +r.aois || 0; T.aoiC += +r.aois_carg || 0; T.met += +r.metas_ley || 0; T.metC += +r.metas_ley_carg || 0; });
   var pct = function (a, b) { return b ? Math.min(100, Math.floor(a / b * 1000) / 10) : 0; };
   var pctTxt = pctTecho;
+  var faltan = rows.filter(function (r) { return !r.cargadas; }).map(function (r) { return { t: r.cc + (r.metas_ley ? '' : ' (sin presupuesto ' + YS[0] + ')'), nom: r.uo }; });
+  var nmpE = S.data.nmp_enviadas || rows.filter(function (r) { return r.nmp_pendientes; }).map(function (r) { return { cc: r.cc, n: r.nmp_pendientes, pend: r.nmp_pendientes }; });
+  var cer = S.data.cert_bandeja || [], cerS = 0, cerP = 0, cg = {}, cerE;
+  cer.forEach(function (c) { cerS += +c.total || 0; if (c.estado === 'ENVIADO') cerP++; (cg[c.cc] = cg[c.cc] || { cc: c.cc, n: 0 }).n++; });
+  cerE = Object.keys(cg).sort().map(function (k) { return cg[k]; });
   $('kpis').innerHTML =
-    '<div class="kpi"><div class="l">Centros de costo con carga</div><div class="v">' + T.ccCar + ' de ' + rows.length + '</div><div class="bar"><i style="width:' + pct(T.ccCar, rows.length) + '%"></i></div></div>' +
+    '<div class="kpi"><div class="l">Centros de costo con carga</div><div class="v">' + T.ccCar + ' de ' + rows.length + '</div><div class="bar"><i style="width:' + pct(T.ccCar, rows.length) + '%"></i></div>' + (faltan.length ? '<div class="s">' + (faltan.length === 1 ? 'Falta: ' : 'Faltan: ') + ccLista(faltan) + '</div>' : '') + '</div>' +
     '<div class="kpi"><div class="l">Actividades operativas cargadas</div><div class="v">' + T.aoiC + ' de ' + T.aoi + '</div><div class="s">' + (T.metC < T.met ? T.metC + ' de ' + T.met : T.met) + ' metas (sec_func) cargadas · ' + T.comp + ' completas</div></div>' +
     '<div class="kpi k-prio"><div class="l">Programado ' + YS[0] + '</div><div class="v num">S/ ' + fmt(T.prog) + '</div><div class="s">' + pctTxt(T.prog, T.apm) + ' del techo (S/ ' + fmt(T.apm) + ')</div><div class="bar"><i style="width:' + pct(T.prog, T.apm) + '%"></i></div></div>' +
-    '<div class="kpi"><div class="l">NMP por revisar</div><div class="v">' + T.nmp + '</div><div class="s">' + (T.nmp ? 'Ver pestaña Bandeja' : 'Sin pendientes') + '</div></div>';
+    '<div class="kpi"><div class="l">NMP por revisar</div><div class="v">' + T.nmp + '</div><div class="s">' + (T.nmp ? 'Por revisar: ' + ccLista(ccConteo(nmpE, 'pend')) + ' · ver pestaña Bandeja' : 'Sin pendientes') + '</div><div class="s">' + (nmpE.length ? 'Enviaron notas: ' + ccLista(ccConteo(nmpE, 'n')) : 'Ningún centro de costo ha enviado notas') + '</div></div>' +
+    '<div class="kpi"><div class="l">Certificaciones solicitadas</div><div class="v">' + cer.length + '</div><div class="s">' + (cer.length ? 'S/ ' + fmt(cerS) + ' · ' + (cerP ? cerP + ' por atender · ver pestaña Bandeja' : 'todas atendidas') : 'Sin solicitudes') + '</div><div class="s">' + (cer.length ? 'Solicitaron: ' + ccLista(ccConteo(cerE, 'n')) : 'Ningún centro de costo ha solicitado certificación') + '</div></div>';
   S.pf = S.pf || 'todos'; S.pq = S.pq || '';
   var etq = { sin: '<span class="chip warn">Sin carga</span>', proc: '<span class="chip info">En proceso</span>', ok: '<span class="chip ok">Completo</span>', nada: '<span class="chip">Sin presupuesto</span>' };
   var cnt = { todos: rows.length, sin: 0, proc: 0, ok: 0, nada: 0 }; rows.forEach(function (r) { cnt[estPanel(r)]++; });
