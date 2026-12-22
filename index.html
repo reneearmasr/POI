@@ -1600,13 +1600,15 @@ function pintarKpis() {
 }
 function estPanel(r) { return !r.cargadas ? 'sin' : (r.completas === r.aos ? 'ok' : 'proc'); }
 function pintarPanel() {
-  var rows = S.data.panel || [], T = { aos: 0, car: 0, comp: 0, apm: 0, prog: 0, dem: 0, nmp: 0, ccCar: 0 };
-  rows.forEach(function (r) { T.aos += r.aos; T.car += r.cargadas; T.comp += r.completas; T.apm += +r.apm_a1; T.prog += +r.prog_a1; T.dem += +r.demanda_a1; T.nmp += r.nmp_pendientes; if (r.cargadas) T.ccCar++; });
+  var rows = S.data.panel || [], T = { aos: 0, car: 0, comp: 0, apm: 0, prog: 0, dem: 0, nmp: 0, ccCar: 0, aoi: 0, aoiC: 0, met: 0, metC: 0 };
+  rows.forEach(function (r) { T.aos += r.aos; T.car += r.cargadas; T.comp += r.completas; T.apm += +r.apm_a1; T.prog += +r.prog_a1; T.dem += +r.demanda_a1; T.nmp += r.nmp_pendientes; if (r.cargadas) T.ccCar++;
+    // Actividades operativas (AOI) y sus metas con presupuesto en la Ley; una AOI puede tener varias metas
+    T.aoi += +r.aois || 0; T.aoiC += +r.aois_carg || 0; T.met += +r.metas_ley || 0; T.metC += +r.metas_ley_carg || 0; });
   var pct = function (a, b) { return b ? Math.min(100, Math.floor(a / b * 1000) / 10) : 0; };
   var pctTxt = pctTecho;
   $('kpis').innerHTML =
     '<div class="kpi"><div class="l">Centros de costo con carga</div><div class="v">' + T.ccCar + ' de ' + rows.length + '</div><div class="bar"><i style="width:' + pct(T.ccCar, rows.length) + '%"></i></div></div>' +
-    '<div class="kpi"><div class="l">Actividades cargadas</div><div class="v">' + T.car + ' de ' + T.aos + '</div><div class="s">' + T.comp + ' completas</div></div>' +
+    '<div class="kpi"><div class="l">Actividades operativas cargadas</div><div class="v">' + T.aoiC + ' de ' + T.aoi + '</div><div class="s">' + (T.metC < T.met ? T.metC + ' de ' + T.met : T.met) + ' metas (sec_func) cargadas · ' + T.comp + ' completas</div></div>' +
     '<div class="kpi k-prio"><div class="l">Programado ' + YS[0] + '</div><div class="v num">S/ ' + fmt(T.prog) + '</div><div class="s">' + pctTxt(T.prog, T.apm) + ' del techo (S/ ' + fmt(T.apm) + ')</div><div class="bar"><i style="width:' + pct(T.prog, T.apm) + '%"></i></div></div>' +
     '<div class="kpi"><div class="l">NMP por revisar</div><div class="v">' + T.nmp + '</div><div class="s">' + (T.nmp ? 'Ver pestaña Bandeja' : 'Sin pendientes') + '</div></div>';
   S.pf = S.pf || 'todos'; S.pq = S.pq || '';
