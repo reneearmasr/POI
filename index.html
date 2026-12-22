@@ -1562,7 +1562,8 @@ function estadoAo(a) {
   var ficha = !!(a.descripcion && a.indicador && a.medio), pri = !EXIGE_PRIORIDAD || !!a.prioridad;
   // «Completa» se mide solo con el primer año (Renee, 2026-12-14): 2028 y 2029 en cero no lo impiden
   var fisica = reprAnio(a.id_ao, YS[0]) > 0;
-  var cuadra = partidasDe(a.id_ao).every(function (p) { return progPartida(a.id_ao, p.llave, YS[0]) === apmP(p, YS[0]); });
+  // Tolerancia de S/ 1 por partida, como en el cuadre con el CMN (Renee, 2026-12-22)
+  var cuadra = partidasDe(a.id_ao).every(function (p) { return Math.abs(r2(progPartida(a.id_ao, p.llave, YS[0]) - apmP(p, YS[0]))) <= 1; });
   var cmn = !(S.data.cmn && (S.data.cmn.dif_aos || []).indexOf(a.id_ao) >= 0);
   return { ok: ficha && pri && fisica && cuadra && cmn, ficha: ficha, pri: pri, fisica: fisica, cuadra: cuadra, cmn: cmn };
 }
