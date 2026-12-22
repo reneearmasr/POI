@@ -21,3 +21,11 @@ begin
   end if;
   execute d;
 end $do$;
+
+-- «Sin prioridad» del panel: tampoco cuenta las metas sin presupuesto
+do $do$
+declare d text := pg_get_functiondef('poi.panel(integer)'::regprocedure); d2 text;
+begin
+  d2 := replace(d, 'count(*) filter (where sin_pri) sin_pri', 'count(*) filter (where sin_pri and (apm1 > 0 or cargada)) sin_pri');
+  if d2 <> d then execute d2; end if;
+end $do$;
