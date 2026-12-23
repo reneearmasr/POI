@@ -417,7 +417,7 @@ details.pa1>summary{padding:10px 14px;font-weight:500;cursor:pointer}
 .n-ao-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .n-ao-h b{color:var(--ink)} .n-ao-h .sp{flex:1}
 .n-ao h4{margin:14px 0 6px}
-.n-t td,.n-t th{padding:4px 5px}
+.n-t td,.n-t th{padding:4px 5px} .n-ao .n-t th{white-space:normal;line-height:1.25} .n-ao .n-t td,.n-ao .n-t th{padding-left:3px;padding-right:3px} .n-ao .n-t td.l,.n-ao .n-t th.l{min-width:190px;padding-left:6px} .n-t tr.n-totr td.pos{color:var(--ok)} .n-t tr.n-totr td.neg{color:var(--bad)}
 .n-t td input.mi{width:74px}
 .n-t tr.tar td{background:#EEF3F8;font-weight:600;color:var(--ink)} .n-t tr.tar td.l{background:#EEF3F8}
 .n-t td.vig{color:var(--mut);font-size:11px}
@@ -2645,15 +2645,24 @@ function opcTareasN(id, sel) {
   }).join('');
 }
 function celdasMes(m, cls, ro) { return m.map(function (v, k) { return '<td><input class="mi ' + cls + '" data-m="' + k + '" value="' + fmtIn(v) + '" inputmode="decimal" aria-label="' + MES[k] + '"' + (ro ? ' readonly tabindex="-1"' : '') + '></td>'; }).join(''); }
-function celdaVar(d) { return '<td class="num n-var ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : '') + '">' + (d ? (d > 0 ? '+' : '−') + fmt2(Math.abs(d)) : '') + '</td>'; }
+function celdaVar(d) {
+  return '<td class="num n-cre' + (d > 0 ? ' pos' : '') + '">' + (d > 0 ? '+' + fmt2(d) : '') + '</td><td class="num n-anu' + (d < 0 ? ' neg' : '') + '">' + (d < 0 ? '−' + fmt2(-d) : '') + '</td>';
+}
+// Total del Anexo 03 de una actividad: suma de las variaciones de cada recurso
+function totA03(id) {
+  var T = { v: 0, a: 0, c: 0, n: 0 }, sumar = function (vig, act) { var d = r2(act - vig); T.v = r2(T.v + vig); T.a = r2(T.a + act); if (d > 0) T.c = r2(T.c + d); else T.n = r2(T.n - d); };
+  nRecs(id).forEach(function (r) { sumar(sum12(recVig(r)), sum12(recAct(r))); });
+  S.nmp.nuevos.forEach(function (n) { if (n.id_ao === id) sumar(0, sum12(n.m)); });
+  return '<tr class="tar n-totr"><td class="l">Total</td><td colspan="14"></td><td class="num">' + fmt2(T.v) + '</td><td class="num">' + fmt2(T.a) + '</td><td class="num' + (T.c ? ' pos' : '') + '">' + (T.c ? '+' + fmt2(T.c) : '0') + '</td><td class="num' + (T.n ? ' neg' : '') + '">' + (T.n ? '−' + fmt2(T.n) : '0') + '</td><td></td></tr>';
+}
 function htmlA03(id) {
   var st = S.nmp, rs = nRecs(id), cods = [];
   rs.forEach(function (r) { if (cods.indexOf(r.tarea) < 0) cods.push(r.tarea); });
   cods.sort(cmpCod);
-  var head = '<thead><tr><th class="l">Tarea / recurso</th><th>Cant. vigente</th><th>Cant. actualizada</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Vigente S/</th><th>Actualizado S/</th><th>Variación S/</th><th></th></tr></thead>';
+  var head = '<thead><tr><th class="l">Tarea / recurso</th><th>Cant. vigente</th><th>Cant. actualizada</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Vigente S/</th><th>Actualizado S/</th><th>Crédito (+) S/</th><th>Anulación (−) S/</th><th></th></tr></thead>';
   var body = cods.map(function (c) {
     var t = tareaCod(id, c);
-    return '<tr class="tar"><td class="l">' + esc(c + ' ' + (t ? t.nombre : '(tarea no encontrada)')) + '</td><td colspan="18"></td></tr>' +
+    return '<tr class="tar"><td class="l">' + esc(c + ' ' + (t ? t.nombre : '(tarea no encontrada)')) + '</td><td colspan="19"></td></tr>' +
       rs.filter(function (r) { return r.tarea === c; }).map(function (r) {
         var p = partidaDe(r.llave) || {}, vig = recVig(r), act = recAct(r);
         return '<tr data-r="' + esc(r.id) + '"' + (st.rec[r.id] ? ' class="chg"' : '') + '><td class="l">' + esc(r.nombre) + '<span class="sub2">' + esc((p.clasificador || r.clasificador) + ' · FF' + String(p.ff || r.ff).split('-')[0] + (p.concepto ? ' · ' + p.concepto : '')) + '</span></td>' +
@@ -2663,15 +2672,16 @@ function htmlA03(id) {
   }).join('');
   var nv = st.nuevos.filter(function (n) { return n.id_ao === id; });
   if (nv.length) {
-    body += '<tr class="tar"><td class="l">Recursos nuevos</td><td colspan="18"></td></tr>' + nv.map(function (n) {
+    body += '<tr class="tar"><td class="l">Recursos nuevos</td><td colspan="19"></td></tr>' + nv.map(function (n) {
       return '<tr data-n="' + esc(n.k) + '" class="chg"><td class="l"><input class="tx2 n-nom" placeholder="Descripción del recurso" value="' + esc(n.nombre) + '">' +
         '<span class="sub2"><select class="n-par" aria-label="Partida">' + opcPartidas(id, n.llave) + '</select> <select class="n-tar" aria-label="Tarea">' + opcTareasN(id, n.tarea) + '</select> <input class="sx n-um" placeholder="Unidad" value="' + esc(n.um) + '"></span></td>' +
         '<td class="vig num">—</td><td><input class="cx n-cant" value="' + esc(n.cant) + '" aria-label="Cantidad"></td>' + celdasMes(n.m, 'n-m') +
         '<td class="num vig">0</td><td class="num n-tot">' + fmt2(sum12(n.m)) + '</td>' + celdaVar(sum12(n.m)) + '<td><button class="del n-del" type="button" aria-label="Quitar recurso nuevo">×</button></td></tr>';
     }).join('');
   }
-  if (!body) body = '<tr><td class="l" colspan="19" style="color:var(--mut)">La actividad no tiene recursos guardados en el PA 3.</td></tr>';
-  return '<div class="tw"><table class="n-t">' + head + '<tbody>' + body + '</tbody></table></div><div class="acts" style="margin-top:8px"><button class="btn sec sm n-addr" type="button">+ Recurso nuevo</button><span class="hint">Escribe el monto actualizado de cada mes. La diferencia con lo vigente es el crédito (+) o la anulación (−) de la partida.</span></div>';
+  var pie = body ? '<tfoot>' + totA03(id) + '</tfoot>' : '';
+  if (!body) body = '<tr><td class="l" colspan="20" style="color:var(--mut)">La actividad no tiene recursos guardados en el PA 3.</td></tr>';
+  return '<div class="tw"><table class="n-t">' + head + '<tbody>' + body + '</tbody>' + pie + '</table></div><div class="acts" style="margin-top:8px"><button class="btn sec sm n-addr" type="button">+ Recurso nuevo</button><span class="hint">Escribe el monto actualizado de cada mes. Si sube respecto a lo vigente es crédito (+); si baja es anulación (−). El Anexo 01 junta los recursos de una misma partida.</span></div>';
 }
 
 // Anexo 02: tareas de la actividad (opcional)
@@ -2705,7 +2715,8 @@ function repintarAo(id) {
 function refrescarFila(tr, vig, act) {
   var d = r2(sum12(act) - sum12(vig));
   tr.querySelector('.n-tot').textContent = fmt2(sum12(act));
-  tr.querySelector('.n-var').outerHTML = celdaVar(d);
+  tr.querySelector('.n-anu').remove(); tr.querySelector('.n-cre').outerHTML = celdaVar(d);
+  tr.closest('table').querySelector('.n-totr').outerHTML = totA03(tr.closest('.n-ao').dataset.ao);
 }
 function refrescarFis(id) {
   var box = $('nao-' + id), des = fisDesp(id), a = aoDe(id);
