@@ -8,12 +8,17 @@
     '#sgR .kpi .v{font-size:20px;white-space:nowrap}#sgR .kpis{margin-top:4px}#sgT tr.sg-r td,#sgT tr.sg-r:hover td{background:var(--card);font-size:12px}#sgT tr.sg-r td:first-child{padding-left:30px}#sgT tr.sg-r{cursor:default}#sgT tr.sg-r .uo,#sgT tr.sg-r .chip{max-width:380px;white-space:normal}#sgT tr.sg-h.sg-k{cursor:pointer}#sgT tr.sg-h td{background:var(--bg);font-size:12px}#sgT tr.sg-h:hover td{background:var(--bg)}#sgT tr.sg-h{cursor:default}#sgT button.sg-b{border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0}';
   document.head.appendChild(st);
   function sum(a) { return (a || []).reduce(function (x, y) { return x + Number(y || 0); }, 0); }
-  function tot(l) { var t = { pim: 0, cert: 0, comp: 0, dev: 0, gir: 0, prg: 0, nd: 0, ns: 0, n: 0 }; l.forEach(function (f) { t.nd += f.nd || 0; t.ns += f.ns || 0; t.n += f.nsel || 1; t.pim += +f.pim; t.cert += +f.cert; t.comp += +f.comp; t.dev += sum(f.dev); t.gir += sum(f.gir); t.prg += sum(f.prg); }); return t; }
+  // Mes: solo cambia lo que el SIAF da por mes (devengado y girado) y lo programado. No aplica por tarea ni por recurso.
+  function mesOn() { return sel('mes').length > 0 && !porRec() && vista !== 'rv'; }
+  function ms() { return MES.map(function (m, i) { return i; }).filter(function (i) { return !mesOn() || sel('mes').indexOf(MES[i]) >= 0; }); }
+  function sm(a) { return mesOn() ? sum(ms().map(function (i) { return (a || [])[i]; })) : sum(a); }
+  function mesTxt() { var a = ms(); return a.length > 3 ? a.length + ' meses' : a.map(function (i) { return MES[i]; }).join(', '); }
+  function tot(l) { var t = { pim: 0, cert: 0, comp: 0, dev: 0, gir: 0, prg: 0, nd: 0, ns: 0, n: 0 }; l.forEach(function (f) { t.nd += f.nd || 0; t.ns += f.ns || 0; t.n += f.nsel || 1; t.pim += +f.pim; t.cert += +f.cert; t.comp += +f.comp; t.dev += sm(f.dev); t.gir += sm(f.gir); t.prg += sm(f.prg); }); return t; }
   function pct(a, b) { return b ? (100 * a / b).toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' : '—'; }
   function lim(s) { return String(s || '').replace(/^[\d.]+\s*\.?\s*/, ''); }
   function sfn(f) { return ('0000' + f.sf).slice(-4); }
   // Filtros: los mismos de la Programación financiera mensual. Tarea y recurso solo existen en el año del POI.
-  function fil() { return PM_FIL.filter(function (x) { return !(S.cc && (x[0] === 'og' || x[0] === 'uo')); }); }
+  function fil() { return [['mes', 'Mes']].concat(PM_FIL).filter(function (x) { return !(S.cc && (x[0] === 'og' || x[0] === 'uo')); }); }
   function sel(k) { return F[k] || []; }
   function porRec() { return !!(R && (sel('ta').length || sel('rv').length)); }
   function prepara() {
@@ -45,7 +50,7 @@
     y.nd = l.filter(function (x) { return !x.modo && !cub[x.id]; }).length; return y;
   }
   function filas(salvo) {
-    var b = q.trim().toLowerCase(), pr = porRec(), ks = Object.keys(F).filter(function (k) { return k !== salvo && k !== 'ta' && k !== 'rv' && sel(k).length; }), o = [];
+    var b = q.trim().toLowerCase(), pr = porRec(), ks = Object.keys(F).filter(function (k) { return k !== salvo && k !== 'mes' && k !== 'ta' && k !== 'rv' && sel(k).length; }), o = [];
     D.filas.forEach(function (f) {
       if (b && [sfn(f), f.uo, f.cl, f.det, f.fin, f.pp, f.gen, f.aei, (f.aos || []).join(' ')].join(' ').toLowerCase().indexOf(b) < 0) return;
       if (!ks.every(function (k) { return pasa(f, k); })) return;
@@ -59,9 +64,16 @@
     var o = []; l.forEach(function (f) { (f.rows || deRec(f)).forEach(function (x) { o.push(Object.assign({}, f, { pim: x.prg, cert: x.cert, comp: x.comp, dev: [x.dev], gir: [x.gir], prg: null, rows: null, nsel: 1, nd: x.t === 'rec' && !x.modo ? 1 : 0, ns: x.t === 'rec' ? 0 : 1, x: x })); }); });
     return o;
   }
+  function opMes(salvo) {
+    var w = $('sgF').querySelector('.ms[data-k="mes"]'), b = w.querySelector('.ms-b'), s = sel('mes'), no = porRec() || vista === 'rv', l;
+    $('sgV_mes').textContent = no ? 'No aplica por recurso' : !s.length ? 'Todos' : mesTxt(); b.classList.toggle('act', !no && s.length > 0); b.disabled = no; if (no || salvo === 'mes') return;
+    l = filas(); w.querySelector('.ms-o').innerHTML = MES.map(function (m, i) { return '<label class="ms-i" title="' + m + '"><input type="checkbox" value="' + m + '"' + (s.indexOf(m) >= 0 ? ' checked' : '') + '><span class="t">' + m + '</span><span class="n">' + fmt(sum(l.map(function (f) { return (f.dev || [])[i]; }))) + '</span></label>'; }).join('');
+    pmBuscar(w);
+  }
   function opciones(salvo) {
     var w0 = $('sgF'); if (!w0) return;
     fil().forEach(function (d) {
+      if (d[0] === 'mes') return opMes(salvo);
       var k = d[0], s = sel(k), w = w0.querySelector('.ms[data-k="' + k + '"]'), g = {}, rec = k === 'ta' || k === 'rv', b = w.querySelector('.ms-b');
       $('sgV_' + k).textContent = rec && !D.recursos ? 'Solo en ' + YS[0] : rec && !R ? (pide === 'error' ? 'No disponible' : 'Cargando…') : !s.length ? 'Todos' : s.length === 1 ? s[0] : s.length + ' seleccionados';
       b.classList.toggle('act', s.length > 0); b.disabled = rec && !R; if (b.disabled || k === salvo) return;
@@ -101,9 +113,9 @@
   }
   function capi(s) { s = String(s || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
   function celdas(t) {
-    var c = function (v) { return '<td class="num">' + v + '</td>'; }, no = t.nd && t.nd === t.n, e = function (k) { return c(no ? '—' : fmt(t[k])); }, s = t.nd || t.ns;
-    return c(t.ns && t.ns === t.n ? '—' : fmt(t.pim)) + e('cert') + c(s ? '—' : fmt(t.pim - t.cert)) + e('comp') + e('dev') + e('gir') + c(s ? '—' : fmt(t.pim - t.dev)) +
-      (s ? c('—') : '<td><div class="av"><span class="num">' + pct(t.dev, t.pim) + '</span><div class="bar"><i style="width:' + (t.pim ? Math.max(0, Math.min(100, 100 * t.dev / t.pim)) : 0) + '%"></i></div></div></td>');
+    var c = function (v) { return '<td class="num">' + v + '</td>'; }, no = t.nd && t.nd === t.n, e = function (k) { return c(no ? '—' : fmt(t[k])); }, s = t.nd || t.ns, B = mesOn() ? t.prg : t.pim;
+    return c(t.ns && t.ns === t.n ? '—' : fmt(t.pim)) + e('cert') + c(s ? '—' : fmt(t.pim - t.cert)) + e('comp') + e('dev') + e('gir') + c(s ? '—' : fmt(mesOn() ? t.prg : t.pim - t.dev)) +
+      (s ? c('—') : '<td><div class="av"><span class="num">' + pct(t.dev, B) + '</span><div class="bar"><i style="width:' + (B ? Math.max(0, Math.min(100, 100 * t.dev / B)) : 0) + '%"></i></div></div></td>');
   }
   function agrupa(l) {
     var ix = {}, g = [];
@@ -124,11 +136,12 @@
     if (!D.recursos) return '<tr class="sg-r"><td class="l" colspan="9">El detalle por recurso empieza en ' + YS[0] + ': el portal no tiene los recursos del POI ' + D.anio + '.</td></tr>';
     if (!R) return '<tr class="sg-r"><td class="l" colspan="9">' + esc(pide === 'error' ? 'No se pudo cargar el detalle por recurso. Vuelve a abrir la partida.' : 'Cargando los recursos…') + '</td></tr>';
     var l = f.rows || deRec(f); if (!l.length) return '<tr class="sg-r"><td class="l" colspan="9">Sin recursos ni ejecución en esta partida.</td></tr>';
-    return l.map(function (x) {
+    var mo = mesOn();
+    return (mo ? '<tr class="sg-r"><td class="l" colspan="9">El SIAF no da el devengado ni el girado de cada recurso por mes: quita el filtro de mes para verlos acumulados.</td></tr>' : '') + l.map(function (x) {
       var sd = x.t === 'rec' && !x.modo, n = x.t === 'rec' ? nomRec(x) : x.t === 'comp' ? 'CCP ' + (x.ccps || []).join(', ') + ' · compartido por varios recursos' : 'Sin identificar';
       return '<tr class="sg-r"><td class="l">' + (x.t === 'rec' ? esc(n) : '<b>' + esc(n) + '</b>') + '<div class="uo">' + esc(notaRec(x)) + '</div>' + ((x.no || []).length ? '<span class="chip warn">CCP ' + esc(x.no.join(', ')) + ' no está en el SIAF para esta partida</span>' : '') + '</td>' +
-        '<td class="num">' + (x.t === 'rec' ? fmt(x.prg) : '—') + '</td>' + ['cert', '', 'comp', 'dev', 'gir'].map(function (k) { return '<td class="num">' + (sd || (!k && x.t !== 'rec') ? '—' : fmt(k ? x[k] : x.prg - x.cert)) + '</td>'; }).join('') +
-        (x.t === 'rec' && !sd ? '<td class="num">' + fmt(x.prg - x.dev) + '</td><td class="num">' + pct(x.dev, x.prg) + '</td>' : '<td class="num">—</td><td class="num">—</td>') + '</tr>';
+        '<td class="num">' + (x.t === 'rec' ? fmt(x.prg) : '—') + '</td>' + ['cert', '', 'comp', 'dev', 'gir'].map(function (k) { return '<td class="num">' + (sd || (!k && x.t !== 'rec') || (mo && (k === 'dev' || k === 'gir')) ? '—' : fmt(k ? x[k] : x.prg - x.cert)) + '</td>'; }).join('') +
+        (x.t === 'rec' && !sd && !mo ? '<td class="num">' + fmt(x.prg - x.dev) + '</td><td class="num">' + pct(x.dev, x.prg) + '</td>' : '<td class="num">—</td><td class="num">—</td>') + '</tr>';
     }).join('');
   }
   function traeRec(cb) {
@@ -138,9 +151,9 @@
   }
   function tabla(l) {
     if (!l.length) return '<p class="empty">Ninguna partida coincide con los filtros.</p>';
-    var T = tot(l), rv = vista === 'rv', pg = rv || porRec();
+    var T = tot(l), rv = vista === 'rv', pg = rv || porRec(), mm = mesOn() ? '<br>' + mesTxt() : '';
     if (rv) { if (!R) return '<p class="empty">' + (pide === 'error' ? 'No se pudo cargar el detalle por recurso.' : 'Cargando los recursos…') + '</p>'; l = lineas(l); T.pim = tot(l).pim; }
-    return '<div class="tw"><table class="pnl"><thead><tr><th class="l">' + { uo: 'Unidad', sf: 'Sec_func y actividad', gen: 'Genérica', aei: 'Acción estratégica', py: 'Producto o proyecto', fu: 'Fuente de financiamiento', rv: 'Recurso' }[vista] + '</th><th>' + (pg ? 'Programado' : 'PIM') + '</th><th>Certificado</th><th>' + (pg ? 'Programado' : 'PIM') + '<br>por certificar</th><th>Compromiso</th><th>Devengado</th><th>Girado</th><th>Saldo por<br>devengar</th><th>Avance<br>(dev. / ' + (pg ? 'prog.' : 'PIM') + ')</th></tr></thead><tbody>' +
+    return '<div class="tw"><table class="pnl"><thead><tr><th class="l">' + { uo: 'Unidad', sf: 'Sec_func y actividad', gen: 'Genérica', aei: 'Acción estratégica', py: 'Producto o proyecto', fu: 'Fuente de financiamiento', rv: 'Recurso' }[vista] + '</th><th>' + (pg ? 'Programado' : 'PIM') + '</th><th>Certificado</th><th>' + (pg ? 'Programado' : 'PIM') + '<br>por certificar</th><th>Compromiso</th><th>Devengado' + mm + '</th><th>Girado' + mm + '</th><th>' + (mm ? 'Programado' + mm : 'Saldo por<br>devengar') + '</th><th>Avance<br>(dev. / ' + (pg || mm ? 'prog.' : 'PIM') + ')</th></tr></thead><tbody>' +
       agrupa(l).map(function (g) {
         var ab = abiertos[vista + g.id];
         return '<tr data-g="' + esc(g.id) + '"><td class="l"><button class="sg-b" type="button" aria-expanded="' + !!ab + '">' + (ab ? '▾ ' : '▸ ') + '<b>' + esc(g.n[0]) + '</b></button><div class="uo">' + esc((g.n[1] ? g.n[1] + ' · ' : '') + g.f.length + (rv ? (g.f.length === 1 ? ' registro' : ' registros') : g.f.length === 1 ? ' partida' : ' partidas')) + '</div></td>' + celdas(g.t) + '</tr>' +
@@ -157,7 +170,7 @@
     function txt(k) { return MES[k] + ' ' + D.anio + (k === mc ? ' (hasta el corte)' : '') + ': devengado S/ ' + fmt(d[k]) + ' de S/ ' + fmt(p[k]) + ' programados' + (p[k] > 0 ? ' (' + pct(d[k], p[k]) + ')' : ''); }
     var ac = { p: sum(p.slice(0, mc + 1)), d: sum(d.slice(0, mc + 1)) };
     return { t: txt, ac: ac, mc: mc, h: '<h3>Programado y devengado por mes</h3><div class="sg-l"><span><i class="sg-p"></i>Programado en el POI ' + D.anio + '</span><span><i class="sg-d"></i>Devengado en el SIAF</span></div><div class="sg-c">' +
-      p.map(function (x, k) { return '<div tabindex="0" role="img" data-m="' + k + '" title="' + esc(txt(k)) + '" aria-label="' + esc(txt(k)) + '"><i class="sg-p" style="height:' + Math.max(0, 100 * x / mx) + '%"></i><i class="sg-d" style="height:' + Math.max(0, 100 * d[k] / mx) + '%"></i></div>'; }).join('') +
+      p.map(function (x, k) { return '<div' + (mesOn() && ms().indexOf(k) < 0 ? ' style="opacity:.3"' : '') + ' tabindex="0" role="img" data-m="' + k + '" title="' + esc(txt(k)) + '" aria-label="' + esc(txt(k)) + '"><i class="sg-p" style="height:' + Math.max(0, 100 * x / mx) + '%"></i><i class="sg-d" style="height:' + Math.max(0, 100 * d[k] / mx) + '%"></i></div>'; }).join('') +
       '</div><div class="sg-x">' + MES.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div><p class="sg-n" id="sgN">' + esc(txt(mc)) + '</p>' };
   }
   function resto() {
@@ -166,7 +179,7 @@
     function k(n, v, s, x, no) { return '<div class="kpi' + (x ? ' k-prio' : '') + '"><div class="l">' + n + '</div><div class="v num">' + (no ? '—' : 'S/ ' + fmt(v)) + '</div><div class="s">' + (no ? 'Sin identificar' : s) + '</div></div>'; }
     function del(a, b, n) { return t.nd ? 'de los recursos identificados' : pct(a, b) + ' del ' + n; }
     $('sgR').innerHTML = '<div class="kpis">' + k(pr ? 'Programado ' + D.anio : 'PIM ' + D.anio, t.pim, l.length + (l.length === 1 ? ' partida' : ' partidas')) + k('Certificado', t.cert, del(t.cert, t.pim, P), 0, nd) + k((pr ? 'Programado' : 'PIM') + ' por certificar', t.pim - t.cert, del(t.pim - t.cert, t.pim, P), 0, t.nd) + k('Compromiso anual', t.comp, del(t.comp, t.pim, P), 0, nd) +
-      k('Devengado', t.dev, del(t.dev, t.pim, P) + (pr ? '' : ' · ' + pct(m.ac.d, m.ac.p) + ' de lo programado a ' + MES[m.mc]), 1, nd) + k('Girado', t.gir, pct(t.gir, t.dev) + ' del devengado', 0, nd) + '</div>' + m.h + '<div id="sgT">' + tabla(l) + '</div>';
+      k('Devengado' + (mesOn() ? ' · ' + mesTxt() : ''), t.dev, mesOn() ? pct(t.dev, t.prg) + ' de lo programado (S/ ' + fmt(t.prg) + ')' : del(t.dev, t.pim, P) + (pr ? '' : ' · ' + pct(m.ac.d, m.ac.p) + ' de lo programado a ' + MES[m.mc]), 1, nd) + k('Girado' + (mesOn() ? ' · ' + mesTxt() : ''), t.gir, pct(t.gir, t.dev) + ' del devengado', 0, nd) + '</div>' + m.h + '<div id="sgT">' + tabla(l) + '</div>';
     $('sgR').querySelectorAll('[data-m]').forEach(function (b) { b.onmouseenter = b.onfocus = function () { $('sgN').textContent = m.t(+b.dataset.m); }; });
     $('sgR').querySelectorAll('tr[data-p]').forEach(function (r) { r.onclick = function () {
       var id = 'p' + r.dataset.p; abiertos[id] = !abiertos[id]; if (pide === 'error') pide = null; resto();
@@ -177,15 +190,15 @@
   }
   function excel() {
     traeRec(function () { if (D.recursos && !R) { alert('No se pudo cargar el detalle por recurso. Intenta otra vez.'); return; } cargarXlsx(function () {
-      var A = [['Seguimiento del POI con el SIAF ' + D.anio + (D.simulado ? ' (DATOS SIMULADOS)' : '') + ' · corte ' + corte()], [], ['Unidad', 'Sec_func', 'Actividad del POI ' + YS[0], 'Finalidad SIAF', 'Producto o proyecto', 'Tipo', 'AEI', 'Rubro', 'Clasificador', 'Detalle', porRec() ? 'Programado' : 'PIM', 'Certificado', (porRec() ? 'Programado' : 'PIM') + ' por certificar', 'Compromiso anual', 'Devengado', 'Girado', 'Saldo por devengar'].concat(MES.map(function (m) { return 'Prog. ' + m; }), MES.map(function (m) { return 'Dev. ' + m; }))];
-      var N = function (a) { return MES.map(function (x, i) { return Number((a || [])[i] || 0); }); };
-      filas().forEach(function (f) { var t = tot([f]); A.push([f.uo, sfn(f), (f.aos || []).map(function (x) { return x[1]; }).join(' / '), f.fin, f.pp, f.tipo, f.aei, f.rb, f.cl, f.det, t.pim].concat(t.nd && t.nd === t.n ? ['', '', '', '', '', ''] : [t.cert, t.nd ? '' : t.pim - t.cert, t.comp, t.dev, t.gir, t.nd ? '' : t.pim - t.dev], porRec() && !f.prg ? [] : N(f.prg).concat(N(f.dev)))); });
+      var mm = mesOn() ? ' (' + mesTxt() + ')' : '', A = [['Seguimiento del POI con el SIAF ' + D.anio + (D.simulado ? ' (DATOS SIMULADOS)' : '') + ' · corte ' + corte()], [], ['Unidad', 'Sec_func', 'Actividad del POI ' + YS[0], 'Finalidad SIAF', 'Producto o proyecto', 'Tipo', 'AEI', 'Rubro', 'Clasificador', 'Detalle', porRec() ? 'Programado' : 'PIM', 'Certificado', (porRec() ? 'Programado' : 'PIM') + ' por certificar', 'Compromiso anual', 'Devengado' + mm, 'Girado' + mm, mm ? 'Programado' + mm : 'Saldo por devengar'].concat(ms().map(function (i) { return 'Prog. ' + MES[i]; }), ms().map(function (i) { return 'Dev. ' + MES[i]; }))];
+      var N = function (a) { return ms().map(function (i) { return Number((a || [])[i] || 0); }); };
+      filas().forEach(function (f) { var t = tot([f]); A.push([f.uo, sfn(f), (f.aos || []).map(function (x) { return x[1]; }).join(' / '), f.fin, f.pp, f.tipo, f.aei, f.rb, f.cl, f.det, t.pim].concat(t.nd && t.nd === t.n ? ['', '', '', '', '', ''] : [t.cert, t.nd ? '' : t.pim - t.cert, t.comp, t.dev, t.gir, t.nd ? '' : mm ? t.prg : t.pim - t.dev], porRec() && !f.prg ? [] : N(f.prg).concat(N(f.dev)))); });
       var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(A), R1 = XLSX.utils.encode_cell;
       for (var r = 3; r < A.length; r++) for (var c = 10; c < A[2].length; c++) { var cx = ws[R1({ r: r, c: c })]; if (cx && cx.t === 'n') cx.z = '#,##0.00'; }
       ws['!cols'] = A[2].map(function (x, i) { return { wch: i === 2 || i === 3 || i === 4 || i === 9 ? 40 : 14 }; }); ws['!autofilter'] = { ref: 'A3:' + R1({ r: A.length - 1, c: A[2].length - 1 }) };
       XLSX.utils.book_append_sheet(wb, ws, 'Por partida');
       if (R) {
-        var B = [['Ejecución por recurso del PA 3 · SIAF ' + D.anio + (D.simulado ? ' (DATOS SIMULADOS)' : '') + ' · corte ' + corte()], ['Certificado, compromiso, devengado y girado son del SIAF. Suman lo mismo que la hoja Por partida.'], ['Unidad', 'Sec_func', 'Rubro', 'Clasificador', 'Fila', 'Código', 'Recurso', 'N° CCP', 'Cómo se identificó', 'Programado', 'Certificado en el portal', 'Certificado', 'Compromiso anual', 'Devengado', 'Girado', 'CCP que no está en el SIAF']];
+        var B = [['Ejecución por recurso del PA 3 · SIAF ' + D.anio + (D.simulado ? ' (DATOS SIMULADOS)' : '') + ' · corte ' + corte()], ['Certificado, compromiso, devengado y girado son del SIAF. ' + (mm ? 'Son acumulados del año: el filtro de mes no aplica por recurso.' : 'Suman lo mismo que la hoja Por partida.')], ['Unidad', 'Sec_func', 'Rubro', 'Clasificador', 'Fila', 'Código', 'Recurso', 'N° CCP', 'Cómo se identificó', 'Programado', 'Certificado en el portal', 'Certificado', 'Compromiso anual', 'Devengado', 'Girado', 'CCP que no está en el SIAF']];
         filas().forEach(function (f) { (f.rows || deRec(f)).forEach(function (x) { B.push([f.uo, sfn(f), f.rb, f.cl, { rec: 'Recurso', comp: 'CCP compartido', sin: 'Sin identificar' }[x.t], x.id || '', x.t === 'rec' ? nomRec(x) : '', (x.ccps || []).join(', '), { unico: 'Único recurso de la partida', ccp: 'Por N° de CCP' }[x.modo] || '', x.prg, x.cp].concat(x.t === 'rec' && !x.modo ? ['', '', '', ''] : [x.cert, x.comp, x.dev, x.gir], [(x.no || []).join(', ')])); }); });
         var wr = XLSX.utils.aoa_to_sheet(B); for (r = 3; r < B.length; r++) for (c = 9; c < 15; c++) { var ce = wr[R1({ r: r, c: c })]; if (ce && ce.t === 'n') ce.z = '#,##0.00'; }
         wr['!cols'] = B[2].map(function (x, i) { return { wch: i === 6 ? 50 : i === 8 ? 26 : 15 }; }); wr['!autofilter'] = { ref: 'A3:' + R1({ r: B.length - 1, c: 15 }) }; XLSX.utils.book_append_sheet(wb, wr, 'Por recurso');
@@ -205,7 +218,7 @@
       filtrosHtml() + '<div class="pnl-f">' + V.filter(function (v) { return D.recursos || v[0] !== 'rv'; }).map(function (v) { return '<button type="button" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' +
       '<div class="pnl-f"><input id="sgQ" type="search" placeholder="Buscar sec_func, partida o proyecto" aria-label="Buscar en el seguimiento"><button type="button" id="sgX">Descargar Excel</button></div><div id="sgR"></div>';
     function marca() { c.querySelectorAll('[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === vista); b.setAttribute('aria-pressed', b.dataset.v === vista); }); }
-    c.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { vista = b.dataset.v; marca(); resto(); }; });
+    c.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { vista = b.dataset.v; opciones(); marca(); resto(); }; });
     c.querySelectorAll('[data-sy]').forEach(function (b) { b.onclick = function () { anio = b.dataset.sy; abre(); }; });
     $('sgQ').value = q; $('sgQ').oninput = function () { q = this.value; opciones(); resto(); }; $('sgX').onclick = excel;
     if ((S.cc && vista === 'uo') || (vista === 'rv' && !D.recursos)) vista = S.cc ? 'sf' : 'uo';
