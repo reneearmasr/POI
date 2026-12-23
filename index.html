@@ -598,7 +598,7 @@ function api(accion, extra) {
     .then(function (j) { if (j && j.relogin) { salir(j.error); throw new Error(j.error); } return j; });
 }
 function salir(m) {
-  S.token = null; S.data = null; try { sessionStorage.removeItem('poiTok'); } catch (e) {}
+  S.token = null; S.data = null; S.cc = ''; S.certCc = null; S.nmp = null; try { sessionStorage.removeItem('poiTok'); } catch (e) {}
   $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('lErr').textContent = m || '';
 }
 
@@ -1542,7 +1542,7 @@ function cargar() {
   api('datos').then(function (j) {
     loading(false);
     if (!j.ok) { alert(j.error || 'No se pudo cargar.'); return; }
-    S.data = j; S.sesion = j.sesion; S.seq = S.seq || 0;
+    S.data = j; S.sesion = j.sesion; if (j.sesion.rol !== 'OPP') S.cc = j.sesion.cc || ''; S.seq = S.seq || 0;
     (S.data.tareas = S.data.tareas || []).forEach(function (t) { t.k = 's' + (++S.seq); }); (S.data.recursos = S.data.recursos || []).forEach(function (r) { r.k = 's' + (++S.seq); });
     normSinTecho(S.data.recursos);
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
@@ -3562,6 +3562,8 @@ function certGuardar() { try { localStorage.setItem(certClave(), JSON.stringify(
 function certCargar() {
   if (S.certCc === S.cc + '|' + S.per) return;
   S.certCc = S.cc + '|' + S.per; S.certL = []; S.certAs = ''; S.certJu = '';
+  // Borradores guardados antes sin el área: solo se recuperan si todas sus líneas son de esta área
+  try { var vk = 'poi.cert.' + S.per + '.', v = S.cc && localStorage.getItem(vk); if (v) { var vl = (JSON.parse(v).lineas || []).filter(function (l) { return l.id_rec; }); if (vl.length && vl.every(function (l) { return recId(l.id_rec); })) { if (!localStorage.getItem(certClave())) localStorage.setItem(certClave(), v); localStorage.removeItem(vk); } } } catch (e) {}
   try { var d = JSON.parse(localStorage.getItem(certClave()) || 'null'); if (d) { S.certL = d.lineas || []; S.certAs = d.asunto || ''; S.certJu = d.just || ''; } } catch (e) {}
 }
 function nuevaLinea(base) { var l = { k: 'c' + (++S.seq), id_rec: '' }; CERT_CAMPOS.forEach(function (c) { l[c] = base ? base[c] : ''; }); if (base) l.id_rec = base.id_rec; return l; }
@@ -3714,7 +3716,7 @@ function enviarCert() {
   });
   if (err.length) { m.className = 'msg bad'; m.textContent = 'Revisa la solicitud:'; det.innerHTML = err.slice(0, 20).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join(''); return; }
   var tot = S.certL.reduce(function (s, l) { return s + (Number(l.monto) || 0); }, 0);
-  if (!confirm('Se enviará a ' + dest + (dest === 'OPP' ? '' : ', que la deriva a OPP,') + ' la solicitud de certificación de ' + S.certL.length + ' líneas por S/ ' + fmt2(tot) + '. ¿Continuar?')) return;
+  if (!confirm('Se enviará a ' + dest + (dest === 'OPP' ? '' : ', que la deriva a OPP,') + ' la solicitud de certificación de ' + S.certL.length + (S.certL.length === 1 ? ' línea' : ' líneas') + ' por S/ ' + fmt2(tot) + '. ¿Continuar?')) return;
   var b = $('bCertGo'); b.disabled = true; m.className = 'msg'; m.textContent = 'Enviando…';
   api('enviarCert', { asunto: S.certAs || '', justificacion: S.certJu || '', items: S.certL.map(function (l) { var o = { id_rec: l.id_rec }; CERT_CAMPOS.forEach(function (c) { o[c] = String(l[c] == null ? '' : l[c]).trim(); }); return o; }) }).then(function (j) {
     b.disabled = false;
