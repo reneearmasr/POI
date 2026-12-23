@@ -513,6 +513,7 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
         <h3>Anexo 01 · Solicitud por partida</h3>
         <p class="hint" style="margin:0 0 8px">Crédito o anulación de cada partida = variación de sus recursos en el Anexo 03. PIM inicial = Ley de Presupuesto 2027 + NMP aprobadas; certificado = certificaciones aprobadas. Lo que está en trámite de certificación tampoco se puede anular.</p>
         <div id="nA01"></div>
+        <div id="nExcBox" class="hidden" style="margin:10px 0"><label for="nExc">Excepción de la Ley de Presupuesto 2027 (Ley N° 32750), solo si corresponde</label><select class="inp" id="nExc"></select><p class="hint">Sustenta la excepción en la justificación. OPP la verifica antes de aprobar.</p></div>
         <div class="grid2">
           <div><label for="sC">Justificación y sustento técnico del crédito solicitado</label><textarea class="inp" id="sC"></textarea></div>
           <div><label for="sA">Justificación y sustento técnico de la anulación solicitada</label><textarea class="inp" id="sA"></textarea></div>
@@ -2634,8 +2635,41 @@ function reglasNmp(fs) {
   });
   return errs;
 }
+// Límites por partida de la Ley N° 32750, art. 9 y 33 (misma regla que poi.reglas_ley)
+var EXC_LEY = { A: 'Art. 9.1 a) Reforma de la estructura del Estado (opinión previa de la DGPP)', C: 'Art. 9.1 c) Sentencias judiciales con registro en el AIRHSP (opinión previa de la DGPP)', D: 'Art. 9.1 d) Sentencias judiciales sin registro en el AIRHSP',
+  E: 'Art. 9.1 e) CTS y beneficios sociales por cese', F: 'Art. 9.1 f) Nuevos pensionistas del D. Ley 20530', G: 'Art. 9.1 g) Contribuciones a ESSALUD', H: 'Art. 9.1 h) Gratificaciones del personal CAS', N: 'Art. 33 Negociación colectiva descentralizada (opinión previa del MEF)' };
+function reglasLey(fs, exc) {
+  var errs = [];
+  if (String(YS[0]) !== '2027') return errs;
+  porFuente(fs).forEach(function (g) {
+    var F = 'Fuente ' + g.ff + ': ', net = function (re, sg) { return r2(g.filas.reduce(function (s, f) { var n = f.credito - f.anulacion; return s + (re.test(f.clasificador) && (!sg || n * sg > 0) ? n : 0); }, 0)); };
+    var rem = net(/^2\.1\.1\./), cas = net(/^2\.1\.1\.13\./), css = net(/^2\.1\.3\./), pen = net(/^2\.2\.1\./), con = net(/^2\.3\.2\.((7\.1|7\.2|2\.4)\.|7\.11\.99$)/);
+    var nch = net(/^2\.5\.6\.1\.1\.[12]$/, 1), nca = net(/^2\.5\.6\.1\.1\.1$/, -1), ncs = net(/^2\.5\.6\.1\.1\.2$/, -1);
+    if (rem && !exc) errs.push(F + 'la partida 2.1.1 (remuneraciones) ' + (rem < 0 ? 'habilita a otras por S/ ' : 'es habilitada por otras en S/ ') + fmt2(Math.abs(rem)) + '; solo procede con una excepción del art. 9.1 de la Ley 32750. Elígela si corresponde.');
+    if (cas > 0) errs.push(F + 'la partida 2.1.1.13 (CAS) no puede ser habilitada; sube S/ ' + fmt2(cas) + ' (Ley 32750, art. 9.3).');
+    if (css < 0) errs.push(F + 'la partida 2.1.3 (contribuciones a la seguridad social) no puede habilitar a otras; baja S/ ' + fmt2(-css) + ' (Ley 32750, art. 9.4).');
+    if (pen < 0) errs.push(F + 'la partida 2.2.1 (pensiones) no puede habilitar a otras; baja S/ ' + fmt2(-pen) + ' (Ley 32750, art. 9.2).');
+    if (con > 0) errs.push(F + 'consultorías, publicidad y servicios diversos (2.3.2.7.1, 2.3.2.7.2, 2.3.2.2.4, 2.3.2.7.11.99) solo pueden compensarse entre sí; suben S/ ' + fmt2(con) + ' (Ley 32750, art. 9.9).');
+    if (nch > 0 || ncs < 0 || (nca < 0 && exc !== 'N')) errs.push(F + 'la negociación colectiva (2.5.6.1.1) no puede habilitar ni ser habilitada (Ley 32750, art. 33)' + (nca < 0 ? '; la 2.5.6.1.1.1 solo con opinión previa del MEF. Elige la excepción si corresponde.' : '.'));
+  });
+  return errs;
+}
+// La excepción solo se ofrece cuando la nota mueve 2.1.1 o la negociación colectiva
+function pideExc(fs) { return reglasLey(fs, '').some(function (e) { return /Elígela|Elige la/.test(e); }); }
+function excSel(fs) { return pideExc(fs || filasA01()) ? $('nExc').value : ''; }
+function avisosNmp(fs) {
+  if (String(YS[0]) !== '2027') return [];
+  var proy = function (f) { return String(f.producto).charAt(0) === '2'; }, an = fs.some(function (f) { return f.anulacion > 0 && proy(f); }), o = [];
+  if (an) o.push('Anulas recursos de proyectos: adjunta la opinión previa de la OPMI y de la oficina de presupuesto (Ley 32750, art. 11.1 y 11.2).');
+  if (an && fs.some(function (f) { return f.credito > 0 && proy(f); })) o.push('Habilitas proyectos con recursos de otros proyectos: se requiere opinión de la DGPMI del MEF (Ley 32750, art. 11.3).');
+  if (fs.some(function (f) { return f.anulacion > 0 && f.categoria === '0148' && String(f.producto).charAt(0) === '3'; })) o.push('Anulas productos del programa 0148: solo procede si ya alcanzaron su meta física y para otros productos de programas presupuestales (Ley 32750, art. 37 a).');
+  return o;
+}
+$('nExc').innerHTML = '<option value="">Ninguna</option>' + Object.keys(EXC_LEY).map(function (k) { return '<option value="' + k + '">' + esc(EXC_LEY[k]) + '</option>'; }).join('');
+$('nExc').onchange = function () { pintarA01(); };
 function pintarA01() {
   var fs = filasA01(), box = $('nA01');
+  $('nExcBox').classList.toggle('hidden', !pideExc(fs));
   if (!fs.length) { box.innerHTML = '<p class="empty">Aún no hay variaciones: cambia los montos de los recursos en el Anexo 03.</p>'; return; }
   box.innerHTML = porFormato(fs).map(function (g) {
     var T = { pim: 0, cert: 0, sal: 0, c: 0, a: 0 };
@@ -2653,8 +2687,7 @@ function pintarA01() {
     return '<div class="tw" style="margin-bottom:10px"><table class="a01"><caption>Fuente: ' + esc(g.tit) + '</caption><thead><tr><th class="l">Actividad</th><th style="text-align:left">Clasificador</th><th>Meta física</th><th>PIM inicial (a)</th><th>Certificado (b)</th><th>Saldo c = a−b</th><th>Crédito (d)</th><th>Anulación (e)</th><th>PIM final a+d−e</th><th></th></tr></thead><tbody>' + rows +
       '<tr class="tot"><td class="l">Total</td><td></td><td></td><td class="num">' + fmt2(T.pim) + '</td><td class="num">' + fmt2(T.cert) + '</td><td class="num">' + fmt2(T.sal) + '</td><td class="num">' + fmt2(T.c) + '</td><td class="num">' + fmt2(T.a) + '</td><td class="num">' + fmt2(r2(T.pim + T.c - T.a)) + '</td>' +
       '<td style="text-align:left">' + (d === 0 ? '<span class="chip ok">Cuadra: PIM inicial = PIM final</span>' : g.dif === 0 ? '<span class="chip ok">Cuadra con el otro cuadro de la fuente</span>' : '<span class="chip bad">Diferencia S/ ' + fmt2(d) + '</span>') + '</td></tr></tbody></table></div>';
-  }).join('') + reglasNmp(fs).map(function (e) { return '<p class="msg bad" style="margin:4px 0">' + esc(e) + '</p>'; }).join('') +
-    (fs.some(function (f) { return f.restringida; }) ? '<p class="hint">Las partidas restringidas tienen límites en la Ley de Presupuesto para anularse o habilitarse: sustenta el caso. OPP lo revisa.</p>' : '');
+  }).join('') + reglasNmp(fs).concat(reglasLey(fs, excSel(fs))).map(function (e) { return '<p class="msg bad" style="margin:4px 0">' + esc(e) + '</p>'; }).join('') + avisosNmp(fs).map(function (e) { return '<p class="hint">' + esc(e) + '</p>'; }).join('');
 }
 
 // Anexo 03: recursos de la actividad, agrupados por tarea
@@ -2857,7 +2890,7 @@ function nmpErrores() {
     var c = r2(g.filas.reduce(function (s, f) { return s + f.credito; }, 0)), a = r2(g.filas.reduce(function (s, f) { return s + f.anulacion; }, 0));
     if (c !== a) errs.push('Fuente ' + g.ff + ': créditos S/ ' + fmt2(c) + ' y anulaciones S/ ' + fmt2(a) + ' deben ser iguales.');
   });
-  errs = errs.concat(reglasNmp(fs));
+  errs = errs.concat(reglasNmp(fs), reglasLey(fs, excSel(fs)));
   st.nuevos.filter(function (n) { return st.aos.indexOf(n.id_ao) >= 0; }).forEach(function (n, i) {
     if (!n.nombre.trim() || !n.llave || !n.tarea) errs.push('Recurso nuevo ' + (i + 1) + ': completa descripción, partida y tarea.');
     if (!sum12(n.m)) errs.push('Recurso nuevo ' + (i + 1) + ': programa al menos un mes.');
@@ -2871,10 +2904,10 @@ $('bSendNmp').onclick = function () {
   $('nDet').innerHTML = errs.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
   if (errs.length) { $('nMsg').className = 'msg bad'; $('nMsg').textContent = 'Revisa la solicitud.'; return; }
   var btn = this; btn.disabled = true; $('nMsg').className = 'msg'; $('nMsg').textContent = 'Validando y enviando…';
-  api('enviarNMP', Object.assign(nmpPayload(), { sustento_credito: $('sC').value, sustento_anulacion: $('sA').value })).then(function (j) {
+  api('enviarNMP', Object.assign(nmpPayload(), { sustento_credito: $('sC').value, sustento_anulacion: $('sA').value, excepcion: excSel() })).then(function (j) {
     btn.disabled = false;
     if (!j.ok) { $('nMsg').className = 'msg bad'; $('nMsg').textContent = j.error || 'No se pudo enviar.'; $('nDet').innerHTML = (j.detalle || []).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join(''); return; }
-    $('sC').value = ''; $('sA').value = ''; S.nmp = null;
+    $('sC').value = ''; $('sA').value = ''; $('nExc').value = ''; S.nmp = null;
     S.flash = j.numero + ' enviada a OPP por S/ ' + fmt(j.total) + '. Descarga sus anexos en "Mis solicitudes".';
     cargar();
   }).catch(function () { btn.disabled = false; $('nMsg').className = 'msg bad'; $('nMsg').textContent = 'Sin conexión: no se envió.'; });
@@ -2883,7 +2916,7 @@ $('bSendNmp').onclick = function () {
 function anexosBorrador() {
   var st = S.nmp, d = new Date();
   var D = { numero: '', cc: S.cc || (S.sesion && S.sesion.cc) || '', anio: YS[0], fecha: d.toLocaleDateString('es-PE'), estado: 'BORRADOR',
-    sustento_credito: $('sC').value, sustento_anulacion: $('sA').value, filas: filasA01(),
+    sustento_credito: $('sC').value, sustento_anulacion: $('sA').value, excepcion: EXC_LEY[excSel()] || '', filas: filasA01(),
     aos: st.aos.map(function (id) { var a = aoDe(id); return { id_ao: id, nombre: nAoNom(a), um: a.unidad_medida || '' }; }), fisica: [], recursos: [] };
   st.aos.forEach(function (id) {
     if (fisCambia(id)) {
@@ -2945,7 +2978,8 @@ function cargarJsPDF(cb, mal) {
 }
 var CATEG = { '0148': 'REDUCCIÓN DEL TIEMPO, INSEGURIDAD Y COSTO AMBIENTAL EN EL TRANSPORTE URBANO', '9001': 'ACCIONES CENTRALES', '9002': 'ASIGNACIONES PRESUPUESTARIAS QUE NO RESULTAN EN PRODUCTOS' };
 function NOTA_SEP(D) { return (D.filas || []).some(function (f) { return f.restringida; }) ? ', sumando los cuadros de partidas restringidas y no restringidas de la misma fuente' : ''; }
-var NOTA_ART = '(1) Para el caso de modificaciones entre proyectos (Anulación y Habilitación), debe contener un Informe que detalle los requisitos establecidos en la Ley de Presupuesto del Sector Público vigente y su Lineamiento.';
+function leyPpto(a) { return String(a) === '2027' ? 'Ley N° 32750, Ley de Presupuesto del Sector Público para el Año Fiscal 2027' : 'Ley de Presupuesto del Sector Público vigente'; }
+function NOTA_ART(a) { return '(1) Para el caso de modificaciones entre proyectos (Anulación y Habilitación), debe contener un Informe que detalle los requisitos establecidos en ' + (String(a) === '2027' ? 'el artículo 11 de ' : '') + 'la ' + leyPpto(a) + ' y su Lineamiento.'; }
 var NOTA_CONV = 'La aprobación de la nota de modificación presupuestaria no convalida los actos y acciones que realice el área usuaria con inobservancia de los requisitos esenciales y formalidades impuestas por las normas legales en la utilización de los recursos públicos asignados.';
 function pdfTxt(t) { return String(t == null ? '' : t).normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u2022\u25CF\u25AA\u2023]/g, '-').replace(/\u2026/g, '...').replace(/\u2192/g, '->').replace(/\t/g, ' ').replace(/\r/g, '').replace(/[^\n\x20-\x7E\u00A0-\u00FF]/g, ''); }
 function pdfNmp(D) {
@@ -2996,7 +3030,8 @@ function pdfNmp(D) {
     cabe(18);
     tabla({ head: [[{ content: j[0], styles: { halign: 'left' } }]], body: [[{ content: L(j[1]), styles: { minCellHeight: 10, valign: 'top' } }]], rowPageBreak: 'auto', styles: { fontSize: 7.5 } }); y += 2;
   });
-  texto(NOTA_ART); y += 1; cabe(46);
+  if (D.excepcion) texto('Excepción declarada (Ley N° 32750): ' + D.excepcion + '.', 'bold');
+  texto(NOTA_ART(D.anio)); y += 1; cabe(46);
   tabla({ body: [[{ content: NOTA_CONV, styles: { fontStyle: 'bold', fillColor: [237, 237, 237], lineWidth: 0.4, cellPadding: { top: 1, bottom: 1, left: 1.5, right: 5 } } }]], styles: { fontSize: 7 } }); y += 2;
   texto('Conformidad del sectorista de la OPP registrada en el Portal POI' + (D.aprobado ? ' el ' + D.aprobado : '') + (D.aprobado_por ? ' por ' + D.aprobado_por : '') + (D.version ? ' (' + D.version + ')' : '') + '.', 'italic');
   y += 23; doc.setLineWidth(0.25); doc.line(W - MX - 85, y, W - MX, y); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
@@ -3153,7 +3188,7 @@ function xlsNmp(D) {
     area(w1, 'A' + (fila + 1) + ':U' + (fila + 3), { v: j[1] || '', font: 'Arial', size: 10, wrap: true, va: 'top', box: true }, true);
     fila += 5;
   });
-  area(w1, 'A' + (fila - 1), { v: NOTA_ART, size: 10 });
+  area(w1, 'A' + (fila - 1), { v: NOTA_ART(anio) + (D.excepcion ? ' Excepción declarada (Ley N° 32750): ' + D.excepcion + '.' : ''), size: 10 });
   fila += 1;
   area(w1, 'A' + fila + ':U' + (fila + 1), { v: 'La aprobación de la nota de modificacion presupuestarias no convalida los actos y acciones que realice el area usuaria  con inobservancia de los requisitos esenciales y formalidades impuestas por las normas legales en la utilización de los recursos públicos asignados', fill: 'FFEDEDED', b: true, wrap: true, box: true }, true);
   fila += 6;
@@ -3734,7 +3769,7 @@ function pdfCert(c) {
   texto('El principio de legalidad y el de presunción de veracidad son aplicables al Sistema Nacional de Presupuesto Público en el marco de lo dispuesto en el numeral 2.2 del artículo 2 del Decreto Legislativo N° 1440.');
   texto('* Para el caso de proyectos de inversión.'); texto('** El monto inicial es para nueva solicitud de CCP y la ampliación de CCP es para incrementar la CCP inicial otorgada.'); y += 2; cabe(25);
   tabla({ head: [['JUSTIFICACIÓN DE LA CERTIFICACIÓN DEL CRÉDITO PRESUPUESTARIO***']], body: [[{ content: L(c.justificacion), styles: { minCellHeight: 22, valign: 'top', cellPadding: { top: 1.2, bottom: 1.2, left: 1.2, right: 6 } } }]] }); y += 1;
-  texto('*** Precisar la finalidad para la que haya sido autorizado en concordancia con el marco normativo de la Ley de Presupuesto del Sector Público vigente. El presente punto tiene carácter de declaración jurada según lo establecido en el numeral 2.2 del Decreto Legislativo N° 1440.'); y += 2; cabe(58);
+  texto('*** Precisar la finalidad para la que haya sido autorizado en concordancia con el marco normativo de la ' + leyPpto(c.anio) + '. El presente punto tiene carácter de declaración jurada según lo establecido en el numeral 2.2 del Decreto Legislativo N° 1440.'); y += 2; cabe(58);
   var y0 = y; [['TT:', 'Tipo de transacción'], ['GG:', 'Genérica de gasto'], ['SGG:', 'Sub genérica de gasto'], ['SGD:', 'Sub genérica de gasto detallada'], ['EG:', 'Específica de gasto'], ['EGD:', 'Específica de gasto detallada']].forEach(function (f) { doc.text(f[0], MX, y + 3); doc.text(f[1], MX + 12, y + 3); y += 3.6; });
   y = y0 + 34; doc.setLineWidth(0.25); doc.line(210 - MX - 80, y, 210 - MX, y); doc.setFontSize(8);
   (c.via === 'OGRH' ? ['FIRMA DEL JEFE/A DE LA OFICINA DE', 'GESTIÓN DE RECURSOS HUMANOS'] : ['FIRMA DEL JEFE/A DE LA OFICINA DE', 'ADMINISTRACIÓN o sus veces']).forEach(function (f, i) { doc.text(f, 210 - MX - 40, y + 4 + 4 * i, { align: 'center' }); });
@@ -3912,14 +3947,15 @@ function pintarBandeja() {
   $('nBandeja').innerHTML = l.length ? l.map(function (n) {
     return '<div class="it"><div class="top"><b>' + esc(n.numero) + '</b><span class="chip info">' + esc(n.cc) + '</span><span class="hint">' + esc(n.fecha) + ' · ' + esc(n.solicitante || '') + '</span><span class="sp" style="flex:1"></span><span class="num">S/ ' + fmt(n.credito) + '</span>' +
       '<span class="acc"><button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Anexos</button><button class="btn sm" type="button" data-n="' + esc(n.numero) + '" data-e="APROBADO">Aprobar</button><button class="btn sec sm" type="button" data-n="' + esc(n.numero) + '" data-e="OBSERVADO">Observar</button></span></div>' +
-      ((n.restringidas || []).length ? '<div class="hint" style="margin-top:6px"><span class="chip warn">Partidas restringidas</span> ' + esc(n.restringidas.join(', ')) + ' · verifica los límites de la Ley de Presupuesto antes de aprobar.</div>' : '') + '</div>';
+      ((n.restringidas || []).length ? '<div class="hint" style="margin-top:6px"><span class="chip warn">Partidas restringidas</span> ' + esc(n.restringidas.join(', ')) + '</div>' : '') +
+      (n.avisos || []).map(function (a) { return '<div class="hint" style="margin-top:4px"><b>Verificar:</b> ' + esc(a) + '</div>'; }).join('') + '</div>';
   }).join('') : '<p class="empty">No hay solicitudes pendientes.</p>';
   enlazarXls($('nBandeja'));
   $('nBandeja').querySelectorAll('button[data-n]').forEach(function (b) {
     b.onclick = function () {
       var num = b.dataset.n, est = b.dataset.e, obs = '';
       if (est === 'OBSERVADO') { obs = prompt('Observación para el área (' + num + '):', ''); if (obs === null) return; }
-      else if (!confirm('¿Aprobar ' + num + '? Se actualizarán los saldos y el PA 2/PA 3 del área.')) return;
+      else if (!confirm('¿Aprobar ' + num + '? Se actualizarán los saldos y el PA 2/PA 3 del área.' + (function () { var x = (S.data.bandeja || []).find(function (q) { return q.numero === num; }) || {}; return (x.avisos || []).length ? '\n\nVerificar antes:\n· ' + x.avisos.join('\n· ') : ''; })())) return;
       b.disabled = true;
       api('resolverNMP', { numero: num, estado: est, observacion: obs }).then(function (j) {
         if (!j.ok) { b.disabled = false; alert(j.error || 'No se pudo registrar.'); return; }
