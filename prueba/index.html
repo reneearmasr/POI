@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>COPIA DE PRUEBA · POI Multianual</title>
+</head>
+<body style="font:15px sans-serif;padding:24px">
+<p id="m">Abriendo la copia de prueba…</p>
+<script>
+// Copia de prueba del portal: usa el mismo index.html publicado, pero conectado a poi_api_prueba (datos de prueba).
+// Si algún reemplazo no calza, no se abre: así nunca se conecta al POI real por error.
+(function () {
+  var AREAS = 'DAAS DFS DGC DI DIR DO DSP EC GG OA OAJ OCI OGRH OILC OPGR OPP PE PP SAPLI SEP SF SIGT SITF SITT SP SR SS SSTEC SSTF SSTR UA UACGD UC UFCII UFSC UP UPO UT UTI'.split(' ');
+  var ops = '<option value="">Elige un área…</option><option value="prueba.admin">OPP (administrador: aprueba)</option>' +
+    AREAS.map(function (a) { return '<option value="prueba.' + a.toLowerCase() + '">' + a + (a === 'OPP' ? ' (como área usuaria)' : '') + '</option>'; }).join('') +
+    '<option value="prueba.oppotros">OPP (Otros)</option>';
+  var franja = '<div style="background:#B42318;color:#fff;text-align:center;font:600 13px sans-serif;padding:6px">COPIA DE PRUEBA · lo que hagas aquí no cambia el POI real' +
+    '<span id="pCambiar" style="display:none"> · Cambiar de área: <select id="pSel" aria-label="Cambiar de área" style="font:inherit;color:#111;max-width:100%">' + ops + '</select> <span id="pMsg"></span></span></div>';
+  // Los borradores se guardan aparte de los del portal real
+  var antes = 'var guardaPrueba = { getItem: function (k) { return localStorage.getItem("prueba." + k); }, setItem: function (k, v) { localStorage.setItem("prueba." + k, v); }, removeItem: function (k) { localStorage.removeItem("prueba." + k); } };';
+  function listo() {
+    var g = null, sel = document.getElementById('pSel');
+    try { g = JSON.parse(sessionStorage.getItem('poiPrueba') || 'null'); } catch (e) {}
+    if (g) { sel.value = g.u; document.getElementById('lu').value = g.u; }
+    if (g && S.token) document.getElementById('pCambiar').style.display = '';
+    document.getElementById('fLogin').addEventListener('submit', function () {
+      try { sessionStorage.setItem('poiPrueba', JSON.stringify({ u: document.getElementById('lu').value, c: document.getElementById('lp').value })); } catch (e) {}
+      var n = 0, t = setInterval(function () {
+        if (S.token) { document.getElementById('pCambiar').style.display = ''; sel.value = document.getElementById('lu').value; }
+        if (S.token || ++n > 100) clearInterval(t);
+      }, 200);
+    }, true);
+    document.getElementById('bOut').addEventListener('click', function () { try { sessionStorage.removeItem('poiPrueba'); } catch (e) {} document.getElementById('pCambiar').style.display = 'none'; });
+    sel.onchange = function () {
+      var u = sel.value, m = document.getElementById('pMsg');
+      try { g = JSON.parse(sessionStorage.getItem('poiPrueba') || 'null'); } catch (e) {}
+      if (!u || !g) return;
+      m.textContent = 'Entrando…';
+      api('login', { usuario: u, clave: g.c }).then(function (j) {
+        if (!j.ok) { m.textContent = j.error || 'No se pudo entrar.'; return; }
+        sessionStorage.setItem('poiTokPrueba', j.token); sessionStorage.setItem('poiPrueba', JSON.stringify({ u: u, c: g.c })); location.reload();
+      }).catch(function () { m.textContent = 'Sin conexión.'; });
+    };
+  }
+  fetch('../index.html', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('No se encontró el portal.'); return r.text(); }).then(function (t) {
+    t = t.replace(/\r\n/g, '\n');
+    function cambia(a, b, n) { var p = t.split(a); if (p.length !== n + 1) throw new Error('El portal cambió y la copia de prueba necesita un ajuste.'); t = p.join(b); }
+    cambia("'/rest/v1/rpc/poi_api'", "'/rest/v1/rpc/poi_api_prueba'", 1);
+    cambia('<script src="config.js"></' + 'script>', '<script src="../config.js"></' + 'script><script>' + antes + '</' + 'script>', 1);
+    cambia("'poiTok'", "'poiTokPrueba'", 3);
+    t = t.replace(/\blocalStorage\./g, function (x, i) { return t.slice(i - 6, i) === 'window' ? x : 'guardaPrueba.'; }).replace(antes.replace(/\blocalStorage\./g, 'guardaPrueba.'), antes);
+    cambia('<title>', '<meta name="robots" content="noindex, nofollow"><title>COPIA DE PRUEBA · ', 1);
+    cambia('<body>', '<body>' + franja, 1);
+    cambia('<label for="lu">Usuario</label>', '<label for="lu">Área</label>', 1);
+    cambia('<input class="inp" id="lu" autocomplete="username" required>', '<select class="inp" id="lu" required>' + ops + '</select>', 1);
+    cambia('<label for="lp">Contraseña</label>', '<label for="lp">Clave de la copia de prueba</label>', 1);
+    cambia('id="lp" type="password" autocomplete="current-password"', 'id="lp" type="password" autocomplete="off"', 1);
+    cambia('\n</body>', '\n<script>(' + listo.toString() + ')();</' + 'script>\n</body>', 1);
+    document.open(); document.write(t); document.close();
+  }).catch(function (e) { document.getElementById('m').textContent = e.message || 'No se pudo abrir la copia de prueba.'; });
+})();
+</script>
+</body>
+</html>
