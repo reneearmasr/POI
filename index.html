@@ -404,6 +404,14 @@ details.pa1>summary{padding:10px 14px;font-weight:500;cursor:pointer}
 .pei-t2 td.l{max-width:380px}
 .pei-li{font-size:12.5px;color:var(--ink2);margin:2px 0}
 .pei-li b{color:var(--acc)}
+.pg-b{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}
+.pg-b .inp{max-width:300px;margin-left:auto}
+.pg-t td.l{min-width:220px;max-width:360px;white-space:normal;vertical-align:top}
+.pg-t td{vertical-align:top}
+.pg-t tr.g td{background:var(--acc2);font-weight:600;text-align:left}
+.pg-m{display:grid;grid-template-columns:repeat(12,9px);gap:2px;margin-top:6px;justify-content:end}
+.pg-m i{height:9px;border-radius:2px;background:#DDE4EB}
+.pg-m i.on{background:var(--acc)}
 /* Importación masiva */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .bulk label.btn{cursor:pointer;display:inline-flex;align-items:center}
@@ -471,6 +479,7 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
     <button data-t="prog" class="on">Programación</button>
     <button data-t="cmn">CMN</button>
     <button data-t="pei">PEI 2024–2030</button>
+    <button data-t="plan">Plan de gestión</button>
     <button data-t="seg">Seguimiento</button>
   </nav>
   <main>
@@ -529,6 +538,7 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
       </div>
     </div>
     <div id="tPei" class="hidden"><div id="peiBox"></div></div>
+    <div id="tPlan" class="hidden"><div id="planBox"></div></div>
     <div id="tSeg" class="hidden"><div class="panel"><h2>Seguimiento del POI</h2><p class="sub">Formatos de seguimiento de la ejecución física y financiera de las actividades operativas e inversiones.</p><p class="empty">Apartado en preparación: la UP enviará los formatos de seguimiento a fines de enero de 2027.</p></div></div>
   </main>
 </section>
@@ -1511,7 +1521,7 @@ function soloLectura() {
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
   if (ro) document.querySelectorAll('.bSave, .bMetaN, #bSendNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
-var TABS = [['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['seg', 'tSeg']];
+var TABS = [['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
 document.querySelectorAll('.subt button').forEach(function (b) {
   b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); $(x.dataset.s).classList.toggle('hidden', x !== b); }); };
@@ -1522,6 +1532,7 @@ document.querySelectorAll('nav button').forEach(function (b) {
     TABS.forEach(function (t) { $(t[1]).classList.toggle('hidden', b.dataset.t !== t[0]); });
     if (b.dataset.t === 'cmn') pintarCmn();
     if (b.dataset.t === 'pei') pintarPei();
+    if (b.dataset.t === 'plan') pintarPlan();
     $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false');
   };
 });
@@ -1552,6 +1563,7 @@ function cargar() {
     if (!$('tHist').classList.contains('hidden')) cargarHist(false);
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
     if (!$('tPei').classList.contains('hidden')) pintarPei();
+    if (!$('tPlan').classList.contains('hidden')) pintarPlan();
   }).catch(function () { loading(false); });
 }
 
@@ -3986,6 +3998,64 @@ $('bExp').onclick = function () {
 function pintarPei() {
   var h = ''; try { h = peiHtml(); } catch (e) { h = ''; }
   $('peiBox').innerHTML = h || '<div class="panel"><h2>PEI 2024–2030</h2><p class="empty">No hay datos del PEI para este periodo.</p></div>';
+}
+
+// ---------- Plan de gestión: intervenciones vinculadas con las acciones del PA 2 ----------
+var PLAN_V = [['int', 'Por intervención'], ['aei', 'Por objetivo del PEI'], ['cc', 'Por unidad orgánica']];
+function planFilas() {
+  var q = norm(S.planQ || '');
+  return (S.data.plan || []).filter(function (f) { return !q || norm([f.numero, f.asunto, f.descripcion, f.cc, f.accion, f.actividad, f.aei, f.aei_nombre, f.sec_func + '.' + f.codigo].join(' ')).indexOf(q) >= 0; });
+}
+// Una intervención puede llevar varios números («1.7.6, 1.7.7, 1.7.8»)
+function planNums(l) { var o = {}; l.forEach(function (f) { f.numero.split(',').forEach(function (n) { o[n.trim()] = 1; }); }); return Object.keys(o).length; }
+// Varias acciones comparten la misma tarea: su presupuesto se cuenta una sola vez
+function planMonto(l) { var o = {}; l.forEach(function (f) { if (f.tarea) o[f.id_ao + '|' + f.tarea] = +f.monto; }); return r2(Object.keys(o).reduce(function (s, k) { return s + o[k]; }, 0)); }
+function planUnicos(l, f) { var o = {}; l.forEach(function (x) { o[f(x)] = 1; }); return Object.keys(o).length; }
+function planGrupo(f, v) { return v === 'aei' ? (f.aei || 'Sin AEI') + ' ' + f.aei_nombre : v === 'cc' ? f.cc || 'Sin unidad' : f.numero.split(',')[0].split('.').slice(0, 2).join('.') + ' ' + f.asunto; }
+function planTabla() {
+  var v = S.planV || 'int', l = planFilas(), gs = [], ix = {};
+  l.forEach(function (f) { var k = planGrupo(f, v); if (!ix[k]) { ix[k] = { k: k, f: [] }; gs.push(ix[k]); } ix[k].f.push(f); });
+  if (v !== 'int') gs.sort(function (a, b) { return a.k < b.k ? -1 : 1; });
+  if (!l.length) return '<p class="empty">' + (S.planQ ? 'Ninguna intervención coincide con la búsqueda.' : 'No hay intervenciones del Plan de gestión vinculadas con ' + (S.cc || (S.sesion || {}).cc || 'este periodo') + '.') + '</p>';
+  return '<div class="tw"><table class="pnl pg-t"><thead><tr><th>N°</th><th class="l">Intervención del Plan de gestión</th><th class="l">Acción del POI que la ejecuta</th><th>Unidad</th><th>Meta ' + YS[0] + '</th><th class="l">Acción estratégica (PEI)</th><th>Presupuesto<br>de la tarea (S/)</th></tr></thead><tbody>' +
+    gs.map(function (g) {
+      return '<tr class="g"><td colspan="6">' + esc(g.k) + ' <span class="hint">' + planNums(g.f) + (planNums(g.f) === 1 ? ' intervención' : ' intervenciones') + ' · ' + g.f.length + (g.f.length === 1 ? ' acción' : ' acciones') + '</span></td><td class="num" style="text-align:right">' + fmt(planMonto(g.f)) + '</td></tr>' +
+        g.f.map(function (f) {
+          var ms = (f.m || []).map(function (x, i) { return +x ? MES[i] + ': ' + fmt2(x) : ''; }).filter(Boolean);
+          return '<tr><td class="nw">' + esc(f.numero).replace(/, /g, '<br>') + '</td><td class="l">' + esc(f.descripcion) + (v === 'int' ? '' : '<div class="uo">' + esc(f.asunto) + '</div>') + '</td>' +
+            '<td class="l"><b>' + esc(f.sec_func + '.' + f.codigo) + '</b> ' + esc(f.accion) + '<div class="uo">' + esc(f.actividad) + '</div>' +
+            (f.estado === 'OK' ? '' : '<span class="chip ' + (f.estado === 'REVISAR' ? 'warn' : 'bad') + '">' + (f.estado === 'REVISAR' ? 'Revisar: la acción cambió de nombre' : 'La acción ya no está en el PA 2') + '</span>') + '</td>' +
+            '<td>' + esc(f.cc || '—') + '</td><td class="num">' + fmt2(f.meta) + '<div class="uo">' + esc(f.um) + '</div><div class="pg-m" role="img" aria-label="' + esc(ms.join(', ')) + '" title="' + esc(ms.join(' · ')) + '">' + (f.m || []).map(function (x) { return '<i' + (+x ? ' class="on"' : '') + '></i>'; }).join('') + '</div></td>' +
+            '<td class="l"><b>' + esc(f.aei || '—') + '</b> ' + esc(f.aei_nombre) + (f.pei ? '<div><span class="chip info">Suma a un indicador del PEI</span></div>' : '') + '</td>' +
+            '<td class="num">' + (+f.monto ? fmt(f.monto) : '—') + '<div class="uo">' + (f.tarea ? 'Tarea ' + esc(f.sec_func + '.' + f.tarea) : '') + '</div></td></tr>';
+        }).join('');
+    }).join('') + '</tbody></table></div>';
+}
+function pintarPlan() {
+  var t = S.data.plan || [], rev = t.filter(function (f) { return f.estado !== 'OK'; }).length, pei = t.filter(function (f) { return f.pei; }).length;
+  $('planBox').innerHTML = '<div class="panel"><h2>Plan de gestión · vinculación con el POI ' + YS[0] + '</h2><p class="sub">Cada intervención del Plan de gestión con la acción del PA 2 que la ejecuta, su meta y su acción estratégica del PEI. Las metas y montos se leen del POI vigente. Una misma tarea puede aparecer en varios grupos: no sumes los subtotales.</p>' +
+    (t.length ? '<div class="kpis"><div class="kpi k-prio"><div class="l">Intervenciones vinculadas</div><div class="v">' + planNums(t) + '</div><div class="s">' + planUnicos(t, function (f) { return f.asunto; }) + ' asuntos</div></div>' +
+      '<div class="kpi"><div class="l">Acciones del POI</div><div class="v">' + t.length + '</div><div class="s">' + planUnicos(t, function (f) { return f.id_ao; }) + ' actividades operativas · ' + planUnicos(t, function (f) { return f.cc; }) + ' unidades orgánicas</div></div>' +
+      '<div class="kpi"><div class="l">Suman a indicadores del PEI</div><div class="v">' + pei + ' de ' + t.length + '</div><div class="s">acciones marcadas «Contribuye al PEI»</div></div>' +
+      '<div class="kpi"><div class="l">Presupuesto ' + YS[0] + ' de sus tareas</div><div class="v num">S/ ' + fmt(planMonto(t)) + '</div><div class="s">' + planUnicos(t, function (f) { return f.id_ao + '|' + f.tarea; }) + ' tareas; incluye otras acciones de la misma tarea</div></div></div>' +
+      (rev ? '<p class="msg bad">' + rev + (rev === 1 ? ' vínculo por revisar: la acción cambió' : ' vínculos por revisar: las acciones cambiaron') + ' en el PA 2.</p>' : '') +
+      '<div class="pg-b">' + PLAN_V.map(function (x) { return '<button class="btn sm' + ((S.planV || 'int') === x[0] ? '' : ' sec') + '" type="button" data-pv="' + x[0] + '" aria-pressed="' + ((S.planV || 'int') === x[0]) + '">' + x[1] + '</button>'; }).join('') +
+      '<button class="btn sec sm" type="button" id="bPlanX">Descargar Excel</button><input class="inp" id="planQ" type="search" placeholder="Buscar intervención, acción o unidad" aria-label="Buscar en el Plan de gestión" value="' + esc(S.planQ || '') + '"></div>' : '') +
+    '<div id="planT">' + planTabla() + '</div></div>';
+  if (!t.length) return;
+  $('planBox').querySelectorAll('[data-pv]').forEach(function (b) { b.onclick = function () { S.planV = b.dataset.pv; pintarPlan(); }; });
+  $('planQ').oninput = function () { S.planQ = this.value; $('planT').innerHTML = planTabla(); };
+  $('bPlanX').onclick = function () {
+    cargarXlsx(function () {
+      var A = [['Plan de gestión: vinculación con el POI ' + YS[0]], ['El presupuesto es de la tarea completa: no lo sumes cuando varias acciones comparten la misma tarea.'], [],
+        ['N° intervención', 'Asunto', 'Intervención', 'Unidad orgánica', 'Código AOI', 'Actividad operativa', 'Código acción', 'Acción del POI', 'Unidad de medida'].concat(MES, ['Meta ' + YS[0], 'AEI', 'Acción estratégica', 'Suma a un indicador del PEI', 'Tarea', 'Nombre de la tarea', 'Presupuesto de la tarea (S/)', 'Vínculo'])];
+      planFilas().forEach(function (f) { A.push([f.numero, f.asunto, f.descripcion, f.cc, f.aoi, f.actividad, f.sec_func + '.' + f.codigo, f.accion, f.um].concat((f.m || []).map(Number), [+f.meta, f.aei, f.aei_nombre, f.pei ? 'SÍ' : 'NO', f.sec_func + '.' + f.tarea, f.tarea_nombre, +f.monto, f.estado === 'OK' ? 'Vigente' : f.estado === 'REVISAR' ? 'Revisar' : 'Sin vínculo'])); });
+      var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(A);
+      ws['!cols'] = [14, 34, 50, 12, 18, 50, 13, 50, 18].concat(MES.map(function () { return 9; }), [12, 11, 45, 14, 10, 40, 18, 11]).map(function (w) { return { wch: w }; });
+      ws['!autofilter'] = { ref: 'A4:' + XLSX.utils.encode_cell({ r: A.length - 1, c: A[3].length - 1 }) };
+      XLSX.utils.book_append_sheet(wb, ws, 'Plan de gestión'); XLSX.writeFile(wb, 'Plan_de_gestion_POI_' + YS[0] + '.xlsx');
+    });
+  };
 }
 
 // ---------- Cabecera: panel general y usuarios (OPP) ----------
