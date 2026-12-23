@@ -2799,7 +2799,8 @@ function pintarNmp() {
   $('nList').innerHTML = l.length ? l.map(function (n) {
     var est = (n.estado || '').toUpperCase(), cls = est.indexOf('APROB') === 0 ? 'ok' : est.indexOf('OBSERV') === 0 ? 'bad' : 'info';
     return '<div class="it"><div class="top"><b>' + esc(n.numero) + '</b><span class="hint">' + esc(n.fecha) + '</span><span class="chip ' + cls + '">' + esc(n.estado) + '</span>' + (n.version ? '<span class="hint">' + esc(n.version) + '</span>' : '') + '<span class="sp" style="flex:1"></span><span class="num">S/ ' + fmt(n.credito) + '</span>' +
-      '<span class="acc2"><button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Descargar anexos</button></span></div>' +
+      '<span class="acc2">' + (est === 'APROBADO' ? '<button class="btn sm" type="button" data-pdf="' + esc(n.numero) + '">Descargar nota para firma (PDF)</button> ' : '') + '<button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Descargar anexos (Excel)</button></span></div>' +
+      (est === 'APROBADO' ? '<div class="hint" style="margin-top:6px">Aprobada por el sectorista de la OPP. Descarga la nota en PDF, hazla firmar por el jefe de tu unidad y remítela a la OPP por el SGD.</div>' : est.indexOf('EN REVISI') === 0 ? '<div class="hint" style="margin-top:6px">La nota para firma se habilita cuando el sectorista de la OPP apruebe la solicitud.</div>' : '') +
       '<div class="hint" style="margin-top:6px">' + n.filas.map(function (f) { return esc(f.id_ao + ' · ' + f.clasificador) + (f.credito ? ' <span class="d0">+' + fmt(f.credito) + '</span>' : ' <span class="dn">−' + fmt(f.anulacion) + '</span>'); }).join(' · ') + '</div>' +
       (n.observacion ? '<div class="hint" style="margin-top:4px">' + esc(n.observacion) + '</div>' : '') + '</div>';
   }).join('') : '<p class="empty">Aún no has enviado solicitudes.</p>';
@@ -2892,6 +2893,131 @@ function enlazarXls(cont) {
       }).catch(function () { b.disabled = false; });
     };
   });
+  cont.querySelectorAll('button[data-pdf]').forEach(function (b) {
+    b.onclick = function () {
+      var fin = function () { b.disabled = false; };
+      b.disabled = true;
+      api('nmpAnexos', { numero: b.dataset.pdf }).then(function (j) {
+        if (!j.ok) { fin(); alert(j.error || 'No se pudo preparar la nota.'); return; }
+        if (j.estado !== 'APROBADO') { fin(); alert('La nota para firma se habilita cuando la OPP aprueba la solicitud.'); return; }
+        cargarJsPDF(function () { try { pdfNmp(j).save('Nota_' + j.numero + '_' + j.cc + '.pdf'); } catch (e) { alert('No se pudo generar el PDF.'); } fin(); }, fin);
+      }).catch(function () { fin(); alert('Sin conexión con el servidor.'); });
+    };
+  });
+}
+
+// ---------- PDF de la nota aprobada, para la firma del jefe del área y su envío por SGD ----------
+var JSPDF_URLS = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js'];
+function cargarJsPDF(cb, mal) {
+  var i = 0, sig = function () {
+    if (window.jspdf && window.jspdf.jsPDF.API.autoTable) return cb();
+    if (i >= JSPDF_URLS.length) { mal(); alert('No se pudo cargar el generador de PDF.'); return; }
+    var s = document.createElement('script'); s.src = JSPDF_URLS[i++]; s.onload = sig;
+    s.onerror = function () { mal(); alert('No se pudo cargar el generador de PDF. Revisa tu conexión.'); };
+    document.head.appendChild(s);
+  };
+  sig();
+}
+var CATEG = { '0148': 'REDUCCIÓN DEL TIEMPO, INSEGURIDAD Y COSTO AMBIENTAL EN EL TRANSPORTE URBANO', '9001': 'ACCIONES CENTRALES', '9002': 'ASIGNACIONES PRESUPUESTARIAS QUE NO RESULTAN EN PRODUCTOS' };
+var NOTA_ART = '(1) Para el caso de modificaciones entre proyectos (Anulación y Habilitación), debe contener un Informe que detalle los requisitos establecidos en la Ley de Presupuesto del Sector Público vigente y su Lineamiento.';
+var NOTA_CONV = 'La aprobación de la nota de modificación presupuestaria no convalida los actos y acciones que realice el área usuaria con inobservancia de los requisitos esenciales y formalidades impuestas por las normas legales en la utilización de los recursos públicos asignados.';
+function pdfNmp(D) {
+  var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }), W = 297, AL = 210, MX = 10, AN = W - 2 * MX;
+  var AZUL = [0, 77, 116], GR = [217, 217, 217], CEL = [221, 235, 247], NG = [0, 0, 0];
+  // La letra del PDF solo trae caracteres latinos: se cambian los que no existen
+  var L = function (t) { return String(t == null ? '' : t).normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u2022\u25CF\u25AA\u2023]/g, '-').replace(/\u2026/g, '...').replace(/\u2192/g, '->').replace(/\t/g, ' ').replace(/\r/g, '').replace(/[^\n\x20-\x7E\u00A0-\u00FF]/g, ''); };
+  var n2 = function (v) { return (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var n0 = function (v) { return +v ? (+v).toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''; };
+  var y = 0, base = { theme: 'grid', margin: { left: MX, right: MX, top: 12, bottom: 16 }, rowPageBreak: 'avoid',
+    styles: { font: 'helvetica', fontSize: 7, cellPadding: 1, lineColor: NG, lineWidth: 0.15, textColor: NG, valign: 'middle', overflow: 'linebreak' },
+    headStyles: { fillColor: GR, textColor: NG, fontStyle: 'bold', halign: 'center' }, footStyles: { fillColor: GR, textColor: NG, fontStyle: 'bold', halign: 'right' } };
+  var tabla = function (o) { doc.autoTable(Object.assign({}, base, o, { startY: y, styles: Object.assign({}, base.styles, o.styles) })); y = doc.lastAutoTable.finalY; };
+  var cabe = function (h) { if (y + h > AL - 16) { doc.addPage(); y = 12; } };
+  var texto = function (t, est, tam) { doc.setFont('helvetica', est || 'normal'); doc.setFontSize(tam || 7); doc.splitTextToSize(L(t), AN).forEach(function (l) { cabe(4); doc.text(l, MX, y + 3); y += 3.4; }); };
+  var titulo = function (a, b) {
+    doc.setFillColor(AZUL[0], AZUL[1], AZUL[2]); doc.rect(MX, 10, AN, 13, 'F'); doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(a, W / 2, 15.5, { align: 'center' }); doc.setFontSize(10); doc.text(b, W / 2, 20.5, { align: 'center' }); doc.setTextColor(0, 0, 0); y = 26;
+  };
+  var ficha = function (filas) { tabla({ body: filas.map(function (f) { return [{ content: L(f[0]), styles: { fontStyle: 'bold', lineWidth: 0 } }, { content: L(f[1]), styles: { fontStyle: 'bold' } }]; }), styles: { fontSize: 8, cellPadding: 0.8 }, columnStyles: { 0: { cellWidth: 45 }, 1: { cellWidth: 130 } } }); y += 3; };
+  var cod = function (c, n) { return L(c + (n ? ': ' + n : '')); };
+  var uo = D.uo || D.cc;
+
+  // Anexo 01
+  titulo('ANEXO N° 01', 'SOLICITUD DE NOTA MODIFICACIÓN PRESUPUESTARIA');
+  ficha([['Unidad Ejecutora:', '001: AUTORIDAD DE TRANSPORTE URBANO PARA LIMA Y CALLAO - ATU'], ['Unidad Orgánica:', uo + (uo !== D.cc ? ' - ' + D.cc : '')], ['N° de solicitud:', D.numero + '   ·   Fecha: ' + D.fecha]]);
+  porFuente(D.filas || []).forEach(function (g) {
+    var T = { p: 0, c: 0, d: 0, e: 0 };
+    var cuerpo = g.filas.map(function (f) {
+      var cs = String(f.clasificador || '').split('.'), P = +f.pim || 0, C = +f.certificado || 0, d = +f.credito || 0, e = +f.anulacion || 0;
+      T.p = r2(T.p + P); T.c = r2(T.c + C); T.d = r2(T.d + d); T.e = r2(T.e + e);
+      return [L(D.cc), L(f.sec_func), cod(f.categoria, CATEG[f.categoria]), cod(f.producto, f.producto_nombre), cod(f.actividad, f.actividad_nombre)].concat([0, 1, 2, 3, 4, 5].map(function (k) { return cs[k] || ''; }), [n2(P), n2(C), n2(P - C), d ? n2(d) : '', e ? n2(e) : '', n2(P + d - e)]);
+    });
+    cabe(45);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text(L('Fuente de Financiamiento*:  ' + g.ff), MX, y + 3); y += 5;
+    var c2 = function (t, cs, rs) { return { content: t, colSpan: cs || 1, rowSpan: rs || 1 }; };
+    tabla({ head: [[c2('Centro de Costo', 1, 3), c2('Sec_func', 1, 3), c2('ESTRUCTURA FUNCIONAL PROGRAMÁTICA', 3), c2('Clasificador de gastos', 6, 2), c2('PIM Inicial', 1, 2), c2('Monto Certificado', 1, 2), c2('Saldo por certificar', 1, 2), c2('Modificación**', 2), c2('PIM Final', 1, 2)],
+      [c2('CATEGORÍA PRESUPUESTAL', 1, 2), c2('PRODUCTO/ PROYECTO', 1, 2), c2('ACTIVIDAD/ACCIÓN DE INVERSIÓN', 1, 2), 'Crédito', 'Anulación'],
+      ['TT', 'GG', 'SG', 'SGd', 'EG', 'Egd', '(a)', '(b)', 'c = (a-b)', '(d)', '(e)', 'f = (a+d-e)']],
+      body: cuerpo, foot: [[{ content: 'Total', colSpan: 11, styles: { halign: 'center' } }, n2(T.p), n2(T.c), n2(T.p - T.c), n2(T.d), n2(T.e), n2(T.p + T.d - T.e)]], showFoot: 'lastPage', styles: { fontSize: 6.5, halign: 'center' },
+      columnStyles: { 0: { cellWidth: 15 }, 1: { cellWidth: 13 }, 2: { cellWidth: 36 }, 3: { cellWidth: 36 }, 4: { cellWidth: 36 }, 5: { cellWidth: 6 }, 6: { cellWidth: 6 }, 7: { cellWidth: 6 }, 8: { cellWidth: 7 }, 9: { cellWidth: 6 }, 10: { cellWidth: 7 }, 11: { halign: 'right' }, 12: { halign: 'right' }, 13: { halign: 'right' }, 14: { halign: 'right' }, 15: { halign: 'right' }, 16: { halign: 'right' } } });
+    y += 3;
+  });
+  texto('* En caso la solicitud de modificación presupuestal involucre más de una fuente de financiamiento presentar un cuadro por cada fuente de financiamiento', 'italic');
+  texto('** La anulación no puede ser mayor al saldo disponible por cada clasificador de gastos. Además, los montos de crédito y anulación deben ser enteros.', 'italic');
+  texto('Nota: A nivel totales, el PIM inicial debe ser igual al PIM final', 'italic'); y += 2;
+  [['JUSTIFICACIÓN Y SUSTENTO TÉCNICO DEL CRÉDITO SOLICITADO (1)', D.sustento_credito], ['JUSTIFICACIÓN Y SUSTENTO TÉCNICO DE LA ANULACIÓN SOLICITADA (1)', D.sustento_anulacion]].forEach(function (j) {
+    cabe(18);
+    tabla({ head: [[{ content: j[0], styles: { halign: 'left' } }]], body: [[{ content: L(j[1]), styles: { minCellHeight: 10, valign: 'top' } }]], rowPageBreak: 'auto', styles: { fontSize: 7.5 } }); y += 2;
+  });
+  texto(NOTA_ART); y += 1; cabe(46);
+  tabla({ body: [[{ content: NOTA_CONV, styles: { fontStyle: 'bold', fillColor: [237, 237, 237], lineWidth: 0.4, cellPadding: { top: 1, bottom: 1, left: 1.5, right: 5 } } }]], styles: { fontSize: 7 } }); y += 2;
+  texto('Conformidad del sectorista de la OPP registrada en el Portal POI' + (D.aprobado ? ' el ' + D.aprobado : '') + (D.aprobado_por ? ' por ' + D.aprobado_por : '') + (D.version ? ' (' + D.version + ')' : '') + '.', 'italic');
+  y += 23; doc.setLineWidth(0.25); doc.line(W - MX - 85, y, W - MX, y); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+  doc.text('SELLO Y V° B° DEL/DE LA DIRECTOR/A - JEFE/A', W - MX - 42.5, y + 4, { align: 'center' }); doc.text('(Área Solicitante)', W - MX - 42.5, y + 8, { align: 'center' });
+
+  // Anexos 02 y 03: cada tarea o recurso en dos filas (vigente y actualizado)
+  var aos = (D.aos || []), cabM = function (ini, fin) { return [ini.concat(['Programación'], MES, ['Total'], fin)]; };
+  var banda = function (t, n) { return [{ content: L(t), colSpan: n, styles: { fillColor: AZUL, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'left' } }]; };
+  var fis = D.fisica || [], rec = D.recursos || [], dos = function (t) { return { content: t, rowSpan: 2 }; };
+  var ANCHO_MES = function (desde, w) { var o = {}; for (var k = 0; k < 13; k++) o[desde + k] = { cellWidth: k === 12 ? w + 3 : w, halign: 'right' }; return o; };
+  if (fis.length) {
+    doc.addPage(); titulo('ANEXO N° 02', 'REPROGRAMACIÓN FÍSICA ANUAL'); ficha([['Unidad Orgánica:', uo], ['N° de solicitud:', D.numero + '   ·   Periodo: ' + D.anio]]);
+    var b2 = [];
+    aos.forEach(function (a) {
+      var ts = fis.filter(function (t) { return t.id_ao === a.id_ao; }).sort(function (p, q) { return cmpCod(p.codigo, q.codigo); }); if (!ts.length) return;
+      b2.push(banda(a.id_ao + ' ' + a.nombre + (a.um ? ' (' + a.um + ')' : ''), 20));
+      ts.forEach(function (t) {
+        var va = totAcum(t.antes, t.acum), vd = totAcum(t.despues, t.acum), est = String(t.codigo).indexOf('.') < 0 ? { fontStyle: 'bold' } : {};
+        b2.push([Object.assign(dos(L(t.codigo + ' ' + t.nombre)), { styles: Object.assign({ halign: 'left' }, est) }), dos(t.repr ? 'X' : ''), dos(t.acum ? 'X' : ''), dos(L(t.um)), 'Vigente'].concat(t.antes.map(n0), [n0(va) || '0', dos(vd > va ? n0(vd - va) : ''), dos(va > vd ? n0(va - vd) : '')]));
+        b2.push([{ content: 'Actualizada', styles: { fillColor: CEL } }].concat(t.despues.map(n0).concat(n0(vd) || '0').map(function (v) { return { content: v, styles: { fillColor: CEL } }; })));
+      });
+    });
+    tabla({ head: cabM(['Actividad / Tarea', 'Repr.', 'Acum.', 'Unidad de medida'], ['Crédito', 'Anulación']), body: b2, styles: { fontSize: 6, halign: 'center' }, columnStyles: Object.assign({ 0: { cellWidth: 62 }, 1: { cellWidth: 9 }, 2: { cellWidth: 10 }, 3: { cellWidth: 20 }, 4: { cellWidth: 17 } }, ANCHO_MES(5, 9.5)) });
+  }
+  if (rec.length) {
+    doc.addPage(); titulo('ANEXO N° 03', 'MODIFICACIÓN DE RECURSOS'); ficha([['Unidad Orgánica:', uo], ['N° de solicitud:', D.numero + '   ·   Periodo: ' + D.anio]]);
+    var b3 = [], TC = 0, TA = 0;
+    aos.forEach(function (a) {
+      var rs = rec.filter(function (r) { return r.id_ao === a.id_ao; }), cods = []; if (!rs.length) return;
+      rs.forEach(function (r) { if (cods.indexOf(r.tarea) < 0) cods.push(r.tarea); }); cods.sort(cmpCod);
+      b3.push(banda(a.id_ao + ' ' + a.nombre, 20));
+      cods.forEach(function (c) {
+        var its = rs.filter(function (r) { return r.tarea === c; });
+        b3.push([{ content: L(c + ' ' + (its[0].tarea_nombre || '')), colSpan: 20, styles: { fillColor: GR, fontStyle: 'bold', halign: 'left' } }]);
+        its.forEach(function (r) {
+          var va = sum12(r.antes), vd = sum12(r.despues), d = r2(vd - va); if (d > 0) TC = r2(TC + d); else TA = r2(TA - d);
+          b3.push([Object.assign(dos(L(r.nombre)), { styles: { halign: 'left' } }), dos(String(r.ff || '').split('-')[0]), dos(L(r.clasificador)), 'Vigente', L(r.cant_antes)].concat(r.antes.map(n0), [n0(va) || '0', dos(d > 0 ? n0(d) : ''), dos(d < 0 ? n0(-d) : '')]));
+          b3.push([{ content: 'Actualizada', styles: { fillColor: CEL } }, { content: L(r.cant_despues), styles: { fillColor: CEL } }].concat(r.despues.map(n0).concat(n0(vd) || '0').map(function (v) { return { content: v, styles: { fillColor: CEL } }; })));
+        });
+      });
+    });
+    tabla({ head: [['Actividad / Tarea / Recurso', 'FF', 'Clasificador', 'Prog.', 'Cant.'].concat(MES, ['Total', 'Crédito', 'Anulación'])], body: b3, foot: [[{ content: 'Total', colSpan: 18, styles: { halign: 'center' } }, n0(TC) || '0', n0(TA) || '0']], showFoot: 'lastPage',
+      styles: { fontSize: 5, cellPadding: { top: 0.7, bottom: 0.7, left: 0.35, right: 0.35 }, halign: 'center' }, columnStyles: Object.assign({ 0: { cellWidth: 35 }, 1: { cellWidth: 5 }, 2: { cellWidth: 15 }, 3: { cellWidth: 11 }, 4: { cellWidth: 6 } }, ANCHO_MES(5, 13.1), { 18: { cellWidth: 15.8, halign: 'right' }, 19: { cellWidth: 15.8, halign: 'right' } }) });
+  }
+  var N = doc.getNumberOfPages();
+  for (var k = 1; k <= N; k++) { doc.setPage(k); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(90, 90, 90); doc.text(L(D.numero + ' · ' + D.cc + ' · Portal POI ATU'), MX, AL - 7); doc.text('Página ' + k + ' de ' + N, W - MX, AL - 7, { align: 'right' }); }
+  doc.setProperties({ title: 'Nota de modificación presupuestaria ' + D.numero, creator: 'Portal POI - ATU' });
+  return doc;
 }
 
 // ---------- Excel de los anexos NMP con el formato oficial ----------
@@ -2944,7 +3070,7 @@ function xlsNmp(D) {
     { text: 'SOLICITUD DE NOTA MODIFICACIÓN PRESUPUESTARIA', font: { name: 'Calibri', size: 11, bold: true, color: { argb: BL } } }] };
   area(w1, 'A4', { v: 'Unidad Ejecutora:', font: 'Arial', b: true });
   area(w1, 'C4:O4', { v: '001: AUTORIDAD DE TRANSPORTE URBANO PARA LIMA Y CALLAO - ATU', font: 'Arial', b: true, box: true }, true);
-  area(w1, 'Q4:U4', { v: (D.numero ? 'N° ' + D.numero : 'BORRADOR') + ' · ' + cc + ' · ' + (D.fecha || ''), font: 'Arial', size: 9, h: 'right' }, true);
+  area(w1, 'Q4:U4', { v: (D.numero ? 'N° ' + D.numero + (D.estado && D.estado !== 'APROBADO' ? ' (' + D.estado + ')' : '') : 'BORRADOR') + ' · ' + cc + ' · ' + (D.fecha || ''), font: 'Arial', size: 9, h: 'right' }, true);
   var fila = 5, H = { fill: GR, b: true, h: 'center', wrap: true, box: true };
   var grupos = porFuente(D.filas || []);
   if (!grupos.length) grupos = [{ ff: '', filas: [] }];
@@ -3000,7 +3126,7 @@ function xlsNmp(D) {
     area(w1, 'A' + (fila + 1) + ':U' + (fila + 3), { v: j[1] || '', font: 'Arial', size: 10, wrap: true, va: 'top', box: true }, true);
     fila += 5;
   });
-  area(w1, 'A' + (fila - 1), { v: '(1) Para el caso de modificaciones entre proyectos (Anulación y Habilitación), debe contener un Informe que detalle los requisitos establecidos en el artículo 11 de la Ley N° 31953 y su Lineamiento.', size: 10 });
+  area(w1, 'A' + (fila - 1), { v: NOTA_ART, size: 10 });
   fila += 1;
   area(w1, 'A' + fila + ':U' + (fila + 1), { v: 'La aprobación de la nota de modificacion presupuestarias no convalida los actos y acciones que realice el area usuaria  con inobservancia de los requisitos esenciales y formalidades impuestas por las normas legales en la utilización de los recursos públicos asignados', fill: 'FFEDEDED', b: true, wrap: true, box: true }, true);
   fila += 6;
