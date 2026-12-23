@@ -2869,12 +2869,54 @@ function pintarNmp() {
   $('nList').innerHTML = l.length ? l.map(function (n) {
     var est = (n.estado || '').toUpperCase(), cls = est.indexOf('APROB') === 0 ? 'ok' : est.indexOf('OBSERV') === 0 ? 'bad' : 'info';
     return '<div class="it"><div class="top"><b>' + esc(n.numero) + '</b><span class="hint">' + esc(n.fecha) + '</span><span class="chip ' + cls + '">' + esc(n.estado) + '</span>' + (n.version ? '<span class="hint">' + esc(n.version) + '</span>' : '') + '<span class="sp" style="flex:1"></span><span class="num">S/ ' + fmt(n.credito) + '</span>' +
-      '<span class="acc2">' + (est === 'APROBADO' ? '<button class="btn sm" type="button" data-pdf="' + esc(n.numero) + '">Descargar nota para firma (PDF)</button> ' : '') + '<button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Descargar anexos (Excel)</button></span></div>' +
+      '<span class="acc2">' + (est === 'APROBADO' ? '<button class="btn sm" type="button" data-pdf="' + esc(n.numero) + '">Descargar nota para firma (PDF)</button> ' : '') + (est.indexOf('OBSERV') === 0 && !(S.periodo && S.periodo.estado === 'CERRADO') ? '<button class="btn sm" type="button" data-nc="' + esc(n.numero) + '">Corregir</button> ' : '') + '<button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Descargar anexos (Excel)</button></span></div>' +
       (est === 'APROBADO' ? '<div class="hint" style="margin-top:6px">Aprobada por el sectorista de la OPP. Descarga la nota en PDF, hazla firmar por el jefe de tu unidad y remítela a la OPP por el SGD.</div>' : est.indexOf('EN REVISI') === 0 ? '<div class="hint" style="margin-top:6px">La nota para firma se habilita cuando el sectorista de la OPP apruebe la solicitud.</div>' : '') +
       '<div class="hint" style="margin-top:6px">' + n.filas.map(function (f) { return esc(f.id_ao + ' · ' + f.clasificador) + (f.credito ? ' <span class="d0">+' + fmt(f.credito) + '</span>' : ' <span class="dn">−' + fmt(f.anulacion) + '</span>'); }).join(' · ') + '</div>' +
       (n.observacion ? '<div class="hint" style="margin-top:4px">' + esc(n.observacion) + '</div>' : '') + '</div>';
   }).join('') : '<p class="empty">Aún no has enviado solicitudes.</p>';
   enlazarXls($('nList'));
+  $('nList').querySelectorAll('[data-nc]').forEach(function (b) { b.onclick = function () { corregirNmp(b); }; });
+}
+// NMP observada: vuelve a llenar el formulario con sus recursos, tareas y sustentos. Se envía como una solicitud nueva.
+function corregirNmp(b) {
+  var num = b.dataset.nc;
+  if (nmpEstado().aos.length && !confirm('Se reemplazará el borrador actual por los datos de ' + num + '. ¿Continuar?')) return;
+  b.disabled = true;
+  api('nmpAnexos', { numero: num }).then(function (j) {
+    b.disabled = false;
+    if (!j.ok) { alert(j.error || 'No se pudo abrir la solicitud.'); return; }
+    S.nmp = null;
+    var st = nmpEstado(), av = [], cambio = false, n12 = function (m) { return (m || ceros()).map(function (v) { return Number(v) || 0; }); };
+    // Se aplica la misma variación sobre lo vigente, por si otra nota lo cambió después
+    var nuevo = function (vig, x) { var a = n12(x.antes), d = n12(x.despues); if (!igual(vig, a)) cambio = true; return vig.map(function (v, i) { return Math.max(0, r2(v + d[i] - a[i])); }); };
+    st.aos = (j.aos || []).map(function (a) { return a.id_ao; }).filter(function (id) { return aoDe(id); });
+    (j.recursos || []).forEach(function (x) {
+      if (!x.id_rec) {
+        var hay = partidaDe(x.llave) && tareaCod(x.id_ao, x.tarea);
+        if (!hay) av.push('Recurso nuevo «' + x.nombre + '»: elige otra vez su partida y su tarea.');
+        st.nuevos.push({ k: 'nn' + (++S.seq), id_ao: x.id_ao, llave: hay ? x.llave : '', tarea: hay ? x.tarea : '', nombre: x.nombre || '', um: x.um || '', cant: x.cant_despues || '', m: n12(x.despues) }); return;
+      }
+      var r = nRecs(x.id_ao).find(function (q) { return q.id === x.id_rec; });
+      if (!r) { av.push('El recurso «' + x.nombre + '» ya no está en el PA 3; quedó fuera.'); return; }
+      var vig = recVig(r), m = nuevo(vig, x), cant = x.cant_despues || cantVig(r);
+      if (!igual(m, vig) || cant !== cantVig(r)) st.rec[r.id] = { m: m, cant: cant };
+    });
+    (j.fisica || []).forEach(function (x) {
+      if (igual(n12(x.antes), n12(x.despues)) && !x.tipo) return;
+      var ts = nTars(x.id_ao), t = ts.find(function (q) { return q.id === x.id; });
+      if (!t) { av.push('La tarea ' + x.codigo + ' ya no está en el PA 2; quedó fuera.'); return; }
+      if (!t.propio && ts.some(function (h) { return padre(h.codigo) === t.codigo; })) return; // se calcula con sus subtareas
+      st.fis[t.id] = { m: nuevo(tarVig(t), x), tipo: x.tipo || '' };
+    });
+    if (cambio) av.push('Lo vigente cambió desde que enviaste ' + num + ': se aplicó la misma variación sobre los montos actuales. Revísalos.');
+    pintarNmpForm();
+    $('sC').value = j.sustento_credito || ''; $('sA').value = j.sustento_anulacion || ''; $('nExc').value = j.exc_cod || '';
+    pintarA01();
+    var obs = (S.data.nmp.find(function (q) { return q.numero === num; }) || {}).observacion;
+    $('nMsg').className = 'msg'; $('nMsg').textContent = 'Corrige ' + num + ' y envía: saldrá con un número nuevo.';
+    $('nDet').innerHTML = (obs ? ['Observación de la OPP: ' + obs] : []).concat(av).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
+    $('nSelAo').scrollIntoView({ block: 'center' });
+  }).catch(function () { b.disabled = false; alert('Sin conexión con el servidor.'); });
 }
 $('bAddRow').onclick = function () {
   var id = $('nSelAo').value; if (!id) { $('nSelAo').focus(); return; }
