@@ -663,9 +663,10 @@ function pintarHist() {
   $('hList').innerHTML = out;
   $('hList').querySelectorAll('.hl-c button').forEach(function (b) { b.onclick = function () { S.hOpen[b.dataset.l] = !S.hOpen[b.dataset.l]; pintarHist(); }; });
 }
+function hSec(s) { return String(s || '').replace(/^PM(\d)/, 'PA $1'); } // los cambios antiguos se guardaron como PM1, PM2 y PM3
 function hDet(l) {
   var rows = l.det.map(function (c) {
-    var reg = '<td class="r">' + esc(c.d || c.r || '') + '<small>' + esc(c.s || '') + (c.r ? ' · ' + esc(c.r) : '') + '</small></td>';
+    var reg = '<td class="r">' + esc(c.d || c.r || '') + '<small>' + esc(hSec(c.s)) + (c.r ? ' · ' + esc(c.r) : '') + '</small></td>';
     if (c.o === 'Nuevo') return '<tr>' + reg + '<td>Registro nuevo</td><td class="num">—</td><td class="num"><span class="nv">' + esc(c.v || 'Agregado') + '</span></td></tr>';
     if (c.o === 'Evento') return '<tr>' + reg + '<td colspan="3">' + esc(c.d || '') + '</td></tr>';
     var n = hNum(c.a) || hNum(c.v);
@@ -684,7 +685,7 @@ $('bHistXls').onclick = function () {
   api('historial', Object.assign(hFiltros(), { todo: true })).then(function (j) {
     if (!j.ok) { b.disabled = false; $('hMsg').className = 'msg bad'; $('hMsg').textContent = j.error || 'No se pudo descargar.'; return; }
     cargarXlsx(function () {
-      j.filas.forEach(function (r) { r['Acción'] = r['Origen'] === 'Importado' && r['Acción'] === 'guardarAO' ? 'Importó el Excel' : (HACC[r['Acción']] || r['Acción']); });
+      j.filas.forEach(function (r) { r['Acción'] = r['Origen'] === 'Importado' && r['Acción'] === 'guardarAO' ? 'Importó el Excel' : (HACC[r['Acción']] || r['Acción']); r['Sección'] = hSec(r['Sección']); });
       var wb = XLSX.utils.book_new(), ws = XLSX.utils.json_to_sheet(j.filas, { header: HCOLS });
       ws['!cols'] = [18, 16, 16, 10, 12, 12, 14, 18, 40, 10, 22, 30, 30].map(function (w) { return { wch: w }; });
       XLSX.utils.book_append_sheet(wb, ws, 'Historial');
@@ -1096,7 +1097,7 @@ function descargarT10() {
   });
 }
 // ---------- PEI 2024-2030 Actualizado ----------
-function peiDe(c) { return (S.data.pei || []).find(function (e) { return e.codigo === c; }); }
+function peiDe(c) { var k = String(c || '').replace(/^(AEI[. ]*)?(?=\d)/, 'AEI.'); return (S.data.pei || []).find(function (e) { return e.codigo === c || e.codigo === k; }); }
 function logrosHtml(ind) {
   return '<div class="tw pei-w"><table class="pei-i"><thead><tr><th class="l">Indicador</th><th>Línea de base</th>' + YS.map(function (y) { return '<th>Logro ' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
     ind.map(function (i) { return '<tr><td class="l">' + esc(i.nombre) + '</td><td class="num nw">' + esc(i.linea_valor) + ' <span class="hint">(' + i.linea_anio + ')</span></td>' + YS.map(function (y) { return '<td class="num nw"><b>' + esc((i.logros || {})[y] || '—') + '</b></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
@@ -2188,7 +2189,7 @@ function pintarAo(a) {
       '<td class="num">' + fmt2(totT(t, y)) + '</td><td class="nw">' + (hs ? '<button class="mini t-prop" type="button" title="' + (t.propio ? 'Volver a sumar las subtareas' : 'Escribir la meta de esta tarea en lugar de sumar las subtareas') + '">' + (t.propio ? 'Σ sumar' : '✎ propio') + '</button> ' : '') + '<button class="mini t-sub" type="button" title="Agregar subtarea">+ sub</button> <button class="del t-del" type="button" title="Quitar">×</button></td></tr>';
   }).join('');
   var pm = y === YS[0] && a.pa_propio && a.pa_m;
-  box.querySelector('.pa-meta').innerHTML = pm ? '<p class="hint">La fila de la meta ' + esc(a.sec_func) + ' (' + YS[0] + ') viene del formato PA 2; para cambiarla vuelve a importar el PA del área.</p>' : '';
+  box.querySelector('.pa-meta').innerHTML = pm ? '<p class="hint">La fila de la meta ' + esc(a.sec_func) + ' (' + YS[0] + ') viene del formato PA 2 y se mueve con sus tareas representativas. Para reemplazarla, vuelve a importar el PA del área.</p>' : '';
   // PA 3 con la estructura del formato: Código · Tarea / Recurso · Unidad · FF · Clasificador · N° previsión · Cant. · meses · Total
   // Fila de la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos (sec_func.tarea.n)
   box.querySelector('.pm3 thead').innerHTML = '<tr><th class="l">Código</th><th class="l">Tarea / Recurso</th><th>Unidad de medida</th><th>FF</th><th>Clasificador</th><th>N° único de previsión</th><th>Cant.</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th><th>Concepto</th><th title="Código del ítem en el catálogo SIGA / CUBSO: vincula el recurso con el Cuadro de Necesidades">Ítem SIGA</th><th></th></tr>';
@@ -2413,7 +2414,7 @@ function enlazarAo(a) {
 function payloadAo(a, origen) {
   var box = cajaAo(a.id_ao), id = a.id_ao;
   return {
-    id_ao: id, origen: origen,
+    id_ao: id, origen: origen, leido: a.leido || S.data.leido || '',
     pa1: { nombre_ao: box.querySelector('.f-nombre').value, descripcion: box.querySelector('.f-desc').value, beneficiarios: box.querySelector('.f-ben').value, indicador: box.querySelector('.f-ind').value, medio: box.querySelector('.f-med').value, unidad_medida: box.querySelector('.f-um').value, prioridad: box.querySelector('.f-pri').value, departamento: box.querySelector('.f-dep').value, provincia: box.querySelector('.f-prov').value, distrito: box.querySelector('.f-dis').value },
     pm2: S.data.tareas.filter(function (t) { return t.id_ao === id && (t.id || !t.eliminar); }).map(function (t) { return { id: t.id, codigo: t.codigo, nombre: t.nombre, repr: t.repr, acum: t.acum, um: t.um, y: t.y, eliminar: !!t.eliminar, propio: !!t.propio }; }),
     pm3: S.data.recursos.filter(function (r) { return r.id_ao === id && (r.id || !r.eliminar); }).map(function (r) { return { id: r.id, tarea: r.tarea, nombre: r.nombre, um: r.um, llave: r.llave, prev: r.prev, item: r.item || '', cant: r.cant, y: r.y, eliminar: !!r.eliminar, demanda: !!r.demanda || sinTecho(a), ff: r.ff || '', clasificador: r.clasificador || '', concepto: r.concepto || '', num: r.num || null }; })
@@ -2430,7 +2431,8 @@ function guardarAo(a, origen, alTerminar, boton) {
     var hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
     return api('datos').then(function (d) {
       if (d.ok) {
-        S.data.cmn = d.cmn || S.data.cmn;
+        S.data.cmn = d.cmn || S.data.cmn; a.leido = d.leido;
+        var an = (d.aos || []).find(function (q) { return q.id_ao === a.id_ao; }); if (an) { a.pa_m = an.pa_m; YS.forEach(function (y) { a['meta_' + y] = an['meta_' + y]; }); }
         S.data.tareas = S.data.tareas.filter(function (t) { return t.id_ao !== a.id_ao; }).concat(d.tareas.filter(function (t) { return t.id_ao === a.id_ao; }).map(function (t) { t.k = 's' + (++S.seq); return t; }));
         S.data.recursos = S.data.recursos.filter(function (r) { return r.id_ao !== a.id_ao; }).concat(normSinTecho(d.recursos.filter(function (r) { return r.id_ao === a.id_ao; }).map(function (r) { r.k = 's' + (++S.seq); return r; })));
       }
@@ -2611,8 +2613,14 @@ function fisCambia(id) { return nTars(id).some(function (t) { return S.nmp.fis[t
 function metaDesp(id) {
   var a = aoDe(id), ant = Number(a['meta_' + YS[0]]) || 0;
   if (!fisCambia(id)) return ant;
-  var o = fisDesp(id);
-  return r2(nTars(id).filter(function (t) { return t.repr && t.codigo.indexOf('.') < 0; }).reduce(function (s, t) { return s + totAcum(o[t.codigo], t.acum); }, 0));
+  var o = fisDesp(id), rp = nTars(id).filter(function (t) { return t.repr && t.codigo.indexOf('.') < 0; });
+  if (a.pa_propio && a.pa_m && rp.length) { // la fila de la meta del PA 2 se mueve lo mismo que sus tareas representativas
+    var sm = function (f) { return ceros().map(function (_, k) { return r2(rp.reduce(function (s, t) { return s + (Number(f(t)[k]) || 0); }, 0)); }); };
+    var v0 = sm(function (t) { return t.y[YS[0]]; }), v1 = sm(function (t) { return o[t.codigo]; });
+    if (v0.join() === v1.join()) return ant;
+    return totAcum(sum12(a.pa_m.map(Number)) ? a.pa_m.map(function (v, k) { return Math.max(0, r2(Number(v) + v1[k] - v0[k])); }) : v1, a.pa_acum !== false);
+  }
+  return r2(rp.reduce(function (s, t) { return s + totAcum(o[t.codigo], t.acum); }, 0));
 }
 
 // Anexo 01: crédito o anulación por partida = variación neta de sus recursos (Anexo 03)
