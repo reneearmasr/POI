@@ -1670,7 +1670,7 @@ function pintarPanel() {
   var cer = S.data.cert_bandeja || [], cerS = 0, cerP = 0, cerV = 0, cg = {}, cerE, cerO = cer.filter(function (c) { return c.estado === 'OBSERVADO'; }).length;
   // Las observadas no suman: el área las corrige y envía con otro número, y contarían dos veces
   cer = cer.filter(function (c) { return c.estado !== 'OBSERVADO'; });
-  cer.forEach(function (c) { cerS += +c.total || 0; if (c.estado === 'ENVIADO') cerP++; if (c.estado === 'POR DERIVAR') cerV++; (cg[c.cc] = cg[c.cc] || { cc: c.cc, n: 0 }).n++; });
+  cer.forEach(function (c) { if (c.estado === 'APROBADO' || +c.total > 0) cerS = r2(cerS + (+c.total || 0)); if (c.estado === 'ENVIADO') cerP++; if (c.estado === 'POR DERIVAR') cerV++; (cg[c.cc] = cg[c.cc] || { cc: c.cc, n: 0 }).n++; });
   cerE = Object.keys(cg).sort().map(function (k) { return cg[k]; });
   $('kpis').innerHTML =
     '<div class="kpi"><div class="l">Centros de costo con carga</div><div class="v">' + T.ccCar + ' de ' + rows.length + '</div><div class="bar"><i style="width:' + pct(T.ccCar, rows.length) + '%"></i></div>' + (faltan.length ? '<div class="s">' + (faltan.length === 1 ? 'Falta: ' : 'Faltan: ') + ccLista(faltan) + '</div>' : '') + '</div>' +
@@ -3615,13 +3615,13 @@ function datosRec(r) {
 }
 function usadoRec(id, estados) {
   return r2((S.data.cert || []).filter(function (c) { return (estados || CERT_ACT).indexOf(c.estado) >= 0; }).reduce(function (s, c) {
-    return s + c.items.filter(function (i) { return i.id_rec === id; }).reduce(function (u, i) { return u + Number(i.monto); }, 0); }, 0));
+    return s + c.items.filter(function (i) { return i.id_rec === id && (c.estado === 'APROBADO' || Number(i.monto) > 0); }).reduce(function (u, i) { return u + Number(i.monto); }, 0); }, 0)); // una rebaja en trámite aún no libera saldo
 }
 function certClave() { return 'poi.cert.' + S.per + '.' + S.cc; }
 function certGuardar() { try { localStorage.setItem(certClave(), JSON.stringify({ asunto: S.certAs || '', just: S.certJu || '', lineas: S.certL })); } catch (e) {} }
 function certCargar() {
   if (S.certCc === S.cc + '|' + S.per) return;
-  S.certCc = S.cc + '|' + S.per; S.certL = []; S.certAs = ''; S.certJu = '';
+  S.certCc = S.cc + '|' + S.per; S.certL = []; S.certAs = ''; S.certJu = ''; S.certAj = null;
   // Borradores guardados antes sin el área: solo se recuperan si todas sus líneas son de esta área
   try { var vk = 'poi.cert.' + S.per + '.', v = S.cc && localStorage.getItem(vk); if (v) { var vl = (JSON.parse(v).lineas || []).filter(function (l) { return l.id_rec; }); if (vl.length && vl.every(function (l) { return recId(l.id_rec); })) { if (!localStorage.getItem(certClave())) localStorage.setItem(certClave(), v); localStorage.removeItem(vk); } } } catch (e) {}
   try { var d = JSON.parse(localStorage.getItem(certClave()) || 'null'); if (d) { S.certL = d.lineas || []; S.certAs = d.asunto || ''; S.certJu = d.just || ''; } } catch (e) {}
@@ -3646,6 +3646,7 @@ function pintarCert() {
   var vis = (S.data.cert_visto || []).filter(function (c) { return c.cc !== S.cc; }), vp = vis.filter(function (c) { return c.estado === 'POR DERIVAR'; }), vo = vis.filter(function (c) { return c.estado !== 'POR DERIVAR'; });
   box.innerHTML = (S.data.cert_visto ? '<div class="panel"><h2>Por revisar y derivar a OPP · solicitudes de otras áreas</h2><p class="sub">' + (S.cc === 'OGRH' ? 'OGRH solicita a la UP la certificación de los gastos de personal, pensiones, CAS y practicantes.' : 'La OA (o la UA) solicita a la UP la certificación de bienes, servicios y activos.') + ' Revisa cada una, registra la solicitud en el SIAF y derívala a OPP, u obsérvala para que el área la corrija. Al derivarla se habilita el Anexo N° 04 para la firma.</p><div class="lst">' +
     (vp.length ? vp.map(function (c) { return certItemHtml(c, !opp, true); }).join('') : '<p class="empty">No hay solicitudes por derivar.</p>') + '</div>' + (vo.length ? '<h3>Ya atendidas</h3><div class="lst">' + vo.map(function (c) { return certItemHtml(c, false); }).join('') + '</div>' : '') + '</div>' : '') +
+    certAjHtml(ro) +
     '<div class="panel"><h2>Nueva solicitud de certificación · ' + esc(S.cc) + '</h2>' +
     '<p class="sub">Cada línea se vincula a un recurso priorizado del PA 3: la meta, la tarea, el recurso (sec_func.tarea.recurso), la fuente y el clasificador se completan solos. Lo solicitado de cada recurso no puede superar su saldo por certificar (programado ' + YS[0] + ' menos lo ya solicitado). Puedes importar el Excel del formato.</p>' +
     (recs.length ? '' : '<p class="empty">Este centro de costo aún no tiene recursos programados en el PA 3 ' + YS[0] + '. Primero se importa su PA.</p>') +
@@ -3667,17 +3668,78 @@ function pintarCert() {
     '<div class="panel"><h2>Solicitudes de ' + esc(S.cc) + '</h2><p class="sub">Primero la revisa OA (bienes, servicios y activos) u OGRH (personal), que la deriva a OPP. Lo que está en trámite y lo aprobado descuentan el saldo del recurso y de la partida; si la observan, el saldo se libera y puedes corregirla.</p><div class="lst">' +
     ((S.data.cert || []).length ? S.data.cert.map(function (c) { return certItemHtml(c, opp && c.estado === 'ENVIADO', false, !ro); }).join('') : '<p class="empty">Aún no hay solicitudes.</p>') + '</div></div>';
   if (S.flashCert) { $('ctMsg').className = 'msg ok'; $('ctMsg').textContent = S.flashCert; S.flashCert = null; }
-  pintarCertRes(); enlazarCert(box); enlazarCertLista(box);
+  pintarCertRes(); enlazarCert(box); enlazarCertAj(); enlazarCertLista(box);
+}
+// ---------- Ampliación y rebaja de una certificación aprobada (47_cert_ajuste.sql) ----------
+var CERT_TIPO = { AMPLIACION: 'Ampliación', REBAJA: 'Rebaja' };
+function certVigente(c) { return r2(c.items.reduce(function (s, i) { return s + Number(i.vigente == null ? i.monto : i.vigente); }, 0)); }
+function certEnTramite(c) { return (c.ajustes || []).find(function (a) { return a.estado === 'POR DERIVAR' || a.estado === 'ENVIADO'; }); }
+function abrirAjuste(num, tipo, montos, just) { S.certAj = { base: num, tipo: tipo, m: montos || {}, just: just || '' }; pintarCert(); $('ajBox').scrollIntoView({ block: 'start' }); }
+function certAjHtml(ro) {
+  var A = S.certAj, c = A && certNum(A.base); if (!c) return '';
+  var reb = A.tipo === 'REBAJA', nom = CERT_TIPO[A.tipo];
+  return '<div class="panel" id="ajBox"><h2>' + nom + ' de ' + esc(c.numero) + '</h2><p class="sub">' + (c.asunto ? esc(c.asunto) + '. ' : '') + (reb ? 'Escribe cuánto se rebaja en cada línea; no puede superar lo certificado vigente. El saldo se libera cuando la OPP apruebe la rebaja.' : 'Escribe cuánto se amplía en cada línea; no puede superar el saldo por certificar. El saldo queda reservado desde que envías la ampliación. Para certificar otro recurso, haz una solicitud nueva.') + '</p>' +
+    '<div class="tw"><table class="pnl"><thead><tr><th>#</th><th class="l">Recurso</th><th class="l">Nombre</th><th>Clasificador</th><th>Inicial (S/)</th><th>Vigente (S/)</th>' + (reb ? '' : '<th>Saldo por certificar (S/)</th>') + '<th>' + nom + ' (S/)</th><th>Quedaría (S/)</th></tr></thead><tbody>' +
+    c.items.map(function (i) {
+      var q = recId(i.id_rec);
+      return '<tr data-aj="' + i.item + '"><td class="num">' + i.item + '</td><td class="l"><span class="mono">' + esc(i.recurso) + '</span> ' + esc(i.recurso_nombre || '') + '</td><td class="l">' + esc(i.nombre || i.item_desc || '') + '</td><td class="mono">' + esc(i.clasificador) + '</td><td class="num">' + fmtS(i.monto) + '</td><td class="num">' + fmtS(i.vigente) + '</td>' +
+        (reb ? '' : '<td class="num">' + fmtS(q ? Math.max(0, r2(sum12(q.y[YS[0]]) - usadoRec(i.id_rec))) : 0) + '</td>') + '<td><input class="mi aj-m" value="' + esc(A.m[i.item] || '') + '" placeholder="0.00" aria-label="' + nom + ' de la línea ' + i.item + '"></td><td class="num aj-q"></td></tr>';
+    }).join('') + '</tbody><tfoot><tr><td class="l" colspan="4">Total</td><td class="num">' + fmtS(c.total) + '</td><td class="num">' + fmtS(certVigente(c)) + '</td>' + (reb ? '' : '<td></td>') + '<td class="num" id="ajT"></td><td class="num" id="ajQ"></td></tr></tfoot></table></div>' +
+    (reb ? '<div class="acts"><button class="btn sec sm" type="button" id="bAjTodo">Rebajar todo lo vigente</button></div>' : '') +
+    '<label for="ajJu">Justificación de la ' + nom.toLowerCase() + ' (va en el Anexo N° 04)</label><textarea class="inp" id="ajJu" rows="3">' + esc(A.just) + '</textarea>' +
+    '<div class="acts"><button class="btn" type="button" id="bAjGo"' + (ro ? ' disabled' : '') + '>Enviar ' + nom.toLowerCase() + '</button><button class="btn sec" type="button" id="bAjNo">Cancelar</button><span class="msg" id="ajMsg"></span></div><ul class="det" id="ajDet"></ul></div>';
+}
+function enlazarCertAj() {
+  var A = S.certAj, box = $('ajBox'); if (!A || !box) return;
+  var c = certNum(A.base), reb = A.tipo === 'REBAJA', sg = reb ? -1 : 1, nom = CERT_TIPO[A.tipo].toLowerCase();
+  var val = function (v) { v = String(v == null ? '' : v).replace(/[,\s]/g, ''); return v === '' ? 0 : /^\d+(\.\d{1,2})?$/.test(v) ? Number(v) : NaN; };
+  var pinta = function () {
+    var T = 0;
+    box.querySelectorAll('tr[data-aj]').forEach(function (tr) {
+      var i = c.items.find(function (x) { return x.item === +tr.dataset.aj; }), m = val(A.m[i.item]), q = r2(Number(i.vigente) + sg * (m || 0)), td = tr.querySelector('.aj-q');
+      T = r2(T + (m || 0)); td.textContent = isNaN(m) ? '—' : fmtS(q); td.classList.toggle('dn', isNaN(m) || q < 0);
+    });
+    $('ajT').textContent = fmtS(T); $('ajQ').textContent = fmtS(r2(certVigente(c) + sg * T)); return T;
+  };
+  pinta();
+  box.querySelectorAll('.aj-m').forEach(function (inp) { inp.oninput = function () { A.m[inp.closest('tr').dataset.aj] = inp.value; pinta(); }; });
+  $('ajJu').oninput = function () { A.just = this.value; };
+  $('bAjNo').onclick = function () { S.certAj = null; pintarCert(); };
+  if ($('bAjTodo')) $('bAjTodo').onclick = function () { c.items.forEach(function (i) { A.m[i.item] = Number(i.vigente) > 0 ? String(i.vigente) : ''; }); pintarCert(); };
+  $('bAjGo').onclick = function () {
+    var m = $('ajMsg'), det = $('ajDet'), err = [], items = [], b = this; det.innerHTML = '';
+    var lis = function (l) { det.innerHTML = l.slice(0, 20).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join(''); };
+    c.items.forEach(function (i) {
+      var v = val(A.m[i.item]);
+      if (isNaN(v)) err.push('Línea ' + i.item + ': escribe el monto solo con números y hasta dos decimales.');
+      else if (reb && v > Number(i.vigente)) err.push('Línea ' + i.item + ': la rebaja supera lo certificado vigente (S/ ' + fmtS(i.vigente) + ').');
+      else if (v > 0) items.push({ item: i.item, monto: String(v) });
+    });
+    if (!items.length && !err.length) err.push('Escribe el monto en al menos una línea.');
+    if (A.just.trim().length < 20) err.push('Escribe la justificación de la ' + nom + ' (mínimo 20 caracteres).');
+    if (err.length) { m.className = 'msg bad'; m.textContent = 'Revisa la ' + nom + ':'; lis(err); return; }
+    var dest = certRevisa(S.cc, c.via) ? 'OPP' : c.via, T = pinta();
+    if (!confirm('Se enviará a ' + dest + (dest === 'OPP' ? '' : ', que la deriva a OPP,') + ' la ' + nom + ' de ' + c.numero + ' por S/ ' + fmtS(T) + '. ¿Continuar?')) return;
+    b.disabled = true; m.className = 'msg'; m.textContent = 'Enviando…';
+    api('enviarCert', { base: c.numero, tipo: A.tipo, justificacion: A.just, items: items }).then(function (j) {
+      b.disabled = false;
+      if (!j.ok) { m.className = 'msg bad'; m.textContent = j.error || 'No se pudo enviar.'; lis(j.detalle || []); return; }
+      S.certAj = null; S.flashCert = j.numero + ' (' + nom + ' de ' + c.numero + ') enviada a ' + dest + ' por S/ ' + fmtS(j.total) + '.'; cargar();
+    }).catch(function () { b.disabled = false; m.className = 'msg bad'; m.textContent = 'Sin conexión: no se envió.'; });
+  };
 }
 function certItemHtml(c, acciones, visto, corrige) {
   var cls = c.estado === 'APROBADO' ? 'ok' : c.estado === 'OBSERVADO' ? 'bad' : 'info';
-  return '<div class="it"><div class="top"><b>' + esc(c.numero) + '</b><span class="chip info">' + esc(c.cc) + '</span><span class="chip ' + cls + '">' + esc(certEst(c)) + '</span><span class="hint">' + esc(c.fecha) + ' · ' + esc(c.solicitante) + '</span><span class="sp" style="flex:1"></span>' +
-    '<span class="num">' + c.items.length + (c.items.length === 1 ? ' línea' : ' líneas') + ' · S/ ' + fmtS(c.total) + '</span>' +
+  var aj = c.base ? CERT_TIPO[c.tipo] : '', tram = certEnTramite(c), ajs = (c.ajustes || []).filter(function (a) { return a.estado !== 'OBSERVADO'; }), vig = certVigente(c), puede = corrige && !aj && c.estado === 'APROBADO' && !tram;
+  return '<div class="it"><div class="top"><b>' + esc(c.numero) + '</b>' + (aj ? '<span class="chip warn">' + aj + ' de ' + esc(c.base) + '</span>' : '') + '<span class="chip info">' + esc(c.cc) + '</span><span class="chip ' + cls + '">' + esc(certEst(c)) + '</span><span class="hint">' + esc(c.fecha) + ' · ' + esc(c.solicitante) + '</span><span class="sp" style="flex:1"></span>' +
+    '<span class="num">' + c.items.length + (c.items.length === 1 ? ' línea' : ' líneas') + ' · S/ ' + fmtS(c.total) + (vig !== r2(c.total) ? ' · <b>vigente S/ ' + fmtS(vig) + '</b>' : '') + '</span>' +
     '<span class="acc2"><button class="btn sec sm" type="button" data-cx="' + esc(c.numero) + '">Excel</button>' + (c.estado === 'ENVIADO' || c.estado === 'APROBADO' ? '<button class="btn sec sm" type="button" data-cp="' + esc(c.numero) + '" title="Solicitud de CCP para la firma de ' + (c.via === 'OGRH' ? 'la OGRH' : 'la OA') + '">Anexo N° 04 (PDF)</button>' : '') +
     (corrige && c.estado === 'OBSERVADO' ? '<button class="btn sm" type="button" data-cr="' + esc(c.numero) + '">Corregir</button>' : '') +
+    (puede ? '<button class="btn sec sm" type="button" data-aa="' + esc(c.numero) + '" data-t="AMPLIACION">Ampliar</button>' + (vig > 0 ? '<button class="btn sec sm" type="button" data-aa="' + esc(c.numero) + '" data-t="REBAJA">Rebajar</button>' : '') : '') +
     (acciones ? '<button class="btn sm" type="button" data-cn="' + esc(c.numero) + '" data-e="' + (visto ? 'DERIVADO">Derivar a OPP' : 'APROBADO">Aprobar') + '</button><button class="btn sec sm" type="button" data-cn="' + esc(c.numero) + '" data-e="OBSERVADO">Observar</button>' : '') + '</span></div>' +
     (c.asunto ? '<div class="hint" style="margin-top:6px">' + esc(c.asunto) + '</div>' : '') +
     '<div class="hint" style="margin-top:4px">' + certRecursos(c.items).map(function (g) { return esc(g.recurso + ' · ' + g.clasificador) + ' <b class="num">S/ ' + fmtS(g.monto) + '</b>'; }).join(' · ') + '</div>' +
+    (ajs.length ? '<div class="hint" style="margin-top:4px">Ajustes: ' + ajs.map(function (a) { return CERT_TIPO[a.tipo] + ' ' + esc(a.numero) + ' <b class="num">S/ ' + fmtS(a.total) + '</b>' + (a.estado === 'APROBADO' ? '' : ' (en trámite)'); }).join(' · ') + '</div>' : '') +
     (c.justificacion ? '<div class="hint" style="margin-top:4px">Justificación: ' + esc(c.justificacion) + '</div>' : '') +
     (c.derivado && !certRevisa(c.cc, c.via) ? '<div class="hint" style="margin-top:4px">Derivada por ' + esc(c.via) + ' el ' + esc(c.derivado) + (c.siaf ? ' · N° CCP SIAF ' + esc(c.siaf) : '') + '</div>' : '') +
     (c.observacion ? '<div class="hint dn" style="margin-top:4px">Observación' + (c.observado_por ? ' de ' + esc(c.observado_por) : '') + ': ' + esc(c.observacion) + '</div>' : '') + '</div>';
@@ -3698,6 +3760,12 @@ function enlazarCertLista(box) {
   box.querySelectorAll('[data-cr]').forEach(function (b) {
     b.onclick = function () {
       var c = certNum(b.dataset.cr);
+      if (c.base) {
+        var tr = certEnTramite(certNum(c.base) || {}), mm = {};
+        if (tr) { alert(c.base + ' ya tiene un ajuste en trámite (' + tr.numero + ').'); return; }
+        c.items.forEach(function (i) { mm[i.item_base] = String(Math.abs(Number(i.monto))); }); abrirAjuste(c.base, c.tipo, mm, c.justificacion);
+        $('ajMsg').textContent = 'Corrige ' + c.numero + ' y envía: saldrá con un número nuevo.'; return;
+      }
       if (S.certL.length && !confirm('Se reemplazará el borrador actual por las líneas de ' + c.numero + '. ¿Continuar?')) return;
       S.certAs = c.asunto; S.certJu = c.justificacion;
       S.certL = c.items.map(function (i) { var l = nuevaLinea(); l.id_rec = i.id_rec; CERT_CAMPOS.forEach(function (k) { l[k] = i[k] == null ? '' : String(i[k]); }); return l; });
@@ -3705,6 +3773,7 @@ function enlazarCertLista(box) {
       $('ctMsg').className = 'msg'; $('ctMsg').textContent = 'Corrige las líneas de ' + c.numero + ' y envía: saldrá con un número nuevo.';
     };
   });
+  box.querySelectorAll('[data-aa]').forEach(function (b) { b.onclick = function () { abrirAjuste(b.dataset.aa, b.dataset.t); }; });
   box.querySelectorAll('[data-cx]').forEach(function (b) {
     b.onclick = function () {
       var c = certNum(b.dataset.cx);
@@ -3715,8 +3784,11 @@ function enlazarCertLista(box) {
     b.onclick = function () {
       var num = b.dataset.cn, est = b.dataset.e, obs = '', siaf = '';
       if (est === 'OBSERVADO') { obs = prompt('Observación para el área (' + num + '):', ''); if (obs === null) return; }
-      else if (est === 'DERIVADO') { siaf = prompt('Derivar ' + num + ' a OPP.\nN° de CCP del SIAF (opcional):', ''); if (siaf === null) return; siaf = siaf.trim(); if (siaf && !/^\d{1,10}$/.test(siaf)) { alert('El N° de CCP del SIAF solo lleva números (hasta 10 dígitos). No se derivó ' + num + '.'); return; } }
-      else if (!confirm('¿Aprobar la certificación ' + num + '?')) return;
+      else if (est === 'DERIVADO') { siaf = prompt('Derivar ' + num + ' a OPP.\nN° de CCP del SIAF (opcional):', (certNum(num) || {}).siaf || ''); if (siaf === null) return; siaf = siaf.trim(); if (siaf && !/^\d{1,10}$/.test(siaf)) { alert('El N° de CCP del SIAF solo lleva números (hasta 10 dígitos). No se derivó ' + num + '.'); return; } }
+      else {
+        var ca = certNum(num) || {};
+        if (!confirm(ca.base ? '¿Aprobar la ' + CERT_TIPO[ca.tipo].toLowerCase() + ' ' + num + ' de ' + ca.base + ' por S/ ' + fmtS(Math.abs(ca.total)) + '?' + (ca.tipo === 'REBAJA' ? '\n\nVerifica antes en el SIAF que ese monto no esté comprometido. Al aprobarla, el saldo queda disponible para el área.' : '') : '¿Aprobar la certificación ' + num + '?')) return;
+      }
       b.disabled = true;
       api('resolverCert', { numero: num, estado: est, observacion: obs, siaf: siaf }).then(function (j) {
         if (!j.ok) { b.disabled = false; alert(j.error || 'No se pudo registrar.'); return; }
@@ -3833,12 +3905,15 @@ function pdfCert(c) {
   var texto = function (t, est) { doc.setFont('helvetica', est || 'normal'); doc.setFontSize(7); doc.splitTextToSize(L(t), AN).forEach(function (l) { cabe(4); doc.text(l, MX, y + 3); y += 3.2; }); };
   var g = {}, ks = [], tot = 0;
   c.items.forEach(function (i) { var k = i.sec_func + '|' + i.fuente + '|' + i.clasificador; if (!g[k]) { g[k] = { s: i.sec_func, f: i.fuente, c: String(i.clasificador || '').split('.'), m: 0 }; ks.push(k); } g[k].m = r2(g[k].m + Number(i.monto || 0)); tot = r2(tot + Number(i.monto || 0)); });
+  // Ajuste: (a) es lo certificado antes en cada partida de la CCP y (b), la ampliación o rebaja
+  var aju = !!c.base, totA = 0;
+  if (aju) (c.previo || []).forEach(function (x) { var k = x.sec_func + '|' + x.fuente + '|' + x.clasificador; if (!g[k]) { g[k] = { s: x.sec_func, f: x.fuente, c: String(x.clasificador || '').split('.'), m: 0 }; ks.push(k); } g[k].a = Number(x.monto) || 0; totA = r2(totA + g[k].a); });
   ks.sort();
   tabla({ body: [['ANEXO N° 04\nSOLICITUD DE CERTIFICACIÓN DEL CRÉDITO PRESUPUESTARIO N° ______-' + c.anio]], styles: { fillColor: AZUL, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center', fontSize: 9, cellPadding: 2 } }); y += 3;
-  tabla({ body: [['PLIEGO:', '203: AUTORIDAD DE TRANSPORTE URBANO PARA LIMA Y CALLAO - ATU'], ['UNIDAD EJECUTORA:', '001: AUTORIDAD DE TRANSPORTE URBANO PARA LIMA Y CALLAO - ATU'], ['CENTRO DE COSTO:', L(c.cc + (c.uo && c.uo !== c.cc ? ' - ' + c.uo : ''))], ['CUI*:', c.cui || ''], ['SOLICITUD POI:', L(c.numero + (c.asunto ? ' - ' + c.asunto : ''))]], styles: { fontStyle: 'bold' }, columnStyles: { 0: { cellWidth: 42 } } }); y += 3;
+  tabla({ body: [['PLIEGO:', '203: AUTORIDAD DE TRANSPORTE URBANO PARA LIMA Y CALLAO - ATU'], ['UNIDAD EJECUTORA:', '001: AUTORIDAD DE TRANSPORTE URBANO PARA LIMA Y CALLAO - ATU'], ['CENTRO DE COSTO:', L(c.cc + (c.uo && c.uo !== c.cc ? ' - ' + c.uo : ''))], ['CUI*:', c.cui || ''], ['SOLICITUD POI:', L(c.numero + (aju ? ' - ' + CERT_TIPO[c.tipo].toUpperCase() + ' de ' + c.base : '') + (c.asunto ? ' - ' + c.asunto : ''))]], styles: { fontStyle: 'bold' }, columnStyles: { 0: { cellWidth: 42 } } }); y += 3;
   tabla({ head: [[{ content: 'N° DE CCP', rowSpan: 2 }, { content: 'SEC_FUN', rowSpan: 2 }, { content: 'FF', rowSpan: 2 }, { content: 'CLASIFICADOR DE GASTO', colSpan: 6 }, { content: 'MONTO A CERTIFICAR**', colSpan: 3 }], ['TT', 'GG', 'SGG', 'SGD', 'EG', 'EGD', 'Monto inicial\n(a)', 'Rebaja / Ampliación\nCCP (b)', 'Monto total CCP\nc = (a+b)']],
-    body: ks.map(function (k) { var x = g[k]; return [L(c.siaf), L(x.s), L(x.f)].concat([0, 1, 2, 3, 4, 5].map(function (n) { return x.c[n] || ''; }), [n2(x.m), '', n2(x.m)]); }),
-    foot: [[{ content: 'TOTAL', colSpan: 9 }, { content: n2(tot), styles: { halign: 'right' } }, { content: n2(0), styles: { halign: 'right' } }, { content: n2(tot), styles: { halign: 'right' } }]], showFoot: 'lastPage', styles: { halign: 'center', fontSize: 7.5 }, columnStyles: { 9: { halign: 'right', cellWidth: 28 }, 10: { halign: 'right', cellWidth: 26 }, 11: { halign: 'right', cellWidth: 28 } } });
+    body: ks.map(function (k) { var x = g[k]; return [L(c.siaf), L(x.s), L(x.f)].concat([0, 1, 2, 3, 4, 5].map(function (n) { return x.c[n] || ''; }), aju ? [n2(x.a), n2(x.m), n2(r2((x.a || 0) + x.m))] : [n2(x.m), '', n2(x.m)]); }),
+    foot: [[{ content: 'TOTAL', colSpan: 9 }, { content: n2(aju ? totA : tot), styles: { halign: 'right' } }, { content: n2(aju ? tot : 0), styles: { halign: 'right' } }, { content: n2(aju ? r2(totA + tot) : tot), styles: { halign: 'right' } }]], showFoot: 'lastPage', styles: { halign: 'center', fontSize: 7.5 }, columnStyles: { 9: { halign: 'right', cellWidth: 28 }, 10: { halign: 'right', cellWidth: 26 }, 11: { halign: 'right', cellWidth: 28 } } });
   y += 1;
   texto('De corresponder se solicitará documentación que sustente el cumplimiento de las disposiciones legales vigentes que regulen el objeto materia del compromiso, en concordancia con lo establecido en el numeral 12.1 del artículo 12 de la Directiva N° 0001-2024-EF/50.01 "Directiva para la Ejecución Presupuestaria" y su modificatoria.');
   texto('El principio de legalidad y el de presunción de veracidad son aplicables al Sistema Nacional de Presupuesto Público en el marco de lo dispuesto en el numeral 2.2 del artículo 2 del Decreto Legislativo N° 1440.');
