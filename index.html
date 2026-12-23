@@ -143,7 +143,7 @@ table.pnl tfoot td,table.pnl tfoot td.l{font-weight:600;background:var(--acc2)} 
 nav{overflow-x:auto;white-space:nowrap;max-width:100%}
 nav button{flex:0 0 auto}
 .ao-h{flex-wrap:wrap}
-.ao-h .nm{min-width:0;overflow-wrap:anywhere}
+.ao-h .nm{min-width:min(240px,100%);overflow-wrap:anywhere}
 .loading{position:fixed;inset:0;background:rgba(244,245,247,.6);display:flex;align-items:center;justify-content:center;font-weight:500;z-index:5}
 ul.det{margin:6px 0 0;padding-left:18px;color:var(--bad);font-size:13px}
 .hint{font-size:12px;color:var(--mut)}
@@ -731,6 +731,7 @@ function redAo(nombre, a) {
   return 'Revisa la redacción: la guía CEPLAN pide <b>sustantivo derivado de verbo + objeto directo</b> (por ejemplo «Supervisión de…», «Atención de…», «Elaboración de…»). La primera palabra es «' + esc(String(nombre).trim().split(/\s+/)[0]) + '».';
 }
 function chipCmn(r) {
+  if (r.cmn === 'ok' && r.cmn_nmp) return '<span class="chip info" title="Cuadraba con el CMN hasta que se aprobaron sus NMP. Falta actualizar el CMN.">Por NMP (' + r.cmn_nmp + ' AO)</span>';
   if (r.cmn === 'ok') return '<span class="chip ok" title="CMN cargado el ' + esc(r.cmn_fecha || '') + '">Cuadra</span>';
   if (r.cmn === 'dif') return '<span class="chip warn" title="CMN cargado el ' + esc(r.cmn_fecha || '') + '">Difiere' + (r.cmn_difs ? ' (' + r.cmn_difs + ' AO)' : '') + '</span>';
   return '<span class="chip neu">Sin CMN</span>';
@@ -760,6 +761,7 @@ function pintarCmn() {
     enlazarCmn(j);
   }).catch(function () { $('cmnBox').innerHTML = '<p class="empty">Sin conexión con el servidor.</p>'; });
 }
+function cmnNmpN(j, cc) { var o = {}; (j.nmp || []).forEach(function (x) { if (x.cc === cc) o[x.id_ao] = 1; }); return Object.keys(o).length; }
 function cmnResumen(j) {
   var rs = j.resumen || [], car = rs.filter(function (r) { return r.cargado; }).length;
   // Total: la diferencia compara solo los centros de costo que ya tienen CMN
@@ -768,7 +770,7 @@ function cmnResumen(j) {
   var dif = r2(T.c - T.pc);
   return '<div class="panel"><h2>Cuadre por centro de costo · ' + YS[0] + '</h2><p class="sub">' + car + ' de ' + rs.length + ' centros de costo tienen CMN del SIGA cargado. Programado POI = bienes, servicios y activos del PA 3. Haz clic en una fila para ver el detalle.</p>' +
     '<div class="tw"><table class="pnl cmn-t"><thead><tr><th class="l">Centro de costo</th><th>Programado POI ' + YS[0] + ' (S/)</th><th>CMN SIGA (S/)</th><th>Diferencia (S/)</th><th>AO que difieren</th><th>Metas sin vincular</th><th>CMN cargado</th></tr></thead><tbody>' +
-    rs.map(function (r) { var d = r2(+r.cmn - +r.prio); return '<tr data-cc="' + esc(r.cc) + '"><td class="l"><b>' + esc(r.cc) + '</b></td><td class="num">' + (+r.prio ? fmt(r.prio) : '—') + '</td><td class="num">' + (r.cargado ? fmt(r.cmn) : '—') + '</td><td class="num ' + (!r.cargado ? '' : Math.abs(d) <= 1 ? 'd0' : 'dn') + '">' + (r.cargado ? fmt2(d) : '—') + '</td><td class="num">' + (r.cargado ? r.difs : '—') + '</td><td class="num">' + (r.cargado ? r.sin_vinculo : '—') + '</td><td>' + (r.cargado ? '<span class="chip ' + (r.difs || r.sin_vinculo ? 'warn' : 'ok') + '">' + esc(r.fecha) + '</span>' : '<span class="chip neu">Sin CMN</span>') + '</td></tr>'; }).join('') +
+    rs.map(function (r) { var d = r2(+r.cmn - +r.prio), nn = cmnNmpN(j, r.cc); return '<tr data-cc="' + esc(r.cc) + '"><td class="l"><b>' + esc(r.cc) + '</b></td><td class="num">' + (+r.prio ? fmt(r.prio) : '—') + '</td><td class="num">' + (r.cargado ? fmt(r.cmn) : '—') + '</td><td class="num ' + (!r.cargado ? '' : Math.abs(d) <= 1 ? 'd0' : 'dn') + '">' + (r.cargado ? fmt2(d) : '—') + '</td><td class="num">' + (r.cargado ? r.difs + (nn ? '<div class="uo">+' + nn + ' por NMP</div>' : '') : '—') + '</td><td class="num">' + (r.cargado ? r.sin_vinculo : '—') + '</td><td>' + (r.cargado ? '<span class="chip ' + (r.difs || r.sin_vinculo ? 'warn' : 'ok') + '">' + esc(r.fecha) + '</span>' : '<span class="chip neu">Sin CMN</span>') + '</td></tr>'; }).join('') +
     '</tbody>' + (rs.length ? '<tfoot><tr><td class="l">Total</td><td class="num">' + fmt(T.p) + (sin.length && T.pc !== T.p ? '<div class="uo">con CMN: ' + fmt(T.pc) + '</div>' : '') + '</td><td class="num">' + fmt(T.c) + '</td><td class="num ' + (Math.abs(dif) <= 1 ? 'd0' : 'dn') + '">' + fmt2(dif) + '</td><td class="num">' + T.x + '</td><td class="num">' + T.v + '</td><td>' + car + ' de ' + rs.length + '</td></tr></tfoot>' : '') + '</table></div>' +
     (sin.length && T.pc !== T.p ? '<p class="hint">La diferencia total solo cuenta los centros de costo con CMN cargado; no incluye ' + esc(sin.map(function (r) { return r.cc; }).join(', ')) + '.</p>' : '') + '</div>';
 }
@@ -777,17 +779,20 @@ function cmnCentro(j) {
   var fs = (j.filas || []).filter(function (f) { return String(f.anio) === Y; }), car = yrs.indexOf(Y) >= 0;
   var aos = {}; (S.data.aos || []).forEach(function (a) { aos[a.id_ao] = a; });
   var grupos = {}; fs.forEach(function (f) { var k = f.id_ao || ('meta ' + f.meta); (grupos[k] = grupos[k] || []).push(f); });
-  var T = { p: 0, n: 0, c: 0, d: 0, x: 0 }; fs.forEach(function (f) { var e = estCmn(f, car); T.p += +f.prio; T.c += +f.cmn; T.d += Math.abs(e[2]); if (e[0] === 'warn') T.x++; });
+  var nmps = {}; if (Y === YS[0]) (j.nmp || []).forEach(function (x) { nmps[x.id_ao + '|' + ck(x.clasificador)] = x.notas; });
+  var est = function (f) { var e = estCmn(f, car), nt = nmps[f.id_ao + '|' + ck(f.clasificador)]; return e[0] === 'warn' && nt ? ['info', 'Falta actualizar el CMN por ' + nt, e[2]] : e; }, hayNmp = Object.keys(nmps).length;
+  var T = { p: 0, n: 0, c: 0, d: 0, x: 0 }; fs.forEach(function (f) { var e = est(f); T.p += +f.prio; T.c += +f.cmn; if (e[0] === 'warn') { T.d += Math.abs(e[2]); T.x++; } });
   var cab = '<div class="panel"><h2>Cuadre POI – CMN · ' + esc(S.cc || (S.sesion && S.sesion.cc) || '') + '</h2><p class="sub">' +
     (yrs.length ? 'CMN del SIGA cargado para ' + yrs.join(', ') + '. El cuadre compara el CMN con lo programado en el PA 3, con tolerancia de S/ 1.' : 'Aún no se ha cargado el CMN del SIGA para este centro de costo. Mientras tanto se muestra el costeo del POI que irá al CMN. Registra el código de ítem SIGA de cada recurso en el PA 3 para facilitar el cruce.') + '</p>' +
     '<div class="yrs" role="tablist">' + YS.map(function (y) { return '<button type="button" data-cy="' + y + '" class="' + (y === Y ? 'on' : '') + '">' + y + (yrs.indexOf(y) >= 0 ? ' ✓' : '') + '</button>'; }).join('') + '</div>' +
-    '<div class="cmn-k"><div><span>Programado POI ' + Y + '</span><b class="num">S/ ' + fmt(T.p) + '</b></div><div><span>CMN SIGA</span><b class="num">' + (car ? 'S/ ' + fmt(T.c) : '—') + '</b></div><div><span>Por cuadrar</span><b class="num ' + (!car ? '' : T.x ? 'dn' : 'd0') + '">' + (!car ? '—' : T.x ? T.x + (T.x === 1 ? ' partida' : ' partidas') + ' · S/ ' + fmt(T.d) : 'Todo cuadra') + '</b></div></div>';
+    '<div class="cmn-k"><div><span>Programado POI ' + Y + '</span><b class="num">S/ ' + fmt(T.p) + '</b></div><div><span>CMN SIGA</span><b class="num">' + (car ? 'S/ ' + fmt(T.c) : '—') + '</b></div><div><span>Por cuadrar</span><b class="num ' + (!car ? '' : T.x ? 'dn' : 'd0') + '">' + (!car ? '—' : T.x ? T.x + (T.x === 1 ? ' partida' : ' partidas') + ' · S/ ' + fmt(T.d) : hayNmp ? 'Solo por NMP' : 'Todo cuadra') + '</b></div></div>' +
+    (hayNmp ? '<p class="hint">' + hayNmp + (hayNmp === 1 ? ' partida difiere' : ' partidas difieren') + ' solo por notas de modificación aprobadas. No deja incompleta la actividad: coordina con Abastecimiento la actualización del CMN.</p>' : '');
   if (!fs.length) return cab + '<p class="empty">No hay bienes, servicios ni activos programados para ' + Y + '.</p></div>';
   return cab + '<div class="tw"><table class="cmn-t"><thead><tr><th class="l">Clasificador</th><th>Programado POI (S/)</th><th>CMN SIGA (S/)</th><th>Diferencia (S/)</th><th>Estado</th></tr></thead><tbody>' +
     Object.keys(grupos).map(function (k) {
       var a = aos[k], tit = a ? '<b>' + esc(k) + '</b> · ' + esc(a.nombre_ao || a.finalidad) + ' <span class="hint">meta ' + esc(grupos[k][0].meta || '') + '</span>' : '<b>Meta ' + esc(grupos[k][0].meta || '?') + ' del CMN</b> <span class="hint">no coincide con ninguna actividad (sec_func) de este centro de costo</span>';
       return '<tr class="grp"><td class="l" colspan="5">' + tit + '</td></tr>' + grupos[k].map(function (f) {
-        var e = estCmn(f, car), tot = r2(+f.prio), d = e[2];
+        var e = est(f), tot = r2(+f.prio), d = e[2];
         return '<tr><td class="l mono">' + esc(f.clasificador) + (f.desc ? ' <span class="hint">' + esc(f.desc) + '</span>' : '') + '</td><td class="num"><b>' + fmt2(tot) + '</b></td><td class="num">' + (car ? fmt2(f.cmn) + (f.items ? ' <span class="hint">(' + f.items + ' ítems)</span>' : '') : '—') + '</td><td class="num ' + (car ? (e[0] === 'ok' ? 'd0' : 'dn') : '') + '">' + (car ? fmt2(d) : '—') + '</td><td><span class="chip ' + e[0] + '">' + e[1] + '</span></td></tr>';
       }).join('');
     }).join('') + '</tbody></table></div></div>';
@@ -1614,7 +1619,13 @@ function faltasTxt(aos) {
   var t = Object.keys(n).filter(function (k) { return n[k]; }).map(function (k) { return k + ' (' + n[k] + ')'; });
   return t.length ? 'Falta ' + t.join(', ') + (n['prioridad'] ? ' · la prioridad la define el Grupo de Trabajo' : '') : '';
 }
+// Notas aprobadas que hacen que la actividad ya no cuadre con el CMN: solo es un aviso, no la deja incompleta
+function cmnNmp(id) { var x = ((S.data.cmn || {}).nmp_aos || []).find(function (q) { return q.id_ao === id; }); return x ? x.notas : ''; }
 function chipAo(a) {
+  var nt = cmnNmp(a.id_ao);
+  return chipAoEst(a) + (nt ? ' <span class="chip info" title="Falta actualizar el CMN por ' + esc(nt) + '. Coordínalo con Abastecimiento.">CMN por actualizar</span>' : '');
+}
+function chipAoEst(a) {
   var e = estadoAo(a);
   if (e.ok) return '<span class="chip ok">Completa</span>';
   var f = []; if (!e.ficha) f.push('PA 1'); if (!e.pri) f.push('prioridad'); if (!e.fisica) f.push('PA 2 (sin meta ' + YS[0] + ')'); if (!e.cuadra) f.push('PA 3'); if (!e.cmn) f.push('cuadre CMN');
@@ -1656,7 +1667,9 @@ function pintarPanel() {
   var pctTxt = pctTecho;
   var faltan = rows.filter(function (r) { return !r.cargadas; }).map(function (r) { return { t: r.cc + (r.metas_ley ? '' : ' (sin presupuesto ' + YS[0] + ')'), nom: r.uo }; });
   var nmpE = S.data.nmp_enviadas || rows.filter(function (r) { return r.nmp_pendientes; }).map(function (r) { return { cc: r.cc, n: r.nmp_pendientes, pend: r.nmp_pendientes }; });
-  var cer = S.data.cert_bandeja || [], cerS = 0, cerP = 0, cerV = 0, cg = {}, cerE;
+  var cer = S.data.cert_bandeja || [], cerS = 0, cerP = 0, cerV = 0, cg = {}, cerE, cerO = cer.filter(function (c) { return c.estado === 'OBSERVADO'; }).length;
+  // Las observadas no suman: el área las corrige y envía con otro número, y contarían dos veces
+  cer = cer.filter(function (c) { return c.estado !== 'OBSERVADO'; });
   cer.forEach(function (c) { cerS += +c.total || 0; if (c.estado === 'ENVIADO') cerP++; if (c.estado === 'POR DERIVAR') cerV++; (cg[c.cc] = cg[c.cc] || { cc: c.cc, n: 0 }).n++; });
   cerE = Object.keys(cg).sort().map(function (k) { return cg[k]; });
   $('kpis').innerHTML =
@@ -1664,7 +1677,7 @@ function pintarPanel() {
     '<div class="kpi"><div class="l">Actividades operativas cargadas</div><div class="v">' + T.aoiC + ' de ' + T.aoi + '</div><div class="s">' + (T.metC < T.met ? T.metC + ' de ' + T.met : T.met) + ' metas (sec_func) cargadas · ' + T.comp + ' completas</div></div>' +
     '<div class="kpi k-prio"><div class="l">Programado ' + YS[0] + '</div><div class="v num">S/ ' + fmt(T.prog) + '</div><div class="s">' + pctTxt(T.prog, T.apm) + ' del techo (S/ ' + fmt(T.apm) + ')</div><div class="bar"><i style="width:' + pct(T.prog, T.apm) + '%"></i></div></div>' +
     '<div class="kpi"><div class="l">NMP por revisar</div><div class="v">' + T.nmp + '</div><div class="s">' + (T.nmp ? 'Por revisar: ' + ccLista(ccConteo(nmpE, 'pend')) + ' · ver pestaña Bandeja' : 'Sin pendientes') + '</div><div class="s">' + (nmpE.length ? 'Enviaron notas: ' + ccLista(ccConteo(nmpE, 'n')) : 'Ningún centro de costo ha enviado notas') + '</div></div>' +
-    '<div class="kpi"><div class="l">Certificaciones solicitadas</div><div class="v">' + cer.length + '</div><div class="s">' + (cer.length ? 'S/ ' + fmt(cerS) + ' · ' + (cerP ? cerP + ' por atender · ver pestaña Bandeja' : cerV ? 'nada por atender' : 'todas atendidas') + (cerV ? ' · ' + cerV + ' en OA u OGRH' : '') : 'Sin solicitudes') + '</div><div class="s">' + (cer.length ? 'Solicitaron: ' + ccLista(ccConteo(cerE, 'n')) : 'Ningún centro de costo ha solicitado certificación') + '</div></div>';
+    '<div class="kpi"><div class="l">Certificaciones solicitadas</div><div class="v">' + cer.length + '</div><div class="s">' + (cer.length ? 'S/ ' + fmt(cerS) + ' · ' + (cerP ? cerP + ' por atender · ver pestaña Bandeja' : cerV ? 'nada por atender' : 'todas atendidas') + (cerV ? ' · ' + cerV + ' en OA u OGRH' : '') : cerO ? 'Sin solicitudes vigentes' : 'Sin solicitudes') + (cerO ? ' · ' + cerO + (cerO === 1 ? ' observada, no suma' : ' observadas, no suman') : '') + '</div><div class="s">' + (cer.length ? 'Solicitaron: ' + ccLista(ccConteo(cerE, 'n')) : cerO ? '' : 'Ningún centro de costo ha solicitado certificación') + '</div></div>';
   S.pf = S.pf || 'todos'; S.pq = S.pq || '';
   var etq = { sin: '<span class="chip warn">Sin carga</span>', proc: '<span class="chip info">En proceso</span>', ok: '<span class="chip ok">Completo</span>', nada: '<span class="chip">Sin presupuesto</span>' };
   var cnt = { todos: rows.length, sin: 0, proc: 0, ok: 0, nada: 0 }; rows.forEach(function (r) { cnt[estPanel(r)]++; });
