@@ -49,3 +49,4 @@
 46. `49_historial_sin_ruido.sql` – **Historial sin ruido** (23/12/2026): ya no registra como cambio un dato que pasa de nulo a texto en blanco.
 47. `50_nmp_meta_pei.sql` – **Correcciones de las pruebas con todas las áreas** (23/12/2026): versión del POI sin repetirse al aprobar varias NMP a la vez; la fila de la meta (PA 2) sigue a sus tareas representativas; no se guarda un recurso por debajo de lo certificado; una página abierta antes de un cambio no lo borra al guardar; el PEI reconoce el código de la AEI con o sin prefijo; historial con total anual y búsqueda por N° de NMP completa.
 48. `51_seguimiento_siaf.sql` – **Seguimiento con el SIAF** (23/12/2026). PENDIENTE en el POI real: por ahora solo está en la copia de prueba (`prueba/seguimiento.js`).
+49. `52_seguimiento_recursos.sql` – **Seguimiento hasta el recurso** por N° de CCP (PCA y Formato H del HOGI). PENDIENTE en el POI real, igual que el 51.
