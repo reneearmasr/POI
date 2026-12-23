@@ -2606,15 +2606,38 @@ function filasA01() {
       producto: a.cod_producto || '', actividad: String(a.actividad_efp || '').split('.')[0], finalidad: a.finalidad || '', um: a.unidad_medida || '',
       meta_antes: Number(a['meta_' + YS[0]]) || 0, meta_despues: metaDesp(p.id_ao),
       pim: Number(p.programado_vigente) || 0, certificado: Number(p.certificado) || 0, saldo: Number(p.saldo) || 0,
-      disp: r2((Number(p.saldo) || 0) - (Number(p.anulacion_en_revision) || 0) - (Number(p.cert_pend) || 0)), credito: Math.max(n, 0), anulacion: Math.max(-n, 0) });
+      disp: r2((Number(p.saldo) || 0) - (Number(p.anulacion_en_revision) || 0) - (Number(p.cert_pend) || 0)), credito: Math.max(n, 0), anulacion: Math.max(-n, 0), restringida: !!p.restringida });
   });
   return out;
 }
 function porFuente(fs) { var g = [], ix = {}; fs.forEach(function (f) { if (!(f.ff in ix)) { ix[f.ff] = g.length; g.push({ ff: f.ff, filas: [] }); } g[ix[f.ff]].filas.push(f); }); return g; }
+// Un cuadro por fuente y, si hay partidas restringidas, otro aparte para ellas (Pautas, num. 8.2.6 e)
+function porFormato(fs) {
+  var out = [];
+  porFuente(fs).forEach(function (g) {
+    var dif = r2(g.filas.reduce(function (s, f) { return s + (+f.credito || 0) - (+f.anulacion || 0); }, 0)), hay = g.filas.some(function (f) { return f.restringida; });
+    [false, true].forEach(function (x) {
+      var l = g.filas.filter(function (f) { return !!f.restringida === x; });
+      if (l.length) out.push({ ff: g.ff, filas: l, dif: dif, tit: g.ff + (hay ? ' · ' + (x ? 'Partidas restringidas' : 'Partidas no restringidas') : '') });
+    });
+  });
+  return out;
+}
+// Prohibiciones de las Pautas (num. 8.2.2 y 8.4); el servidor aplica las mismas
+function reglasNmp(fs) {
+  var errs = [];
+  porFuente(fs).forEach(function (g) {
+    var net = function (ok) { return r2(g.filas.reduce(function (s, f) { return s + (ok(f) ? f.credito - f.anulacion : 0); }, 0)); };
+    var cap = net(function (f) { return /^2\.[67]\./.test(f.clasificador); }), pp = net(function (f) { return f.categoria === '0148'; }), ac = net(function (f) { return f.categoria === '9001'; });
+    if (cap < 0) errs.push('Fuente ' + g.ff + ': S/ ' + fmt2(-cap) + ' de gasto de capital financian gasto corriente; no está permitido (D. Leg. 1440, art. 48.1).');
+    if (pp < 0 && ac > 0) errs.push('Fuente ' + g.ff + ': S/ ' + fmt2(Math.min(-pp, ac)) + ' del programa 0148 habilitan Acciones Centrales (9001); no está permitido.');
+  });
+  return errs;
+}
 function pintarA01() {
   var fs = filasA01(), box = $('nA01');
   if (!fs.length) { box.innerHTML = '<p class="empty">Aún no hay variaciones: cambia los montos de los recursos en el Anexo 03.</p>'; return; }
-  box.innerHTML = porFuente(fs).map(function (g) {
+  box.innerHTML = porFormato(fs).map(function (g) {
     var T = { pim: 0, cert: 0, sal: 0, c: 0, a: 0 };
     var rows = g.filas.map(function (f) {
       T.pim += f.pim; T.cert += f.certificado; T.sal += f.saldo; T.c += f.credito; T.a += f.anulacion;
@@ -2627,10 +2650,11 @@ function pintarA01() {
         '<td style="text-align:left">' + (exc ? '<span class="chip bad">Supera el saldo disponible (S/ ' + fmt2(f.disp) + ')</span>' : ent ? '<span class="chip bad">Debe ser monto entero</span>' : '') + '</td></tr>';
     }).join('');
     var d = r2(T.c - T.a);
-    return '<div class="tw" style="margin-bottom:10px"><table class="a01"><caption>Fuente: ' + esc(g.ff) + '</caption><thead><tr><th class="l">Actividad</th><th style="text-align:left">Clasificador</th><th>Meta física</th><th>PIM inicial (a)</th><th>Certificado (b)</th><th>Saldo c = a−b</th><th>Crédito (d)</th><th>Anulación (e)</th><th>PIM final a+d−e</th><th></th></tr></thead><tbody>' + rows +
+    return '<div class="tw" style="margin-bottom:10px"><table class="a01"><caption>Fuente: ' + esc(g.tit) + '</caption><thead><tr><th class="l">Actividad</th><th style="text-align:left">Clasificador</th><th>Meta física</th><th>PIM inicial (a)</th><th>Certificado (b)</th><th>Saldo c = a−b</th><th>Crédito (d)</th><th>Anulación (e)</th><th>PIM final a+d−e</th><th></th></tr></thead><tbody>' + rows +
       '<tr class="tot"><td class="l">Total</td><td></td><td></td><td class="num">' + fmt2(T.pim) + '</td><td class="num">' + fmt2(T.cert) + '</td><td class="num">' + fmt2(T.sal) + '</td><td class="num">' + fmt2(T.c) + '</td><td class="num">' + fmt2(T.a) + '</td><td class="num">' + fmt2(r2(T.pim + T.c - T.a)) + '</td>' +
-      '<td style="text-align:left">' + (d === 0 ? '<span class="chip ok">Cuadra: PIM inicial = PIM final</span>' : '<span class="chip bad">Diferencia S/ ' + fmt2(d) + '</span>') + '</td></tr></tbody></table></div>';
-  }).join('');
+      '<td style="text-align:left">' + (d === 0 ? '<span class="chip ok">Cuadra: PIM inicial = PIM final</span>' : g.dif === 0 ? '<span class="chip ok">Cuadra con el otro cuadro de la fuente</span>' : '<span class="chip bad">Diferencia S/ ' + fmt2(d) + '</span>') + '</td></tr></tbody></table></div>';
+  }).join('') + reglasNmp(fs).map(function (e) { return '<p class="msg bad" style="margin:4px 0">' + esc(e) + '</p>'; }).join('') +
+    (fs.some(function (f) { return f.restringida; }) ? '<p class="hint">Las partidas restringidas tienen límites en la Ley de Presupuesto para anularse o habilitarse: sustenta el caso. OPP lo revisa.</p>' : '');
 }
 
 // Anexo 03: recursos de la actividad, agrupados por tarea
@@ -2833,6 +2857,7 @@ function nmpErrores() {
     var c = r2(g.filas.reduce(function (s, f) { return s + f.credito; }, 0)), a = r2(g.filas.reduce(function (s, f) { return s + f.anulacion; }, 0));
     if (c !== a) errs.push('Fuente ' + g.ff + ': créditos S/ ' + fmt2(c) + ' y anulaciones S/ ' + fmt2(a) + ' deben ser iguales.');
   });
+  errs = errs.concat(reglasNmp(fs));
   st.nuevos.filter(function (n) { return st.aos.indexOf(n.id_ao) >= 0; }).forEach(function (n, i) {
     if (!n.nombre.trim() || !n.llave || !n.tarea) errs.push('Recurso nuevo ' + (i + 1) + ': completa descripción, partida y tarea.');
     if (!sum12(n.m)) errs.push('Recurso nuevo ' + (i + 1) + ': programa al menos un mes.');
@@ -2919,6 +2944,7 @@ function cargarJsPDF(cb, mal) {
   sig();
 }
 var CATEG = { '0148': 'REDUCCIÓN DEL TIEMPO, INSEGURIDAD Y COSTO AMBIENTAL EN EL TRANSPORTE URBANO', '9001': 'ACCIONES CENTRALES', '9002': 'ASIGNACIONES PRESUPUESTARIAS QUE NO RESULTAN EN PRODUCTOS' };
+function NOTA_SEP(D) { return (D.filas || []).some(function (f) { return f.restringida; }) ? ', sumando los cuadros de partidas restringidas y no restringidas de la misma fuente' : ''; }
 var NOTA_ART = '(1) Para el caso de modificaciones entre proyectos (Anulación y Habilitación), debe contener un Informe que detalle los requisitos establecidos en la Ley de Presupuesto del Sector Público vigente y su Lineamiento.';
 var NOTA_CONV = 'La aprobación de la nota de modificación presupuestaria no convalida los actos y acciones que realice el área usuaria con inobservancia de los requisitos esenciales y formalidades impuestas por las normas legales en la utilización de los recursos públicos asignados.';
 function pdfTxt(t) { return String(t == null ? '' : t).normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u2022\u25CF\u25AA\u2023]/g, '-').replace(/\u2026/g, '...').replace(/\u2192/g, '->').replace(/\t/g, ' ').replace(/\r/g, '').replace(/[^\n\x20-\x7E\u00A0-\u00FF]/g, ''); }
@@ -2946,7 +2972,7 @@ function pdfNmp(D) {
   // Anexo 01
   titulo('ANEXO N° 01', 'SOLICITUD DE NOTA MODIFICACIÓN PRESUPUESTARIA');
   ficha([['Unidad Ejecutora:', '001: AUTORIDAD DE TRANSPORTE URBANO PARA LIMA Y CALLAO - ATU'], ['Unidad Orgánica:', uo + (uo !== D.cc ? ' - ' + D.cc : '')], ['N° de solicitud:', D.numero + '   ·   Fecha: ' + D.fecha]]);
-  porFuente(D.filas || []).forEach(function (g) {
+  porFormato(D.filas || []).forEach(function (g) {
     var T = { p: 0, c: 0, d: 0, e: 0 };
     var cuerpo = g.filas.map(function (f) {
       var cs = String(f.clasificador || '').split('.'), P = +f.pim || 0, C = +f.certificado || 0, d = +f.credito || 0, e = +f.anulacion || 0;
@@ -2954,7 +2980,7 @@ function pdfNmp(D) {
       return [L(D.cc), L(f.sec_func), cod(f.categoria, CATEG[f.categoria]), cod(f.producto, f.producto_nombre), cod(f.actividad, f.actividad_nombre)].concat([0, 1, 2, 3, 4, 5].map(function (k) { return cs[k] || ''; }), [n2(P), n2(C), n2(P - C), d ? n2(d) : '', e ? n2(e) : '', n2(P + d - e)]);
     });
     cabe(45);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text(L('Fuente de Financiamiento*:  ' + g.ff), MX, y + 3); y += 5;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text(L('Fuente de Financiamiento*:  ' + g.tit), MX, y + 3); y += 5;
     var c2 = function (t, cs, rs) { return { content: t, colSpan: cs || 1, rowSpan: rs || 1 }; };
     tabla({ head: [[c2('Centro de Costo', 1, 3), c2('Sec_func', 1, 3), c2('ESTRUCTURA FUNCIONAL PROGRAMÁTICA', 3), c2('Clasificador de gastos', 6, 2), c2('PIM Inicial', 1, 2), c2('Monto Certificado', 1, 2), c2('Saldo por certificar', 1, 2), c2('Modificación**', 2), c2('PIM Final', 1, 2)],
       [c2('CATEGORÍA PRESUPUESTAL', 1, 2), c2('PRODUCTO/ PROYECTO', 1, 2), c2('ACTIVIDAD/ACCIÓN DE INVERSIÓN', 1, 2), 'Crédito', 'Anulación'],
@@ -2965,7 +2991,7 @@ function pdfNmp(D) {
   });
   texto('* En caso la solicitud de modificación presupuestal involucre más de una fuente de financiamiento presentar un cuadro por cada fuente de financiamiento', 'italic');
   texto('** La anulación no puede ser mayor al saldo disponible por cada clasificador de gastos. Además, los montos de crédito y anulación deben ser enteros.', 'italic');
-  texto('Nota: A nivel totales, el PIM inicial debe ser igual al PIM final', 'italic'); y += 2;
+  texto('Nota: A nivel totales, el PIM inicial debe ser igual al PIM final' + NOTA_SEP(D), 'italic'); y += 2;
   [['JUSTIFICACIÓN Y SUSTENTO TÉCNICO DEL CRÉDITO SOLICITADO (1)', D.sustento_credito], ['JUSTIFICACIÓN Y SUSTENTO TÉCNICO DE LA ANULACIÓN SOLICITADA (1)', D.sustento_anulacion]].forEach(function (j) {
     cabe(18);
     tabla({ head: [[{ content: j[0], styles: { halign: 'left' } }]], body: [[{ content: L(j[1]), styles: { minCellHeight: 10, valign: 'top' } }]], rowPageBreak: 'auto', styles: { fontSize: 7.5 } }); y += 2;
@@ -3073,11 +3099,11 @@ function xlsNmp(D) {
   area(w1, 'C4:O4', { v: '001: AUTORIDAD DE TRANSPORTE URBANO PARA LIMA Y CALLAO - ATU', font: 'Arial', b: true, box: true }, true);
   area(w1, 'Q4:U4', { v: (D.numero ? 'N° ' + D.numero + (D.estado && D.estado !== 'APROBADO' ? ' (' + D.estado + ')' : '') : 'BORRADOR') + ' · ' + cc + ' · ' + (D.fecha || ''), font: 'Arial', size: 9, h: 'right' }, true);
   var fila = 5, H = { fill: GR, b: true, h: 'center', wrap: true, box: true };
-  var grupos = porFuente(D.filas || []);
-  if (!grupos.length) grupos = [{ ff: '', filas: [] }];
+  var grupos = porFormato(D.filas || []);
+  if (!grupos.length) grupos = [{ tit: '', filas: [] }];
   grupos.forEach(function (g) {
     area(w1, 'A' + fila, { v: 'Fuente de Financiamiento*:', font: 'Arial', b: true });
-    area(w1, 'C' + fila + ':O' + fila, { v: g.ff, font: 'Arial', b: true, box: true }, true);
+    area(w1, 'C' + fila + ':O' + fila, { v: g.tit, font: 'Arial', b: true, box: true }, true);
     var h = fila + 2, h1 = h + 1, h2 = h + 2;
     w1.getRow(h1).height = 27;
     area(w1, 'A' + h + ':A' + h2, Object.assign({ v: 'Centro de Costo' }, H), true);
@@ -3118,7 +3144,7 @@ function xlsNmp(D) {
   });
   area(w1, 'A' + (fila - 1), { v: '* En caso la solicitud de modificación presupuestal involucre más de una fuente de financiamiento presentar un cuadro por cada fuente de financiamiento', size: 10, i: true });
   area(w1, 'A' + fila, { v: '** La anulación no puede ser mayor al saldo disponible por cada clasificador de gastos. Además, los montos de crédito y anulación deben ser enteros.', size: 10, i: true });
-  w1.getCell('A' + (fila + 1)).value = { richText: [{ text: 'Nota', font: { name: 'Calibri', size: 10, bold: true, italic: true } }, { text: ' : A nivel totales, el PIM inicial debe ser igual al PIM final', font: { name: 'Calibri', size: 10, italic: true } }] };
+  w1.getCell('A' + (fila + 1)).value = { richText: [{ text: 'Nota', font: { name: 'Calibri', size: 10, bold: true, italic: true } }, { text: ' : A nivel totales, el PIM inicial debe ser igual al PIM final' + NOTA_SEP(D), font: { name: 'Calibri', size: 10, italic: true } }] };
   fila += 3;
   [['JUSTIFICACIÓN Y SUSTENTO TÉCNICO DEL CRÉDITO SOLICITADO (1)', D.sustento_credito], ['JUSTIFICACIÓN Y SUSTENTO TÉCNICO DE LA ANULACIÓN SOLICITADA (1)', D.sustento_anulacion]].forEach(function (j) {
     area(w1, 'A' + fila + ':U' + fila, { v: j[0], fill: GR, b: true, box: true }, true);
@@ -3885,7 +3911,8 @@ function pintarBandeja() {
   var l = S.data.bandeja || [];
   $('nBandeja').innerHTML = l.length ? l.map(function (n) {
     return '<div class="it"><div class="top"><b>' + esc(n.numero) + '</b><span class="chip info">' + esc(n.cc) + '</span><span class="hint">' + esc(n.fecha) + ' · ' + esc(n.solicitante || '') + '</span><span class="sp" style="flex:1"></span><span class="num">S/ ' + fmt(n.credito) + '</span>' +
-      '<span class="acc"><button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Anexos</button><button class="btn sm" type="button" data-n="' + esc(n.numero) + '" data-e="APROBADO">Aprobar</button><button class="btn sec sm" type="button" data-n="' + esc(n.numero) + '" data-e="OBSERVADO">Observar</button></span></div></div>';
+      '<span class="acc"><button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Anexos</button><button class="btn sm" type="button" data-n="' + esc(n.numero) + '" data-e="APROBADO">Aprobar</button><button class="btn sec sm" type="button" data-n="' + esc(n.numero) + '" data-e="OBSERVADO">Observar</button></span></div>' +
+      ((n.restringidas || []).length ? '<div class="hint" style="margin-top:6px"><span class="chip warn">Partidas restringidas</span> ' + esc(n.restringidas.join(', ')) + ' · verifica los límites de la Ley de Presupuesto antes de aprobar.</div>' : '') + '</div>';
   }).join('') : '<p class="empty">No hay solicitudes pendientes.</p>';
   enlazarXls($('nBandeja'));
   $('nBandeja').querySelectorAll('button[data-n]').forEach(function (b) {
