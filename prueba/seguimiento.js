@@ -244,6 +244,54 @@
   var bEje = document.querySelector('nav button[data-t="seg"]');
   bEje.textContent = 'Ejecución'; bEje.addEventListener('click', abre);
   pestana('sgm', 'tSgm', 'Seguimiento', $('tSeg').innerHTML);
-  pestana('rep', 'tRep', 'Reportes', '<div class="panel"><h2>Reportes del POI</h2><p class="empty">Apartado en preparación.</p></div>');
-  var b0 = pintarBandeja; pintarBandeja = function () { b0.apply(this, arguments); if (!$('tSeg').classList.contains('hidden')) abre(); };
+  // Reportes: botones de descarga por grupo. Para agregar uno: [título, qué contiene, texto del botón, función, solo OPP]
+  function repPoi(armar, btn) {
+    // Todo lo programado de la unidad (o de todas), sin los filtros de Programación
+    btn.disabled = true; var fin = function (e) { btn.disabled = false; aviso(e ? 'No se pudo generar: ' + (e.message || e) : '', e); };
+    aviso('Preparando el Excel…');
+    pmCargar().then(function (d) {
+      var rs = d.pd.h.filter(function (o) { return o.rec && (!S.cc || o.uo === S.cc); });
+      if (!rs.length) throw new Error('no hay recursos programados.');
+      cargarExcelJS(function () { Promise.resolve().then(function () { return armar(rs); }).then(function () { fin(); }, fin); });
+      setTimeout(function () { if (!window.ExcelJS) fin(new Error('revisa tu conexión.')); }, 20000);
+    }).catch(fin);
+  }
+  function aviso(x, mal) { var m = $('tRep').querySelector('[role="status"]'); m.className = 'msg' + (mal ? ' bad' : ''); m.textContent = x; }
+  // Las descargas de la pestaña CMN escriben su avance en #repMsg: se les presta el de esta pestaña
+  function presta(f) { return function () { document.querySelectorAll('#repMsg').forEach(function (e) { e.removeAttribute('id'); }); $('tRep').querySelector('[role="status"]').id = 'repMsg'; aviso(''); f(); }; }
+  function repEje(btn) {
+    btn.disabled = true; aviso('Preparando la ejecución…'); abre(); var n = 0, h = setInterval(function () {
+      if (!D && ++n < 150) return;
+      clearInterval(h); btn.disabled = false;
+      if (!D || D.error) return aviso((D && D.error) || 'Sin conexión.', true);
+      if (!D.filas.length) return aviso('Todavía no hay ejecución del SIAF para descargar.', true);
+      aviso(''); excel();
+    }, 200);
+  }
+  function repPlan() { if (!(S.data.plan || []).length) return aviso('No hay intervenciones del Plan de gestión vinculadas.', true); aviso(''); cargarXlsx(function () { var x = S.planQ; S.planQ = ''; pintarPlan(); $('bPlanX').click(); S.planQ = x; pintarPlan(); }); }
+  var REP = [
+    ['Reportes del POI', [
+      ['Actividades, tareas y recursos', 'Una fila por recurso del PA 3, con su actividad, tarea, clasificador y programación mensual.', 'Descargar Excel', function (b) { repPoi(xlsActividades, b); }, true],
+      ['Programación financiera mensual', 'Una fila por meta, rubro y clasificador, con los doce meses.', 'Descargar Excel', function (b) { repPoi(xlsProgramacion, b); }, true],
+      ['Ejecución del POI con el SIAF', 'PIM, certificado, por certificar, compromiso, devengado y girado por partida. Usa el año y los filtros elegidos en la pestaña Ejecución.', 'Descargar Excel', repEje],
+      ['Plan de gestión', 'Intervenciones del Plan de gestión con la acción del POI que las ejecuta, su meta y su presupuesto.', 'Descargar Excel', repPlan],
+      ['Base completa del POI', 'Todas las tablas del portal, de todas las unidades, en un solo Excel.', 'Descargar Excel', function () { aviso(''); $('bExp').click(); }, true]]],
+    ['Formatos CEPLAN y CMN', [
+      ['Anexo B-4 · POI Multianual', 'Programación física y de costeo de los tres años, por OEI y AEI.', 'Descargar Excel', presta(descargarB4)],
+      ['Contenido mínimo del POI (tabla 10)', 'Presentación y programación por genérica, fuente, rubro y centro de costo.', 'Descargar Excel', presta(descargarT10)],
+      ['Matriz del PEI (anexo B-3)', 'OEI y AEI con sus indicadores y las actividades del POI que contribuyen.', 'Descargar Excel', presta(descargarB3)],
+      ['CMN del POI', 'Bienes y servicios del PA 3 con código de ítem, para Abastecimiento.', 'Descargar Excel', presta(descargarCmnPoi)]]],
+    ['Presentaciones', []],
+    ['Otros reportes', []]];
+  function pintaRep() {
+    var opp = S.sesion && S.sesion.rol === 'OPP';
+    $('tRep').innerHTML = '<div class="panel"><h2>Reportes' + (S.cc ? ' · ' + esc(S.cc) : '') + '</h2><p class="sub">Descargas ' + (S.cc ? 'de ' + esc(S.cc) : 'de todas las unidades orgánicas') + ', con lo último guardado en el portal.</p><span class="msg" role="status"></span>' +
+      REP.map(function (g, i) {
+        return '<h3>' + g[0] + '</h3>' + (g[1].length ? '<div class="rep">' + g[1].map(function (r, k) { return r[4] && !opp ? '' : '<div><b>' + r[0] + '</b><span>' + r[1] + '</span><button class="btn sec sm" type="button" data-r="' + i + '.' + k + '" aria-label="' + r[2] + ': ' + r[0] + '">' + r[2] + '</button></div>'; }).join('') + '</div>' : '<p class="empty">Por definir.</p>');
+      }).join('') + '</div>';
+    $('tRep').querySelectorAll('[data-r]').forEach(function (b) { var x = b.dataset.r.split('.'); b.onclick = function () { REP[x[0]][1][x[1]][3](b); }; });
+  }
+  pestana('rep', 'tRep', 'Reportes', '');
+  document.querySelector('nav button[data-t="rep"]').addEventListener('click', pintaRep);
+  var b0 = pintarBandeja; pintarBandeja = function () { b0.apply(this, arguments); if (!$('tSeg').classList.contains('hidden')) abre(); if (!$('tRep').classList.contains('hidden')) pintaRep(); };
 })();
