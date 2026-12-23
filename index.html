@@ -480,7 +480,9 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
     <button data-t="cmn">CMN</button>
     <button data-t="pei">PEI 2024–2030</button>
     <button data-t="plan">Plan de gestión</button>
-    <button data-t="seg">Seguimiento</button>
+    <button data-t="seg">Ejecución</button>
+    <button data-t="sgm">Seguimiento</button>
+    <button data-t="rep">Reportes</button>
   </nav>
   <main>
     <div id="tProg">
@@ -539,7 +541,9 @@ td input.mi.bad{border-color:var(--bad);background:var(--badbg)}
     </div>
     <div id="tPei" class="hidden"><div id="peiBox"></div></div>
     <div id="tPlan" class="hidden"><div id="planBox"></div></div>
-    <div id="tSeg" class="hidden"><div class="panel"><h2>Seguimiento del POI</h2><p class="sub">Formatos de seguimiento de la ejecución física y financiera de las actividades operativas e inversiones.</p><p class="empty">Apartado en preparación: la UP enviará los formatos de seguimiento a fines de enero de 2027.</p></div></div>
+    <div id="tSeg" class="hidden"><div class="panel"><h2>Ejecución del POI</h2><p class="empty">Todavía no hay ejecución del SIAF. Se mostrará con el primer corte de 2027.</p></div></div>
+    <div id="tRep" class="hidden"></div>
+    <div id="tSgm" class="hidden"><div class="panel"><h2>Seguimiento del POI</h2><p class="sub">Formatos de seguimiento de la ejecución física y financiera de las actividades operativas e inversiones.</p><p class="empty">Apartado en preparación: la UP enviará los formatos de seguimiento a fines de enero de 2027.</p></div></div>
   </main>
 </section>
 <div class="dlg hidden" id="dlgClave">
@@ -1527,7 +1531,7 @@ function soloLectura() {
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
   if (ro) document.querySelectorAll('.bSave, .bMetaN, #bSendNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
-var TABS = [['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg']];
+var TABS = [['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
 document.querySelectorAll('.subt button').forEach(function (b) {
   b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); $(x.dataset.s).classList.toggle('hidden', x !== b); }); };
@@ -1539,6 +1543,7 @@ document.querySelectorAll('nav button').forEach(function (b) {
     if (b.dataset.t === 'cmn') pintarCmn();
     if (b.dataset.t === 'pei') pintarPei();
     if (b.dataset.t === 'plan') pintarPlan();
+    if (b.dataset.t === 'rep') pintarRep();
     $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false');
   };
 });
@@ -1570,6 +1575,7 @@ function cargar() {
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
     if (!$('tPei').classList.contains('hidden')) pintarPei();
     if (!$('tPlan').classList.contains('hidden')) pintarPlan();
+    if (!$('tRep').classList.contains('hidden')) pintarRep();
   }).catch(function () { loading(false); });
 }
 
@@ -4202,6 +4208,45 @@ function pintarPlan() {
       XLSX.utils.book_append_sheet(wb, ws, 'Plan de gestión'); XLSX.writeFile(wb, 'Plan_de_gestion_POI_' + YS[0] + '.xlsx');
     });
   };
+}
+
+// ---------- Reportes ----------
+// Reportes: botones de descarga por grupo. Para agregar uno: [título, qué contiene, texto del botón, función, solo OPP]
+function repPoi(armar, btn) {
+  // Todo lo programado de la unidad (o de todas), sin los filtros de Programación
+  btn.disabled = true; var fin = function (e) { btn.disabled = false; repAviso(e ? 'No se pudo generar: ' + (e.message || e) : '', e); };
+  repAviso('Preparando el Excel…');
+  pmCargar().then(function (d) {
+    var rs = d.pd.h.filter(function (o) { return o.rec && (!S.cc || o.uo === S.cc); });
+    if (!rs.length) throw new Error('no hay recursos programados.');
+    cargarExcelJS(function () { Promise.resolve().then(function () { return armar(rs); }).then(function () { fin(); }, fin); });
+    setTimeout(function () { if (!window.ExcelJS) fin(new Error('revisa tu conexión.')); }, 20000);
+  }).catch(fin);
+}
+function repAviso(x, mal) { var m = $('tRep').querySelector('[role="status"]'); m.className = 'msg' + (mal ? ' bad' : ''); m.textContent = x; }
+// Las descargas de la pestaña CMN escriben su avance en #repMsg: se les presta el de esta pestaña
+function repPresta(f) { return function () { document.querySelectorAll('#repMsg').forEach(function (e) { e.removeAttribute('id'); }); $('tRep').querySelector('[role="status"]').id = 'repMsg'; repAviso(''); f(); }; }
+function repPlan() { if (!(S.data.plan || []).length) return repAviso('No hay intervenciones del Plan de gestión vinculadas.', true); repAviso(''); cargarXlsx(function () { var x = S.planQ; S.planQ = ''; pintarPlan(); $('bPlanX').click(); S.planQ = x; pintarPlan(); }); }
+var REP = [
+  ['Reportes del POI', [
+    ['Actividades, tareas y recursos', 'Una fila por recurso del PA 3, con su actividad, tarea, clasificador y programación mensual.', 'Descargar Excel', function (b) { repPoi(xlsActividades, b); }, true],
+    ['Programación financiera mensual', 'Una fila por meta, rubro y clasificador, con los doce meses.', 'Descargar Excel', function (b) { repPoi(xlsProgramacion, b); }, true],
+    ['Plan de gestión', 'Intervenciones del Plan de gestión con la acción del POI que las ejecuta, su meta y su presupuesto.', 'Descargar Excel', repPlan],
+    ['Base completa del POI', 'Todas las tablas del portal, de todas las unidades, en un solo Excel.', 'Descargar Excel', function () { repAviso(''); $('bExp').click(); }, true]]],
+  ['Formatos CEPLAN y CMN', [
+    ['Anexo B-4 · POI Multianual', 'Programación física y de costeo de los tres años, por OEI y AEI.', 'Descargar Excel', repPresta(descargarB4)],
+    ['Contenido mínimo del POI (tabla 10)', 'Presentación y programación por genérica, fuente, rubro y centro de costo.', 'Descargar Excel', repPresta(descargarT10)],
+    ['Matriz del PEI (anexo B-3)', 'OEI y AEI con sus indicadores y las actividades del POI que contribuyen.', 'Descargar Excel', repPresta(descargarB3)],
+    ['CMN del POI', 'Bienes y servicios del PA 3 con código de ítem, para Abastecimiento.', 'Descargar Excel', repPresta(descargarCmnPoi)]]],
+  ['Presentaciones', []],
+  ['Otros reportes', []]];
+function pintarRep() {
+  var opp = S.sesion && S.sesion.rol === 'OPP';
+  $('tRep').innerHTML = '<div class="panel"><h2>Reportes' + (S.cc ? ' · ' + esc(S.cc) : '') + '</h2><p class="sub">Descargas ' + (S.cc ? 'de ' + esc(S.cc) : 'de todas las unidades orgánicas') + ', con lo último guardado en el portal.</p><span class="msg" role="status"></span>' +
+    REP.map(function (g, i) {
+      return '<h3>' + g[0] + '</h3>' + (g[1].length ? '<div class="rep">' + g[1].map(function (r, k) { return r[4] && !opp ? '' : '<div><b>' + r[0] + '</b><span>' + r[1] + '</span><button class="btn sec sm" type="button" data-r="' + i + '.' + k + '" aria-label="' + r[2] + ': ' + r[0] + '">' + r[2] + '</button></div>'; }).join('') + '</div>' : '<p class="empty">Por definir.</p>');
+    }).join('') + '</div>';
+  $('tRep').querySelectorAll('[data-r]').forEach(function (b) { var x = b.dataset.r.split('.'); b.onclick = function () { REP[x[0]][1][x[1]][3](b); }; });
 }
 
 // ---------- Cabecera: panel general y usuarios (OPP) ----------
