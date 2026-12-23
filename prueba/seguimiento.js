@@ -1,4 +1,4 @@
-// Pestaña Seguimiento con la ejecución del SIAF. Solo la carga la copia de prueba; al aprobarse pasa a index.html.
+// Pestaña Ejecución (clave interna: seg) con la ejecución del SIAF. Solo la carga la copia de prueba; al aprobarse pasa a index.html.
 (function () {
   var V = [['uo', 'Por unidad'], ['sf', 'Por actividad'], ['gen', 'Por genérica'], ['py', 'Por producto/proyecto'], ['fu', 'Por fuente'], ['aei', 'Por AEI (PEI)'], ['rv', 'Por recurso']], D = null, clave = null, vista = 'uo', F = {}, RX = {}, q = '', abiertos = {}, anio = '', R = null, pide = null;
   var RB = { 0: 'R.O.', 9: 'R.D.R.', 13: 'D. y T.', 19: 'R.O.O.C.' };
@@ -190,7 +190,7 @@
   }
   function excel() {
     traeRec(function () { if (D.recursos && !R) { alert('No se pudo cargar el detalle por recurso. Intenta otra vez.'); return; } cargarXlsx(function () {
-      var mm = mesOn() ? ' (' + mesTxt() + ')' : '', A = [['Seguimiento del POI con el SIAF ' + D.anio + (D.simulado ? ' (DATOS SIMULADOS)' : '') + ' · corte ' + corte()], [], ['Unidad', 'Sec_func', 'Actividad del POI ' + YS[0], 'Finalidad SIAF', 'Producto o proyecto', 'Tipo', 'AEI', 'Rubro', 'Clasificador', 'Detalle', porRec() ? 'Programado' : 'PIM', 'Certificado', (porRec() ? 'Programado' : 'PIM') + ' por certificar', 'Compromiso anual', 'Devengado' + mm, 'Girado' + mm, mm ? 'Programado' + mm : 'Saldo por devengar'].concat(ms().map(function (i) { return 'Prog. ' + MES[i]; }), ms().map(function (i) { return 'Dev. ' + MES[i]; }))];
+      var mm = mesOn() ? ' (' + mesTxt() + ')' : '', A = [['Ejecución del POI con el SIAF ' + D.anio + (D.simulado ? ' (DATOS SIMULADOS)' : '') + ' · corte ' + corte()], [], ['Unidad', 'Sec_func', 'Actividad del POI ' + YS[0], 'Finalidad SIAF', 'Producto o proyecto', 'Tipo', 'AEI', 'Rubro', 'Clasificador', 'Detalle', porRec() ? 'Programado' : 'PIM', 'Certificado', (porRec() ? 'Programado' : 'PIM') + ' por certificar', 'Compromiso anual', 'Devengado' + mm, 'Girado' + mm, mm ? 'Programado' + mm : 'Saldo por devengar'].concat(ms().map(function (i) { return 'Prog. ' + MES[i]; }), ms().map(function (i) { return 'Dev. ' + MES[i]; }))];
       var N = function (a) { return ms().map(function (i) { return Number((a || [])[i] || 0); }); };
       filas().forEach(function (f) { var t = tot([f]); A.push([f.uo, sfn(f), (f.aos || []).map(function (x) { return x[1]; }).join(' / '), f.fin, f.pp, f.tipo, f.aei, f.rb, f.cl, f.det, t.pim].concat(t.nd && t.nd === t.n ? ['', '', '', '', '', ''] : [t.cert, t.nd ? '' : t.pim - t.cert, t.comp, t.dev, t.gir, t.nd ? '' : mm ? t.prg : t.pim - t.dev], porRec() && !f.prg ? [] : N(f.prg).concat(N(f.dev)))); });
       var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(A), R1 = XLSX.utils.encode_cell;
@@ -203,12 +203,12 @@
         var wr = XLSX.utils.aoa_to_sheet(B); for (r = 3; r < B.length; r++) for (c = 9; c < 15; c++) { var ce = wr[R1({ r: r, c: c })]; if (ce && ce.t === 'n') ce.z = '#,##0.00'; }
         wr['!cols'] = B[2].map(function (x, i) { return { wch: i === 6 ? 50 : i === 8 ? 26 : 15 }; }); wr['!autofilter'] = { ref: 'A3:' + R1({ r: B.length - 1, c: 15 }) }; XLSX.utils.book_append_sheet(wb, wr, 'Por recurso');
       }
-      XLSX.writeFile(wb, 'Seguimiento_SIAF_' + D.anio + (D.simulado ? '_SIMULADO' : '') + (S.cc ? '_' + S.cc : '') + '.xlsx');
+      XLSX.writeFile(wb, 'Ejecucion_SIAF_' + D.anio + (D.simulado ? '_SIMULADO' : '') + (S.cc ? '_' + S.cc : '') + '.xlsx');
     }); });
   }
   function corte() { return new Date(D.corte).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); }
   function pinta() {
-    var c = $('tSeg').firstElementChild, ini = '<h2>Seguimiento del POI' + (S.cc ? ' · ' + esc(S.cc) : '') + '</h2>';
+    var c = $('tSeg').firstElementChild, ini = '<h2>Ejecución del POI' + (S.cc ? ' · ' + esc(S.cc) : '') + '</h2>';
     if (!D) { c.innerHTML = ini + '<p class="empty">Cargando la ejecución del SIAF…</p>'; return; }
     if (D.error) { c.innerHTML = ini + '<p class="msg bad">' + esc(D.error) + '</p>'; return; }
     if (!D.filas.length) { c.innerHTML = ini + '<p class="empty">Todavía no hay ejecución del SIAF para ' + (S.cc ? 'esta unidad' : 'este periodo') + '.</p>'; return; }
@@ -216,7 +216,7 @@
       (D.simulado ? '<p class="msg bad">Datos simulados: la ejecución ' + D.anio + ' es inventada, solo para probar el detalle por recurso.</p>' : '') +
       ((D.anios || []).length > 1 ? '<div class="pnl-f">' + D.anios.map(function (x) { return '<button type="button" data-sy="' + x[0] + '" class="' + (x[0] === D.anio ? 'on' : '') + '" aria-pressed="' + (x[0] === D.anio) + '">SIAF ' + x[0] + (x[1] ? ' (simulado)' : '') + '</button>'; }).join('') + '</div>' : '') +
       filtrosHtml() + '<div class="pnl-f">' + V.filter(function (v) { return D.recursos || v[0] !== 'rv'; }).map(function (v) { return '<button type="button" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="pnl-f"><input id="sgQ" type="search" placeholder="Buscar sec_func, partida o proyecto" aria-label="Buscar en el seguimiento"><button type="button" id="sgX">Descargar Excel</button></div><div id="sgR"></div>';
+      '<div class="pnl-f"><input id="sgQ" type="search" placeholder="Buscar sec_func, partida o proyecto" aria-label="Buscar en la ejecución"><button type="button" id="sgX">Descargar Excel</button></div><div id="sgR"></div>';
     function marca() { c.querySelectorAll('[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === vista); b.setAttribute('aria-pressed', b.dataset.v === vista); }); }
     c.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { vista = b.dataset.v; opciones(); marca(); resto(); }; });
     c.querySelectorAll('[data-sy]').forEach(function (b) { b.onclick = function () { anio = b.dataset.sy; abre(); }; });
@@ -230,6 +230,20 @@
     clave = k; D = null; R = null; RX = {}; pide = null; abiertos = {}; pinta();
     api('seguimiento', { anio: anio }).then(function (j) { if (k !== clave) return; D = j.ok ? j : { error: j.error || 'No se pudo cargar.' }; if (j.ok) { prepara(); if (!j.recursos) { F.ta = []; F.rv = []; } } pinta(); }).catch(function () { if (k === clave) { D = { error: 'Sin conexión.' }; pinta(); } });
   }
-  document.querySelector('nav button[data-t="seg"]').addEventListener('click', abre);
+  // Menú: la pestaña con el SIAF pasa a llamarse Ejecución; después van Seguimiento (formatos de la UP) y Reportes
+  function pestana(k, id, nombre, html) {
+    var ult = document.querySelector('nav button:last-of-type'), b = document.createElement('button'), d = document.createElement('div');
+    b.dataset.t = k; b.textContent = nombre; ult.after(b);
+    d.id = id; d.className = 'hidden'; d.innerHTML = html; $('tSeg').parentNode.appendChild(d); TABS.push([k, id]);
+    b.onclick = function () {
+      document.querySelectorAll('nav button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      TABS.forEach(function (t) { $(t[1]).classList.toggle('hidden', t[0] !== k); });
+      $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false');
+    };
+  }
+  var bEje = document.querySelector('nav button[data-t="seg"]');
+  bEje.textContent = 'Ejecución'; bEje.addEventListener('click', abre);
+  pestana('sgm', 'tSgm', 'Seguimiento', $('tSeg').innerHTML);
+  pestana('rep', 'tRep', 'Reportes', '<div class="panel"><h2>Reportes del POI</h2><p class="empty">Apartado en preparación.</p></div>');
   var b0 = pintarBandeja; pintarBandeja = function () { b0.apply(this, arguments); if (!$('tSeg').classList.contains('hidden')) abre(); };
 })();

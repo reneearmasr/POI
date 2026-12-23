@@ -57,7 +57,7 @@
     cambia('<input class="inp" id="lu" autocomplete="username" required>', '<select class="inp" id="lu" required>' + ops + '</select>', 1);
     cambia('<label for="lp">Contraseña</label>', '<label for="lp">Clave de la copia de prueba</label>', 1);
     cambia('id="lp" type="password" autocomplete="current-password"', 'id="lp" type="password" autocomplete="off"', 1);
-    cambia('\n</body>', '\n<script>(' + listo.toString() + ')();</' + 'script>\n<script src="seguimiento.js?v=4"></' + 'script>\n</body>', 1);
+    cambia('\n</body>', '\n<script>(' + listo.toString() + ')();</' + 'script>\n<script src="seguimiento.js?v=5"></' + 'script>\n</body>', 1);
     document.open(); document.write(t); document.close();
   }).catch(function (e) { document.getElementById('m').textContent = e.message || 'No se pudo abrir la copia de prueba.'; });
 })();
