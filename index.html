@@ -544,6 +544,9 @@ table.pm-t{font-size:12.5px}
 .n-cont .anu.on{border-color:var(--bad)} .n-cont .anu.on b{color:var(--bad)}
 .n-cont .cre.on{border-color:var(--ok)} .n-cont .cre.on b,.n-cont .ok b{color:var(--ok)}
 .n-cont .ok{border-color:var(--ok)}
+.n-cont i{font-style:normal;font-weight:500;font-size:12px}
+.n-cont .met.on{border-color:var(--acc)} .n-cont .met.on b{color:var(--acc)}
+.n-fis>.n-a3h{margin:0 10px}
 .n-cont .fal{border-color:var(--warn);background:var(--warnbg)} .n-cont .fal b{color:var(--warn)}
 @media(min-width:640px){.n-pie{position:sticky;bottom:0;background:var(--card);padding:10px 0;border-top:1px solid var(--line);z-index:5}}
 .n-borr{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:13px}
@@ -2746,6 +2749,7 @@ function metaDesp(id) {
   var a = aoDe(id), ant = Number(a['meta_' + YS[0]]) || 0;
   if (!fisCambia(id)) return ant;
   var o = fisDesp(id), rp = nTars(id).filter(function (t) { return t.repr && t.codigo.indexOf('.') < 0; });
+  if (a.pa_propio && a.pa_m && !rp.length) return ant; // sin tareas representativas la meta se queda igual, como en la base
   if (a.pa_propio && a.pa_m && rp.length) { // la fila de la meta del PA 2 se mueve lo mismo que sus tareas representativas
     var sm = function (f) { return ceros().map(function (_, k) { return r2(rp.reduce(function (s, t) { return s + (Number(f(t)[k]) || 0); }, 0)); }); };
     var v0 = sm(function (t) { return t.y[YS[0]]; }), v1 = sm(function (t) { return o[t.codigo]; });
@@ -2920,7 +2924,33 @@ function contA03(id) {
   return caja('anu' + (T.n ? ' on' : ''), 'Anulación (−)', 'S/ ' + fmt2(T.n)) + caja('cre' + (T.c ? ' on' : ''), 'Crédito (+)', 'S/ ' + fmt2(T.c)) +
     (!q.hay ? '' : !q.l.length ? caja('ok', 'Toda la nota', 'Cuadra ✓') : q.l.map(function (x) { return caja('fal', x.ff + (x.v > 0 ? 'Falta asignar a crédito' : 'Falta anular'), 'S/ ' + fmt2(Math.abs(x.v))); }).join(''));
 }
-function pintarCont() { document.querySelectorAll('#nAos .n-cont').forEach(function (e) { e.innerHTML = contA03(e.closest('.n-ao').dataset.ao); }); }
+// Contador del Anexo 02: variación del total anual de las tareas modificadas (por unidad de medida) y efecto en la meta de la actividad
+function contA02(id) {
+  var ts = nTars(id), a = aoDe(id), des = fisDesp(id), mas = {}, men = {}, hay = fisCambia(id), mov = false, mal = [], rev = 0;
+  var cam = ts.filter(function (t) { return !igual(des[t.codigo], tarVig(t)); }), caja = function (cls, l, v, tt) { return '<span class="' + cls + '"' + (tt ? ' title="' + esc(tt) + '"' : '') + '><small>' + l + '</small><b>' + v + '</b></span>'; };
+  cam.forEach(function (t) {
+    mov = true;
+    if (cam.some(function (h) { return h.codigo.indexOf(t.codigo + '.') === 0; })) return; // la tarea ya se cuenta en sus acciones
+    var d = r2(totAcum(des[t.codigo], t.acum) - totAcum(tarVig(t), t.acum)), u = String(t.um || '').replace(/^\d+_/, '').trim();
+    if (d > 0) mas[u] = r2((mas[u] || 0) + d); if (d < 0) men[u] = r2((men[u] || 0) - d);
+  });
+  // Tareas con programación propia que eran la suma de sus acciones representativas y dejaron de serlo
+  ts.forEach(function (t) {
+    var hs = ts.filter(function (h) { return h.repr && padre(h.codigo) === t.codigo; }); if (!hs.length || !t.propio) return;
+    var sm = function (f) { return ceros().map(function (_, k) { return r2(hs.reduce(function (s, h) { return s + (Number(f(h)[k]) || 0); }, 0)); }); };
+    if (!igual(sm(tarVig), tarVig(t))) return;
+    rev++; if (!igual(sm(function (h) { return des[h.codigo]; }), des[t.codigo])) mal.push(t.codigo);
+  });
+  var tx = function (o) { var k = Object.keys(o); return k.length ? k.map(function (u) { return fmt2(o[u]) + (u ? ' <i>' + esc(u) + '</i>' : ''); }).join(' · ') : '0'; };
+  var ma = Number(a['meta_' + YS[0]]) || 0, md = metaDesp(id), n = Object.keys(mas).length + Object.keys(men).length;
+  return caja('anu' + (Object.keys(men).length ? ' on' : ''), 'Disminuye (−)', tx(men)) + caja('cre' + (Object.keys(mas).length ? ' on' : ''), 'Aumenta (+)', tx(mas)) +
+    caja('met' + (md !== ma ? ' on' : ''), 'Meta de la actividad', fmt2(ma) + (md !== ma ? ' → ' + fmt2(md) : hay && mov ? ' <i>no cambia</i>' : '')) +
+    (mov && !n ? caja('ok', 'Total anual igual', 'Solo cambia el calendario') : '') +
+    (!mov || !rev ? '' : mal.length ? caja('fal', 'No cuadra con sus acciones', (mal.length === 1 ? 'Tarea ' : 'Tareas ') + esc(mal.join(', ')), 'Su programación mensual era la suma de sus acciones representativas. Actualiza los meses de la tarea para que vuelva a coincidir.') : caja('ok', 'Tareas y acciones', 'Cuadra ✓'));
+}
+function pintarCont() {
+  document.querySelectorAll('#nAos .n-cont').forEach(function (e) { var id = e.closest('.n-ao').dataset.ao; e.innerHTML = e.classList.contains('n-c2') ? contA02(id) : contA03(id); });
+}
 function totA03(id) {
   var T = sumA03(id);
   return '<tr class="tar n-totr"><td class="l">Total</td><td colspan="14"></td><td class="num">' + fmt2(T.v) + '</td><td class="num">' + fmt2(T.a) + '</td><td class="num' + (T.c ? ' pos' : '') + '">' + (T.c ? '+' + fmt2(T.c) : '0') + '</td><td class="num' + (T.n ? ' neg' : '') + '">' + (T.n ? '−' + fmt2(T.n) : '0') + '</td><td></td></tr>';
@@ -2967,14 +2997,14 @@ function htmlA02(id) {
       celdasMes(dsp, 'n-fm', calc) + '<td class="num vig">' + fmt2(totAcum(ant, t.acum)) + '</td><td class="num n-ftot">' + fmt2(totAcum(dsp, t.acum)) + '</td></tr>';
   }).join('');
   var ma = Number(a['meta_' + YS[0]]) || 0, md = metaDesp(id);
-  return '<details class="n-fis"' + (abierto ? ' open' : '') + '><summary>Anexo 02 · Reprogramación física ' + YS[0] + ' (solo si cambia la meta o su calendario)</summary>' +
+  return '<details class="n-fis"' + (abierto ? ' open' : '') + '><summary>Anexo 02 · Reprogramación física ' + YS[0] + ' (solo si cambia la meta o su calendario)</summary><div class="n-a3h"><h4>Variación de las metas físicas</h4><div class="n-cont n-c2">' + contA02(id) + '</div></div>' +
     '<div class="tw"><table class="n-t"><thead><tr><th class="l">Actividad / tarea</th><th>Repr.</th><th>Acum.</th><th>Unidad</th><th>Tipo de medida</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total vigente</th><th>Total actualizado</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '<p class="hint">Meta física ' + YS[0] + ' (tareas representativas de primer nivel): <b class="n-meta">' + fmt2(ma) + (md !== ma ? ' → ' + fmt2(md) : '') + '</b> ' + esc(a.unidad_medida || '') + '. Las tareas padre que suman a sus hijas se calculan solas.</p></details>';
 }
 function htmlNAo(id) {
   var a = aoDe(id);
   return '<div class="n-ao" id="nao-' + esc(id) + '" data-ao="' + esc(id) + '"><div class="n-ao-h"><b>' + esc(id) + '</b><span>' + esc(nAoNom(a)) + '</span><span class="sf">Sec_func ' + esc(a.sec_func || '') + '</span><span class="sp"></span><button class="mini n-quitar" type="button">Quitar</button></div>' +
-    avisoRestr(id) + '<div class="n-a3h"><h4>Anexo 03 · Modificación de recursos ' + YS[0] + '</h4><div class="n-cont">' + contA03(id) + '</div></div>' + htmlA03(id) + htmlA02(id) + '</div>';
+    avisoRestr(id) + '<div><div class="n-a3h"><h4>Anexo 03 · Modificación de recursos ' + YS[0] + '</h4><div class="n-cont">' + contA03(id) + '</div></div>' + htmlA03(id) + '</div>' + htmlA02(id) + '</div>';
 }
 function repintarAo(id) {
   var box = $('nao-' + id); if (!box) return;
