@@ -533,6 +533,9 @@ table.pm-t{font-size:12.5px}
 .n-restr{display:block;margin-top:4px}
 .n-restr .chip{white-space:normal;border-radius:8px;line-height:1.3}
 .n-restr .chip::before{flex:none}
+@media(min-width:640px){.n-pie{position:sticky;bottom:0;background:var(--card);padding:10px 0;border-top:1px solid var(--line);z-index:5}}
+.n-borr{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:13px}
+.n-borr .f{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
 </style>
 </head>
 <body>
@@ -609,6 +612,7 @@ table.pm-t{font-size:12.5px}
       <div class="panel">
         <h2>Nueva solicitud de modificación presupuestaria</h2>
         <p class="sub" id="nSub">Programación del año 1. Elige las actividades, modifica sus recursos (Anexo 03) y, si cambia la meta, sus tareas (Anexo 02). El Anexo 01 se arma solo: por cada fuente, los créditos deben igualar a las anulaciones y ninguna anulación puede superar el saldo por certificar.</p>
+        <div id="nBorr"></div>
         <div class="n-add"><select id="nSelAo" aria-label="Actividad operativa"></select><button class="btn sec sm" id="bAddRow" type="button">+ Agregar actividad</button></div>
         <div id="nAos"></div>
         <h3>Anexo 01 · Solicitud por partida</h3>
@@ -619,7 +623,8 @@ table.pm-t{font-size:12.5px}
           <div><label for="sC">Justificación y sustento técnico del crédito solicitado</label><textarea class="inp" id="sC"></textarea></div>
           <div><label for="sA">Justificación y sustento técnico de la anulación solicitada</label><textarea class="inp" id="sA"></textarea></div>
         </div>
-        <div class="acts"><button class="btn" id="bSendNmp" type="button">Enviar a OPP</button><button class="btn sec" id="bBorNmp" type="button">Descargar borrador (Excel)</button><span class="msg" id="nMsg"></span></div>
+        <div class="acts n-pie"><button class="btn" id="bSendNmp" type="button">Enviar a OPP</button><button class="btn sec" id="bGuaNmp" type="button">Guardar avance</button><button class="btn sec" id="bBorNmp" type="button">Descargar borrador (Excel)</button><button class="btn sec" id="bCanNmp" type="button">Cancelar nota</button><span class="chip hidden" id="nEst"></span><span class="msg" id="nMsg" role="status"></span></div>
+        <p class="hint">Mientras registras la nota no cambia nada en tu programación: los montos se actualizan solo cuando la OPP la aprueba.</p>
         <ul class="det" id="nDet"></ul>
       </div>
       <div class="panel">
@@ -692,6 +697,9 @@ function api(accion, extra) {
     .then(function (j) { if (j && j.relogin) { salir(j.error); throw new Error(j.error); } return j; });
 }
 function salir(m) {
+  // Si la sesión venció con una nota a medias, se conserva para el mismo usuario hasta que vuelva a ingresar
+  if (m && notaSucia()) S.rescate = { key: S.nmp.key, datos: notaDatos(), bid: S.nmp.bid, marca: S.nmp.marca }; else if (!m) S.rescate = null;
+  notaTextos({});
   S.token = null; S.data = null; S.cc = ''; S.certCc = null; S.nmp = null; try { sessionStorage.removeItem('poiTok'); } catch (e) {}
   $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('lErr').textContent = m || '';
 }
@@ -705,7 +713,7 @@ $('fLogin').addEventListener('submit', function (ev) {
     $('lp').value = ''; cargar();
   }).catch(function (e) { $('bLogin').disabled = false; $('lErr').textContent = 'Sin conexión con el servidor.'; });
 });
-$('bOut').onclick = function () { salir(''); };
+$('bOut').onclick = function () { if (notaSucia() && !confirm('Tienes una nota de modificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; salir(''); };
 $('selCc').onchange = function () { S.cc = this.value; cargar(); };
 $('selPer').onchange = function () { S.per = +this.value; S.anio = {}; cargar(); };
 var HACC = { guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación' };
@@ -1619,7 +1627,7 @@ function soloLectura() {
   if (!bn) { bn = document.createElement('div'); bn.id = 'roBan'; bn.className = 'panel'; bn.style.cssText = 'background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:500'; $('app').querySelector('main').insertBefore(bn, $('app').querySelector('main').firstChild); }
   bn.classList.toggle('hidden', !ro);
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
-  if (ro) document.querySelectorAll('.bSave, .bMetaN, #bSendNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
+  if (ro) document.querySelectorAll('.bSave, .bMetaN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
 var TABS = [['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
@@ -2799,6 +2807,7 @@ $('nExc').innerHTML = '<option value="">Ninguna</option>' + Object.keys(EXC_LEY)
 $('nExc').onchange = function () { pintarA01(); };
 function pintarA01() {
   var fs = filasA01(), box = $('nA01');
+  notaEstado();
   $('nExcBox').classList.toggle('hidden', !pideExc(fs));
   if (!fs.length) { box.innerHTML = '<p class="empty">Aún no hay variaciones: cambia los montos de los recursos en el Anexo 03.</p>'; return; }
   box.innerHTML = porFormato(fs).map(function (g) {
@@ -3004,11 +3013,16 @@ function pintarNmpForm() {
   $('nSelAo').disabled = vacio; $('bAddRow').disabled = vacio; $('bSendNmp').disabled = vacio; $('bBorNmp').disabled = vacio;
   $('nAos').innerHTML = st.aos.map(htmlNAo).join('');
   pintarA01();
+  pintarBorradores();
 }
 function pintarNmp() {
   $('nMsg').textContent = ''; $('nDet').innerHTML = '';
   if (S.flash) { $('nMsg').className = 'msg ok'; $('nMsg').textContent = S.flash; S.flash = null; }
   pintarNmpForm();
+  if (S.rescate && S.rescate.key === S.nmp.key) {
+    var q = S.rescate; S.rescate = null; var av = aplicarNota(q.datos, 'desde que la registraste'); S.nmp.bid = q.bid; S.nmp.marca = q.marca; pintarNmpForm();
+    notaMsg('Tu sesión venció, pero conservamos tu nota. Pulsa «Guardar avance».', 'ok', av);
+  }
   var l = S.data.nmp;
   $('nList').innerHTML = l.length ? l.map(function (n) {
     var est = (n.estado || '').toUpperCase(), cls = est.indexOf('APROB') === 0 ? 'ok' : est.indexOf('OBSERV') === 0 ? 'bad' : 'info';
@@ -3021,41 +3035,110 @@ function pintarNmp() {
   enlazarXls($('nList'));
   $('nList').querySelectorAll('[data-nc]').forEach(function (b) { b.onclick = function () { corregirNmp(b); }; });
 }
+// ----- Avance de la nota: guardar, retomar y cancelar. El borrador es del área; OPP no lo ve y no cambia la programación -----
+function notaTextos(j) { $('sC').value = j.sustento_credito || ''; $('sA').value = j.sustento_anulacion || ''; $('nExc').value = j.exc_cod || ''; }
+function notaDatos() {
+  var st = S.nmp, fs = filasA01(), D = { aos: st.aos.map(function (id) { return { id_ao: id }; }), recursos: [], fisica: [], sustento_credito: $('sC').value, sustento_anulacion: $('sA').value, exc_cod: $('nExc').value,
+    credito: r2(fs.reduce(function (t, f) { return t + f.credito; }, 0)), anulacion: r2(fs.reduce(function (t, f) { return t + f.anulacion; }, 0)) };
+  st.aos.forEach(function (id) {
+    nRecs(id).forEach(function (r) { var e = st.rec[r.id]; if (e) D.recursos.push({ id_ao: id, id_rec: r.id, nombre: r.nombre, antes: recVig(r), despues: e.m, cant_despues: e.cant }); });
+    st.nuevos.forEach(function (n) { if (n.id_ao === id) D.recursos.push({ id_ao: id, id_rec: '', llave: n.llave, tarea: n.tarea, nombre: n.nombre, um: n.um, cant_despues: n.cant, antes: ceros(), despues: n.m }); });
+    nTars(id).forEach(function (t) { var e = st.fis[t.id]; if (e) D.fisica.push({ id_ao: id, id: t.id, codigo: t.codigo, tipo: e.tipo, antes: tarVig(t), despues: e.m }); });
+  });
+  return D;
+}
+function notaVacia() { return !S.nmp || !S.data || (!S.nmp.aos.length && !$('sC').value.trim() && !$('sA').value.trim()); }
+function notaSucia() { return !!(S.nmp && S.data) && !(notaVacia() && !S.nmp.bid) && JSON.stringify(notaDatos()) !== S.nmp.base; }
+function notaEstado() {
+  var st = S.nmp, vac = notaVacia(), suc = notaSucia(), c = $('nEst'), puede = !!(S.data && S.data.borradores), ro = S.periodo && S.periodo.estado === 'CERRADO';
+  $('bGuaNmp').classList.toggle('hidden', !puede); $('bGuaNmp').disabled = ro || !suc || !!(st && st.guardando); $('bCanNmp').disabled = vac && !(st && st.bid);
+  c.className = 'chip ' + (suc ? 'warn' : 'ok') + (suc || (st && st.bid) ? '' : ' hidden');
+  c.textContent = suc ? 'Cambios sin guardar' : st && st.bid ? 'Avance guardado ' + (st.hora || '') : '';
+}
+function notaMsg(t, cls, det) { $('nMsg').className = 'msg ' + (cls || ''); $('nMsg').textContent = t; $('nDet').innerHTML = (det || []).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join(''); }
+// Llena el formulario con una nota guardada u observada: aplica la misma variación sobre lo vigente, por si otra nota lo cambió después
+function aplicarNota(j, desde) {
+  S.nmp = null;
+  var st = nmpEstado(), av = [], cambio = false, n12 = function (m) { return (m || ceros()).map(function (v) { return Number(v) || 0; }); };
+  var nuevo = function (vig, x) { var a = n12(x.antes), d = n12(x.despues); if (!igual(vig, a)) cambio = true; return vig.map(function (v, i) { return Math.max(0, r2(v + d[i] - a[i])); }); };
+  (j.aos || []).forEach(function (a) { if (aoDe(a.id_ao)) st.aos.push(a.id_ao); else av.push('La actividad ' + a.id_ao + ' ya no está en tu área; quedó fuera.'); });
+  (j.recursos || []).forEach(function (x) {
+    if (!aoDe(x.id_ao)) return;
+    if (!x.id_rec) {
+      var p = partidaDe(x.llave), t = tareaCod(x.id_ao, x.tarea);
+      if ((x.llave && !p) || (x.tarea && !t)) av.push('Recurso nuevo «' + x.nombre + '»: elige otra vez su partida o su tarea.');
+      st.nuevos.push({ k: 'nn' + (++S.seq), id_ao: x.id_ao, llave: p ? x.llave : '', tarea: t ? x.tarea : '', nombre: x.nombre || '', um: x.um || '', cant: x.cant_despues || '', m: n12(x.despues) }); return;
+    }
+    var r = nRecs(x.id_ao).find(function (q) { return q.id === x.id_rec; });
+    if (!r) { av.push('El recurso «' + x.nombre + '» ya no está en el PA 3; quedó fuera.'); return; }
+    var vig = recVig(r), m = nuevo(vig, x), cant = x.cant_despues || cantVig(r);
+    if (!igual(m, vig) || cant !== cantVig(r)) st.rec[r.id] = { m: m, cant: cant };
+  });
+  (j.fisica || []).forEach(function (x) {
+    if (!aoDe(x.id_ao) || (igual(n12(x.antes), n12(x.despues)) && !x.tipo)) return;
+    var ts = nTars(x.id_ao), t = ts.find(function (q) { return q.id === x.id; });
+    if (!t) { av.push('La tarea ' + x.codigo + ' ya no está en el PA 2; quedó fuera.'); return; }
+    if (!t.propio && ts.some(function (h) { return padre(h.codigo) === t.codigo; })) return; // se calcula con sus subtareas
+    st.fis[t.id] = { m: nuevo(tarVig(t), x), tipo: x.tipo || '' };
+  });
+  if (cambio) av.push('Lo vigente cambió ' + desde + ': se aplicó la misma variación sobre los montos actuales. Revísalos.');
+  notaTextos(j); pintarNmpForm(); notaTextos(j); pintarA01();
+  return av;
+}
+function guardarNota(otro) {
+  var st = S.nmp, firma = JSON.stringify(notaDatos());
+  if (document.querySelector('#nAos input.bad')) { notaMsg('Hay montos no válidos (marcados en rojo). Corrígelos para guardar.', 'bad'); return; }
+  st.guardando = true; notaEstado(); notaMsg('Guardando…');
+  api('borradorNMP', { op: 'guardar', id: otro ? '' : st.bid || '', marca: st.marca || '', datos: JSON.parse(firma) }).then(function (j) {
+    st.guardando = false;
+    if (j.conflicto && S.nmp === st) { notaEstado(); notaMsg(j.error, 'bad'); if (confirm(j.error + ' ¿Guardar este avance como otro borrador?')) guardarNota(true); return; }
+    if (!j.ok) { notaEstado(); notaMsg(j.error || 'No se pudo guardar.', 'bad'); return; }
+    st.bid = j.id; st.marca = j.marca; st.base = firma; st.hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false });
+    if (S.data) S.data.borradores = j.borradores;
+    if (S.nmp !== st) return;
+    notaEstado(); pintarBorradores(); notaMsg('Avance guardado. Puedes salir y retomarlo cuando quieras; la OPP todavía no lo ve.', 'ok');
+  }).catch(function () { st.guardando = false; if (S.nmp === st && S.data) { notaEstado(); notaMsg('Sin conexión: no se guardó.', 'bad'); } });
+}
+function pintarBorradores() {
+  var l = (S.data.borradores || []).filter(function (b) { return !(S.nmp && S.nmp.bid === b.id); }), box = $('nBorr');
+  box.innerHTML = l.length ? '<div class="n-borr"><b>' + (l.length === 1 ? 'Tienes 1 nota sin enviar' : 'Tienes ' + l.length + ' notas sin enviar') + '</b>' + l.map(function (b) {
+    return '<div class="f"><span>Guardada el ' + esc(b.fecha) + ' · ' + esc((b.aos || []).join(', ') || 'sin actividades') + ' · Crédito S/ ' + fmt2(b.credito || 0) + ' · Anulación S/ ' + fmt2(b.anulacion || 0) + '</span><span class="b"><button class="btn sm" type="button" data-ret="' + esc(b.id) + '">Retomar</button> <button class="btn sec sm" type="button" data-eli="' + esc(b.id) + '">Eliminar</button></span></div>';
+  }).join('') + '</div>' : '';
+  box.querySelectorAll('[data-ret]').forEach(function (b) { b.onclick = function () {
+    if (notaSucia() && !confirm('La nota abierta tiene cambios sin guardar y se perderán. ¿Abrir la otra?')) return;
+    b.disabled = true;
+    api('borradorNMP', { op: 'leer', id: b.dataset.ret }).then(function (j) {
+      b.disabled = false; if (!j.ok) { notaMsg(j.error || 'No se pudo abrir.', 'bad'); return; }
+      var av = aplicarNota(j.datos, 'desde que guardaste el avance'), st = S.nmp;
+      st.bid = j.id; st.marca = j.marca; st.hora = 'el ' + j.fecha; st.base = JSON.stringify(notaDatos());
+      notaEstado(); pintarBorradores(); notaMsg('Retomaste la nota guardada el ' + j.fecha + '.', 'ok', av);
+    }).catch(function () { b.disabled = false; notaMsg('Sin conexión: no se pudo abrir.', 'bad'); });
+  }; });
+  box.querySelectorAll('[data-eli]').forEach(function (b) { b.onclick = function () {
+    if (!confirm('¿Eliminar esta nota sin enviar? No se puede recuperar. Tu programación vigente no cambia.')) return;
+    b.disabled = true;
+    api('borradorNMP', { op: 'borrar', id: b.dataset.eli }).then(function (j) { b.disabled = false; if (!j.ok) { notaMsg(j.error || 'No se pudo eliminar.', 'bad'); return; } S.data.borradores = j.borradores; pintarBorradores(); notaMsg('Nota eliminada.', 'ok'); })
+      .catch(function () { b.disabled = false; notaMsg('Sin conexión: no se eliminó.', 'bad'); });
+  }; });
+}
+$('bGuaNmp').onclick = function () { guardarNota(false); };
+$('bCanNmp').onclick = function () {
+  var g = S.nmp && S.nmp.bid;
+  if (notaSucia() && !confirm('¿Cancelar esta nota? Se perderán los cambios sin guardar' + (g ? '; el avance que ya guardaste se conserva' : '') + '. Tu programación vigente no cambia.')) return;
+  S.nmp = null; notaTextos({}); pintarNmpForm();
+  notaMsg(g ? 'Nota cerrada. El avance guardado sigue arriba, en «notas sin enviar».' : 'Nota cancelada. Tu programación vigente no cambió.', 'ok');
+};
+['sC', 'sA'].forEach(function (k) { $(k).addEventListener('input', notaEstado); });
+window.addEventListener('beforeunload', function (ev) { if (notaSucia()) { ev.preventDefault(); ev.returnValue = ''; } });
 // NMP observada: vuelve a llenar el formulario con sus recursos, tareas y sustentos. Se envía como una solicitud nueva.
 function corregirNmp(b) {
   var num = b.dataset.nc;
-  if (nmpEstado().aos.length && !confirm('Se reemplazará el borrador actual por los datos de ' + num + '. ¿Continuar?')) return;
+  if (notaSucia() && !confirm('Tienes una nota con cambios sin guardar y se reemplazará por los datos de ' + num + '. ¿Continuar?')) return;
   b.disabled = true;
   api('nmpAnexos', { numero: num }).then(function (j) {
     b.disabled = false;
     if (!j.ok) { alert(j.error || 'No se pudo abrir la solicitud.'); return; }
-    S.nmp = null;
-    var st = nmpEstado(), av = [], cambio = false, n12 = function (m) { return (m || ceros()).map(function (v) { return Number(v) || 0; }); };
-    // Se aplica la misma variación sobre lo vigente, por si otra nota lo cambió después
-    var nuevo = function (vig, x) { var a = n12(x.antes), d = n12(x.despues); if (!igual(vig, a)) cambio = true; return vig.map(function (v, i) { return Math.max(0, r2(v + d[i] - a[i])); }); };
-    st.aos = (j.aos || []).map(function (a) { return a.id_ao; }).filter(function (id) { return aoDe(id); });
-    (j.recursos || []).forEach(function (x) {
-      if (!x.id_rec) {
-        var hay = partidaDe(x.llave) && tareaCod(x.id_ao, x.tarea);
-        if (!hay) av.push('Recurso nuevo «' + x.nombre + '»: elige otra vez su partida y su tarea.');
-        st.nuevos.push({ k: 'nn' + (++S.seq), id_ao: x.id_ao, llave: hay ? x.llave : '', tarea: hay ? x.tarea : '', nombre: x.nombre || '', um: x.um || '', cant: x.cant_despues || '', m: n12(x.despues) }); return;
-      }
-      var r = nRecs(x.id_ao).find(function (q) { return q.id === x.id_rec; });
-      if (!r) { av.push('El recurso «' + x.nombre + '» ya no está en el PA 3; quedó fuera.'); return; }
-      var vig = recVig(r), m = nuevo(vig, x), cant = x.cant_despues || cantVig(r);
-      if (!igual(m, vig) || cant !== cantVig(r)) st.rec[r.id] = { m: m, cant: cant };
-    });
-    (j.fisica || []).forEach(function (x) {
-      if (igual(n12(x.antes), n12(x.despues)) && !x.tipo) return;
-      var ts = nTars(x.id_ao), t = ts.find(function (q) { return q.id === x.id; });
-      if (!t) { av.push('La tarea ' + x.codigo + ' ya no está en el PA 2; quedó fuera.'); return; }
-      if (!t.propio && ts.some(function (h) { return padre(h.codigo) === t.codigo; })) return; // se calcula con sus subtareas
-      st.fis[t.id] = { m: nuevo(tarVig(t), x), tipo: x.tipo || '' };
-    });
-    if (cambio) av.push('Lo vigente cambió desde que enviaste ' + num + ': se aplicó la misma variación sobre los montos actuales. Revísalos.');
-    pintarNmpForm();
-    $('sC').value = j.sustento_credito || ''; $('sA').value = j.sustento_anulacion || ''; $('nExc').value = j.exc_cod || '';
-    pintarA01();
+    var av = aplicarNota(j, 'desde que enviaste ' + num);
     var obs = (S.data.nmp.find(function (q) { return q.numero === num; }) || {}).observacion;
     $('nMsg').className = 'msg'; $('nMsg').textContent = 'Corrige ' + num + ' y envía: saldrá con un número nuevo.';
     $('nDet').innerHTML = (obs ? ['Observación de la OPP: ' + obs] : []).concat(av).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
@@ -3103,7 +3186,7 @@ $('bSendNmp').onclick = function () {
   $('nDet').innerHTML = errs.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
   if (errs.length) { $('nMsg').className = 'msg bad'; $('nMsg').textContent = 'Revisa la solicitud.'; return; }
   var btn = this; btn.disabled = true; $('nMsg').className = 'msg'; $('nMsg').textContent = 'Validando y enviando…';
-  api('enviarNMP', Object.assign(nmpPayload(), { sustento_credito: $('sC').value, sustento_anulacion: $('sA').value, excepcion: excSel() })).then(function (j) {
+  api('enviarNMP', Object.assign(nmpPayload(), { sustento_credito: $('sC').value, sustento_anulacion: $('sA').value, excepcion: excSel(), borrador: S.nmp.bid || '' })).then(function (j) {
     btn.disabled = false;
     if (!j.ok) { $('nMsg').className = 'msg bad'; $('nMsg').textContent = j.error || 'No se pudo enviar.'; $('nDet').innerHTML = (j.detalle || []).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join(''); return; }
     $('sC').value = ''; $('sA').value = ''; $('nExc').value = ''; S.nmp = null;
