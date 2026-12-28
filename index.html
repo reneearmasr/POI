@@ -2654,7 +2654,7 @@ function leerPA(wb) {
     if (cd.tipo === 'aoi') continue;
     ultMeta = cd.sf;
     var nom = nombreTras(row, cd.k, cRep), fl = { repr: flagPA(row[cRep]), acum: cAcu < 0 ? true : flagPA(row[cAcu]), um: String(row[cUm] || '').trim() };
-    if (cd.tipo === 'meta') { var mt = meta(cd.sf); mt.nombre = nom; mt.repr = fl.repr; mt.acum = fl.acum; mt.um = fl.um; mt.m = mesesDe(row, m2); continue; }
+    if (cd.tipo === 'meta') { var mt = meta(cd.sf); mt.nombre = /^denominaci[oó]n del? sec_?\s?func/i.test(nom) ? aoi.nombre || '' : nom; mt.repr = fl.repr; mt.acum = fl.acum; mt.um = fl.um; mt.m = mesesDe(row, m2); continue; }
     var t = { codigo: cd.rel, nombre: nom, repr: fl.repr, acum: fl.acum, um: fl.um, y: nuevoY() };
     t.y[y1] = mesesDe(row, m2);
     meta(cd.sf).tareas.push(t);
@@ -3056,7 +3056,7 @@ function pintarNmpForm() {
   st.aos = st.aos.filter(function (id) { return aoDe(id); });
   $('nSelAo').innerHTML = '<option value="">' + (vacio ? 'No hay actividades con partidas' : 'Elige una actividad…') + '</option>' + S.data.aos.filter(function (a) {
     return partidasDe(a.id_ao).length && st.aos.indexOf(a.id_ao) < 0;
-  }).map(function (a) { return '<option value="' + esc(a.id_ao) + '">' + esc(a.id_ao + ' · ' + nAoNom(a)) + '</option>'; }).join('');
+  }).map(function (a) { return '<option value="' + esc(a.id_ao) + '">' + esc(a.id_ao + (a.sec_func ? ' · ' + a.sec_func : '') + ' · ' + nAoNom(a)) + '</option>'; }).join('');
   $('nSelAo').disabled = vacio; $('bAddRow').disabled = vacio; $('bSendNmp').disabled = vacio; $('bBorNmp').disabled = vacio;
   $('nAos').innerHTML = st.aos.map(htmlNAo).join('');
   pintarA01();
