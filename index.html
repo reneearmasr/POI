@@ -589,6 +589,93 @@ table.pm-t{font-size:12.5px}
   #login .poi-login-panel{padding:28px clamp(20px,6vw,52px) 38px}
 }
 .pm3 td.r-blq{background:#f1f4f8;color:var(--mut);cursor:not-allowed}
+/* ---------- Menú lateral e Inicio (misma presentación del POI de prueba) ---------- */
+/* Navegación lateral del portal. No altera los permisos ni las pantallas. */
+#app .poi-layout{
+  display:grid;grid-template-columns:clamp(192px,16.5vw,242px) minmax(0,1fr);
+  align-items:start;min-height:calc(100dvh - 68px)
+}
+#app .poi-layout>main{margin:0;min-width:0;width:100%}
+#app .poi-layout>main:focus{outline:none}
+#app .poi-menu-movil{display:none}
+#poiMenu{
+  position:sticky;top:0;min-height:calc(100dvh - 85px);max-height:100dvh;
+  display:flex;flex-direction:column;gap:12px;overflow-y:auto;overflow-x:hidden;
+  padding:16px 11px 19px;background:#103568;white-space:normal;scrollbar-width:thin;
+  scrollbar-color:#6e92b9 #103568
+}
+#poiMenu .poi-menu-grupo{display:grid;gap:3px}
+#poiMenu .poi-menu-grupo+.poi-menu-grupo{padding-top:10px;border-top:1px solid #44608a}
+#poiMenu .poi-menu-titulo{
+  margin:0 0 4px;padding:7px 9px;
+  background:#08274f;color:#e4f2ff;border-inline-start:3px solid #64caff;border-radius:4px;
+  font-size:.76rem;font-weight:760;letter-spacing:.045em;text-transform:uppercase;
+  line-height:1.35;overflow-wrap:anywhere
+}
+#poiMenu button{
+  display:block;min-height:36px;width:100%;padding:7px 10px;border-radius:7px;
+  color:#eef6ff;font-size:.91rem;line-height:1.25;text-align:left;white-space:normal;overflow-wrap:anywhere;
+  box-shadow:none
+}
+#poiMenu button.on{color:#0c3564;background:#e8f3ff;font-weight:700;box-shadow:inset 3px 0 0 #00a3e0}
+#poiMenu button:not(.on):hover{background:#285485}
+#poiMenu button:focus-visible,#bMenuModulos:focus-visible{outline:2px solid #90e3ff;outline-offset:-3px}
+@media(max-width:850px){
+  #app .poi-layout{grid-template-columns:minmax(0,1fr);min-height:auto}
+  #app .poi-menu-movil{display:block;background:#103568;padding:7px 12px}
+  #bMenuModulos{color:#fff;background:#254f82;border:1px solid #739dc9;border-radius:7px;padding:7px 11px;font-weight:650}
+  #bMenuModulos span{margin-right:5px}
+  #poiMenu{position:static;max-height:min(70dvh,680px);min-height:0;display:none}
+  #app[data-menu-abierto="true"] #poiMenu{display:flex}
+  #app .poi-layout>main{padding-inline:12px}
+}
+#tInicio{--ini-ink:#0b2d55;--ini-azul:#004c97;--ini-celeste:#00a3e0;--ini-sub:#355476;--ini-line:#d2e2f3;--ini-soft:#eaf4ff;color:var(--ini-ink)}
+#tInicio .poi-inicio-panel{padding:16px;border:1px solid var(--ini-line);border-radius:12px;background:#fff;margin:0 0 16px}
+#tInicio .poi-inicio-panel:first-child{border-top:3px solid var(--ini-azul)}
+#tInicio h2{font-size:20px;margin:0 0 6px;color:var(--ini-ink)}
+#tInicio h3{font-size:15px;margin:10px 0 5px;color:var(--ini-ink)}
+#tInicio p{font-size:13px;line-height:1.5;color:var(--ini-sub);margin:0}
+.poi-inicio-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.poi-inicio-chip{padding:6px 9px;color:#123f71;background:#e1efff;border-radius:7px;font-size:12px;font-weight:650}
+.poi-inicio-chip.gris{background:#f2f7ff;color:#244870;border:1px solid var(--ini-line);border-radius:16px}
+.poi-inicio-contexto{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+#tInicio .poi-inicio-contexto label,.poi-inicio-contexto span,.poi-inicio-contexto small{display:block;color:var(--ini-sub);font-size:12px;margin:0 0 5px}
+.poi-inicio-contexto strong{display:block;font-size:16px;margin:7px 0}
+.poi-inicio-contexto select{min-height:38px;width:100%;margin:0 0 4px}
+.poi-inicio-accion{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ini-soft);border:1px solid #c4dbf1;border-radius:9px;padding:12px;margin-bottom:10px}
+.poi-inicio-accion strong,.poi-inicio-accion div>span{display:block}
+.poi-inicio-accion div>span{font-size:12px;font-weight:650;margin-bottom:4px}
+.poi-inicio-accion button,.poi-inicio-pasos button{display:flex;gap:12px;align-items:center;justify-content:space-between;font:inherit;font-size:13px;font-weight:700;border:0;cursor:pointer}
+.poi-inicio-accion button{padding:11px 13px;border-radius:8px;background:var(--ini-azul);color:white}
+.poi-inicio-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.poi-inicio-kpi{padding:10px 11px;border:1px solid var(--ini-line);border-radius:11px;display:grid;gap:5px;align-content:start}
+.poi-inicio-kpi strong{font-size:22px}
+.poi-inicio-kpi span,.poi-inicio-kpi small{font-size:12px}
+.poi-inicio-kpi.principal{background:var(--ini-azul);border-left:4px solid var(--ini-celeste);color:#fff}
+#tInicio .poi-inicio-nota{margin-top:10px}
+.poi-inicio-pasos{padding:0;margin:10px 0 0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,34px)}
+.poi-inicio-pasos li{position:relative;display:flex;flex-direction:column;min-width:0;gap:5px;padding:12px;border:1px solid var(--ini-line);border-top:3px solid var(--ini-azul);border-radius:12px;background:linear-gradient(#f5f9ff,#fff)}
+.poi-inicio-pasos li:not(:last-child)::after{content:"→";position:absolute;top:50%;left:100%;width:clamp(12px,2vw,34px);text-align:center;color:#004c97}
+.poi-inicio-paso-cab{display:flex;align-items:flex-start;gap:7px;font-size:12px}
+.poi-inicio-paso-cab b{border-radius:5px;background:var(--ini-ink);color:white;padding:4px 6px}
+.poi-inicio-paso-cab small{display:table;background:var(--ini-soft);padding:3px 6px;border-radius:4px;margin-top:3px}
+.poi-inicio-resultado{background:var(--ini-soft);border-radius:8px;padding:9px 11px;margin-top:auto}
+.poi-inicio-resultado span,.poi-inicio-resultado strong{display:block}
+.poi-inicio-resultado span{font-size:11px}.poi-inicio-resultado strong{font-size:13px;margin:2px 0}
+.poi-inicio-pasos button{color:var(--ini-ink);background:none;text-align:left;padding:8px 0;width:100%;margin-top:3px}
+#tInicio button:hover{text-decoration:underline}
+#tInicio button:focus-visible,#tInicio select:focus-visible{outline:2px solid #004c97;outline-offset:3px}
+@media(max-width:960px){.poi-inicio-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.poi-inicio-cab,.poi-inicio-accion{align-items:flex-start;flex-direction:column}
+.poi-inicio-contexto,.poi-inicio-pasos{grid-template-columns:minmax(0,1fr)}
+.poi-inicio-pasos li::after{display:none}.poi-inicio-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#tInicio .poi-inicio-datos{margin:16px 0 8px}
+#tInicio .poi-inicio-datos h3{margin:0 0 4px}
+.poi-inicio-kpi strong{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.poi-inicio-kpi:not(.principal){background:#f8fbff}
+.poi-inicio-kpi.principal small{color:#eaf4ff}
+#poiMenu #bHist[aria-pressed="true"]{color:#0c3564;background:#e8f3ff;border:0;font-weight:700;box-shadow:inset 3px 0 0 #00a3e0}
 </style>
 </head>
 <body>
@@ -647,25 +734,42 @@ table.pm-t{font-size:12.5px}
     <span class="sp"></span>
     <select id="selPer" class="hidden" aria-label="Periodo"></select>
     <select id="selCc" class="hidden" aria-label="Centro de costo"></select>
-    <button id="bPanel" class="hidden" type="button">Panel general</button>
-    <button id="bHist" type="button" aria-pressed="false">Historial</button>
-    <button id="bExp" class="hidden" type="button">Descargar Excel</button>
-    <button id="bClave" type="button">Contraseñas</button>
-    <button id="bUsr" class="hidden" type="button">Usuarios</button>
     <button id="bOut">Salir</button>
   </header>
-  <nav>
-    <button data-t="nmp">Bandeja</button>
-    <button data-t="prog" class="on">Programación</button>
-    <button data-t="cmn">CMN</button>
-    <button data-t="pei">PEI 2024–2030</button>
-    <button data-t="plan">Plan de gestión</button>
-    <button data-t="seg">Ejecución</button>
-    <button data-t="sgm">Seguimiento</button>
-    <button data-t="rep">Reportes</button>
-  </nav>
-  <main>
-    <div id="tProg">
+  <div class="poi-menu-movil">
+    <button id="bMenuModulos" type="button" aria-expanded="false" aria-controls="poiMenu"><span aria-hidden="true">☰</span> Menú de módulos</button>
+  </div>
+  <div class="poi-layout">
+    <nav id="poiMenu" aria-label="Módulos del POI">
+      <div class="poi-menu-grupo" role="group" aria-labelledby="poiMenuPrincipal">
+        <p id="poiMenuPrincipal" class="poi-menu-titulo">Principal</p>
+        <button type="button" data-t="inicio" class="on" aria-current="page">Inicio</button>
+        <button type="button" data-t="nmp">Bandeja</button>
+      </div>
+      <div class="poi-menu-grupo" role="group" aria-labelledby="poiMenuGestion">
+        <p id="poiMenuGestion" class="poi-menu-titulo">Gestión del POI</p>
+        <button type="button" data-t="prog">Programación</button>
+        <button type="button" data-t="seg">Ejecución financiera</button>
+        <button type="button" data-t="sgm">Seguimiento físico</button>
+        <button type="button" data-t="cmn" title="Cuadro Multianual de Necesidades">CMN</button>
+      </div>
+      <div class="poi-menu-grupo" role="group" aria-labelledby="poiMenuAnalisis">
+        <p id="poiMenuAnalisis" class="poi-menu-titulo">Análisis y reportes</p>
+        <button type="button" data-t="plan">Plan de Gestión</button>
+        <button type="button" data-t="pei">Articulación al PEI</button>
+        <button type="button" data-t="rep">Reportes y descargas</button>
+      </div>
+      <div class="poi-menu-grupo" role="group" aria-labelledby="poiMenuSoporte">
+        <p id="poiMenuSoporte" class="poi-menu-titulo">Soporte y administración</p>
+        <button id="bExp" class="hidden" type="button">Descargar Excel</button>
+        <button id="bHist" type="button" aria-pressed="false">Historial</button>
+        <button id="bClave" type="button">Contraseñas</button>
+        <button id="bUsr" class="hidden" type="button">Usuarios</button>
+      </div>
+    </nav>
+    <main id="poiContenido" tabindex="-1">
+    <div id="tInicio" aria-labelledby="inicio-titulo"></div>
+    <div id="tProg" class="hidden">
       <div class="kpis" id="kpis"></div>
       <p class="hint">Programación multianual (tres años): ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). El techo de 2027 es la Ley de Presupuesto 2027 aprobada (sec_func + rubro + clasificador); 2028 y 2029 se ajustan a la APM. Los montos de 2027 no se editan aquí: lo nuevo se registra con S/ 0, recibe crédito con una nota de modificación y luego se solicita su certificación. Los montos de 2028 y 2029 sí se programan aquí.</p>
       <div id="bulkBox" class="hidden"></div>
@@ -727,6 +831,7 @@ table.pm-t{font-size:12.5px}
     <div id="tRep" class="hidden"></div>
     <div id="tSgm" class="hidden"><div class="panel"><h2>Seguimiento del POI</h2><p class="sub">Formatos de seguimiento de la ejecución física y financiera de las actividades operativas e inversiones.</p><p class="empty">Apartado en preparación: la UP enviará los formatos de seguimiento a fines de enero de 2027.</p></div></div>
   </main>
+  </div>
 </section>
 <div class="dlg hidden" id="dlgClave">
   <div class="panel">
@@ -811,11 +916,12 @@ function hFiltros() { return { usuario: $('hU').value, desde: $('hD').value, has
 function hNum(v) { return v !== '' && v != null && /^-?\d+(\.\d+)?$/.test(String(v)); }
 function hVal(v, cls) { if (v == null || v === '') return '<span class="' + cls + '">(vacío)</span>'; return '<span class="' + cls + '">' + esc(hNum(v) ? fmt2(v) : v) + '</span>'; }
 function abrirHist() {
-  document.querySelectorAll('nav button').forEach(function (x) { x.classList.remove('on'); });
+  document.querySelectorAll('nav button[data-t]').forEach(function (x) { x.classList.remove('on'); x.removeAttribute('aria-current'); });
+  cerrarMenuModulos();
   TABS.forEach(function (t) { $(t[1]).classList.add('hidden'); }); $('tHist').classList.remove('hidden');
   $('bHist').setAttribute('aria-pressed', 'true'); cargarHist(false);
 }
-function cerrarHist() { document.querySelector('nav button[data-t="prog"]').click(); }
+function cerrarHist() { irTab('inicio'); }
 function cargarHist(mas) {
   var opp = S.sesion && S.sesion.rol === 'OPP';
   $('hSub').textContent = 'Quién cambió qué y cuándo en el POI ' + YS[0] + '–' + YS[2] + (opp ? (S.cc ? ', centro de costo ' + S.cc : ', todas las áreas') : ', ' + S.cc) + '. Cada dato muestra su valor anterior y el nuevo. Se registra solo; nadie puede editarlo.';
@@ -1719,22 +1825,161 @@ function soloLectura() {
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
   if (ro) document.querySelectorAll('.bSave, .bMetaN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
-var TABS = [['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep']];
+var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
 document.querySelectorAll('.subt button').forEach(function (b) {
   b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); $(x.dataset.s).classList.toggle('hidden', x !== b); }); };
 });
-document.querySelectorAll('nav button').forEach(function (b) {
+function menuModulos(abre) { $('app').dataset.menuAbierto = String(abre); $('bMenuModulos').setAttribute('aria-expanded', String(abre)); }
+function cerrarMenuModulos() { if ($('app').dataset.menuAbierto === 'true') { menuModulos(false); $('poiContenido').focus({ preventScroll: true }); } }
+$('bMenuModulos').onclick = function () { menuModulos($('app').dataset.menuAbierto !== 'true'); };
+$('poiMenu').addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && $('app').dataset.menuAbierto === 'true') { menuModulos(false); $('bMenuModulos').focus(); } });
+document.querySelectorAll('nav button[data-t]').forEach(function (b) {
   b.onclick = function () {
-    document.querySelectorAll('nav button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.querySelectorAll('nav button[data-t]').forEach(function (x) { x.classList.toggle('on', x === b); if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     TABS.forEach(function (t) { $(t[1]).classList.toggle('hidden', b.dataset.t !== t[0]); });
+    if (b.dataset.t === 'inicio' && S.data) pintarInicioPoi();
     if (b.dataset.t === 'cmn') pintarCmn();
     if (b.dataset.t === 'pei') pintarPei();
     if (b.dataset.t === 'plan') pintarPlan();
     if (b.dataset.t === 'rep') pintarRep();
-    $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false');
+    $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false'); cerrarMenuModulos();
   };
 });
+
+// ---------- Inicio (misma presentación del POI de prueba): solo consulta, con los datos que ya llegan ----------
+function inicioNumero(v) {
+  if ((typeof v !== 'number' && typeof v !== 'string') || String(v).trim() === '') return null;
+  var n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+function inicioSuma(filas, extraer) {
+  if (!Array.isArray(filas) || !filas.length) return null;
+  var valores = filas.map(function (r) { return inicioNumero(extraer(r)); });
+  return valores.some(function (v) { return v === null; }) ? null : valores.reduce(function (a, b) { return a + b; }, 0);
+}
+function inicioIndicadores(d, rol, cc, anio, mes) {
+  var opp = rol === 'OPP', global = opp && !cc;
+  var panel = Array.isArray(d.panel) ? d.panel : null;
+  var filas = panel && panel.filter(function (r) { return global || r.cc === cc; });
+  var aos = Array.isArray(d.aos) ? d.aos : null;
+  var fichas = Array.isArray(d.aoi) ? d.aoi : null;
+  var metas = global ? inicioSuma(filas, function (r) { return r.cargadas; }) : aos && aos.length;
+  var actividades = global ? inicioSuma(filas, function (r) { return r.aois_carg; }) :
+    fichas && new Set(fichas.map(function (f) { return f.codigo; }).filter(Boolean)).size;
+  var completas = global ? inicioSuma(filas, function (r) { return r.completas; }) :
+    aos && Array.isArray(d.partidas) ? aos.filter(function (a) { return estadoAo(a).ok; }).length : null;
+  var mensual = null;
+  if (global) {
+    mensual = inicioSuma(d.prog_mensual, function (r) { return (r.m || [])[mes]; });
+  } else if (aos && Array.isArray(d.recursos)) {
+    var ids = new Set(aos.map(function (r) { return r.id_ao; }));
+    mensual = inicioSuma(d.recursos.filter(function (r) {
+      return ids.has(r.id_ao) && !r.eliminar && !r.demanda;
+    }), function (r) { return (((r.y || {})[anio]) || [])[mes]; });
+  }
+  function pendientes(lista, prueba) {
+    return Array.isArray(lista) ? lista.filter(function (r) {
+      return (global || !opp || r.cc === cc) && prueba(r);
+    }).length : null;
+  }
+  var nmp = opp ? pendientes(d.bandeja, function () { return true; }) :
+    pendientes(d.nmp, function (r) { return /^EN REVISI/i.test(r.estado || ''); });
+  var cert = pendientes(opp ? d.cert_bandeja : d.cert, function (r) { return r.estado === 'ENVIADO'; });
+  return [
+    ['Programación financiera · ' + INICIO_MESES[mes], mensual, 'PA3 del mes · no es ejecución', true],
+    ['Actividades operativas cargadas', actividades, 'Fichas AOI · periodo consultado'],
+    ['Metas funcionales cargadas', metas, 'Secuencias funcionales · periodo consultado'],
+    ['Metas con programación completa', completas, 'Control de programación · no son fichas validadas'],
+    [opp ? 'NMP por revisar' : 'NMP en revisión', nmp, 'Bandeja de modificaciones · estado actual'],
+    [opp ? 'Certificaciones por atender' : 'Certificaciones enviadas', cert, 'Bandeja de certificaciones · estado actual']
+  ];
+}
+function pintarIndicadoresInicio() {
+  var cards = inicioIndicadores(S.data, S.sesion.rol, S.sesion.rol === 'OPP' ? S.cc : S.sesion.cc, S.inicioAnio, S.inicioMes);
+  $('inicio-indicadores').innerHTML = cards.map(function (c) {
+    var disponible = c[1] !== null;
+    return '<div class="poi-inicio-kpi' + (c[3] ? ' principal' : '') + '"><span>' + esc(c[0]) +
+      '</span><strong>' + (disponible ? (c[3] ? 'S/ ' + fmtS(c[1]) : fmt(c[1])) : '—') +
+      '</strong><small>' + esc(disponible ? c[2] : 'Sin datos para este ámbito') + '</small></div>';
+  }).join('');
+}
+
+var INICIO_MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+  'Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
+
+function pintarInicioPoi() {
+  var root = $('tInicio'), d = S.data, anio = Number(YS[0]);
+  var lima = new Intl.DateTimeFormat('es-PE', {timeZone:'America/Lima',
+    day:'2-digit', month:'2-digit', year:'numeric'});
+  var hoy = lima.formatToParts(new Date()).reduce(function (o, p) {
+    o[p.type] = p.value;
+    return o;
+  }, {});
+  if (S.inicioAnio !== anio || S.inicioMes == null) {
+    S.inicioAnio = anio;
+    S.inicioMes = Number(hoy.year) === anio ? Number(hoy.month) - 1 : 0;
+  }
+  var esPanel = S.sesion.rol === 'OPP' && !S.cc;
+  var filasPanel = Array.isArray(d.panel) ? d.panel : [];
+  var unidades = new Set(filasPanel.map(function (r) { return r.cc; }).filter(Boolean));
+  var detalleAmbito = esPanel ? 'Panel general' : S.cc || S.sesion.cc || 'Centro de costo de la sesión';
+  if (esPanel && unidades.size) detalleAmbito += ' · ' + unidades.size + (unidades.size === 1 ? ' centro de costo' : ' centros de costo');
+  var pasos = [
+    ['01','20–25 de cada mes','SM2','Reprogramación física',
+      'La unidad orgánica propone ajustes y Planeamiento revisa, observa o valida la solicitud.',
+      'Programación física actualizada','La solicitud no modifica por sí sola la programación vigente.',
+      'Abrir notas de modificación','nmp'],
+    ['02','1–10 del mes siguiente','SM1 · SM3 · SM4','Seguimiento mensual',
+      'Presupuesto entrega la base financiera al cierre. La unidad orgánica reporta y Planeamiento revisa, valida y consolida.',
+      'Seguimiento mensual consolidado','Avances, desviaciones y resultados del mes.',
+      'Abrir seguimiento','sgm'],
+    ['03','Corte semestral y anual','CEPLAN · PTE','Consolidación y publicación',
+      'Planeamiento consolida el reporte del periodo y el titular de Planeamiento lo revisa y aprueba.',
+      'Reporte de seguimiento publicado','Referencia: semestral 31 de julio; anual 31 de marzo del año siguiente.',
+      'Abrir reportes','rep']
+  ];
+  root.innerHTML = '<section class="poi-inicio-panel" aria-labelledby="inicio-titulo">' +
+    '<div class="poi-inicio-cab"><div><h2 id="inicio-titulo">Tu seguimiento del mes</h2>' +
+    '<p>Plan Operativo Institucional ' + YS[0] + '–' + YS[2] + '</p></div><span class="poi-inicio-chip">Plazos SM1/SM4 por definir</span></div>' +
+    '<div class="poi-inicio-contexto"><div><label for="inicio-periodo">Periodo de seguimiento</label>' +
+    '<select class="inp" id="inicio-periodo">' + INICIO_MESES.map(function (m, i) {
+      return '<option value="' + i + '"' + (i === S.inicioMes ? ' selected' : '') + '>' + m + ' ' + anio + '</option>';
+    }).join('') + '</select><small>Cambia el monto mensual de programación; no modifica el corte oficial.</small></div>' +
+    '<div><span>Fecha de referencia SM2</span><strong>' + hoy.day + '/' + hoy.month + '/' + hoy.year +
+    '</strong><small>Ventana de referencia: días 20–25 (hora de Lima).</small></div>' +
+    '<div><span>Ámbito autorizado</span><strong>' + esc(detalleAmbito) + '</strong></div></div>' +
+    '<div class="poi-inicio-accion"><div><span>Siguiente acción</span><strong>Revisa la programación del periodo.</strong></div>' +
+    '<button type="button" data-inicio-ir="prog">Abrir programación <span aria-hidden="true">→</span></button></div>' +
+    '<div class="poi-inicio-datos"><h3>Indicadores disponibles</h3>' +
+    '<p>El mes cambia el monto PA3. Las demás tarjetas resumen el ámbito seleccionado.</p></div>' +
+    '<div class="poi-inicio-kpis" id="inicio-indicadores" aria-live="polite"></div>' +
+    '<p class="poi-inicio-nota"><b>Cobertura y estados del seguimiento:</b> aún no disponibles. ' +
+    'El módulo de seguimiento aún no registra fichas mensuales; los datos de Programación y Bandeja no sustituyen esos indicadores.</p></section>' +
+    '<section class="poi-inicio-panel poi-inicio-flujo" aria-labelledby="inicio-flujo"><div class="poi-inicio-cab">' +
+    '<div><h2 id="inicio-flujo">Flujo de seguimiento del POI</h2>' +
+    '<p>De la actualización de metas a la publicación del reporte institucional.</p></div><span class="poi-inicio-chip gris">Calendario de referencia</span></div>' +
+    '<ol class="poi-inicio-pasos">' + pasos.map(function (p) {
+      return '<li><div class="poi-inicio-paso-cab"><b>' + p[0] + '</b><div><strong>' + p[1] +
+        '</strong><small>' + p[2] + '</small></div></div><h3>' + p[3] + '</h3><p>' + p[4] +
+        '</p><div class="poi-inicio-resultado"><span>Resultado esperado</span><strong>' + p[5] + '</strong><p>' + p[6] +
+        '</p></div><button type="button" data-inicio-ir="' + p[8] + '">' + p[7] +
+        '<span aria-hidden="true">→</span></button></li>';
+    }).join('') + '</ol></section>';
+  pintarIndicadoresInicio();
+  $('inicio-periodo').onchange = function () {
+    S.inicioMes = Number(this.value);
+    pintarIndicadoresInicio();
+  };
+  root.querySelectorAll('[data-inicio-ir]').forEach(function (b) {
+    b.onclick = function () {
+      if (b.dataset.inicioIr === 'nmp') document.querySelector('[data-s="sNmp"]').click();
+      irTab(b.dataset.inicioIr);
+      var nav = document.querySelector('nav [data-t="' + b.dataset.inicioIr + '"]');
+      if (nav) nav.focus();
+    };
+  });
+}
 
 function cargar() {
   loading(true);
@@ -1745,7 +1990,7 @@ function cargar() {
     (S.data.tareas = S.data.tareas || []).forEach(function (t) { t.k = 's' + (++S.seq); }); (S.data.recursos = S.data.recursos || []).forEach(function (r) { r.k = 's' + (++S.seq); });
     normSinTecho(S.data.recursos);
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
-    $('hArea').textContent = j.sesion.rol === 'OPP' ? 'OPP · ' + (j.sesion.cc || 'Panel general') : j.sesion.cc + ' · ' + j.sesion.nombre;
+    $('hArea').textContent = j.sesion.rol === 'OPP' ? 'OPP · ' + (j.sesion.cc || 'Todas las unidades') : j.sesion.cc + ' · ' + j.sesion.nombre;
     if (j.anios) YS = j.anios;
     S.periodo = j.periodo || { anio_ini: +YS[0], estado: 'ACTIVO' }; S.per = S.periodo.anio_ini;
     $('hTit').textContent = 'POI ' + YS[0] + '–' + YS[2] + ' · ATU';
@@ -1755,11 +2000,12 @@ function cargar() {
     var sel = $('selCc');
     if (j.sesion.rol === 'OPP') {
       sel.classList.remove('hidden');
-      sel.innerHTML = '<option value="">Panel general</option>' + j.centros.map(function (c) { return '<option' + (c === S.cc ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
+      sel.innerHTML = '<option value="">Todas las unidades</option>' + j.centros.map(function (c) { return '<option' + (c === S.cc ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
     }
-    ['bExp', 'bPanel', 'bUsr'].forEach(function (k) { $(k).classList.toggle('hidden', j.sesion.rol !== 'OPP'); });
+    ['bExp', 'bUsr'].forEach(function (k) { $(k).classList.toggle('hidden', j.sesion.rol !== 'OPP'); });
     pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); pintarAltas(); soloLectura();
     if (!$('tHist').classList.contains('hidden')) cargarHist(false);
+    if (!$('tInicio').classList.contains('hidden')) pintarInicioPoi();
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
     if (!$('tPei').classList.contains('hidden')) pintarPei();
     if (!$('tPlan').classList.contains('hidden')) pintarPlan();
@@ -4748,7 +4994,6 @@ function pintarRep() {
 }
 
 // ---------- Cabecera: panel general y usuarios (OPP) ----------
-$('bPanel').onclick = function () { S.cc = ''; $('selCc').value = ''; irTab('prog'); cargar(); };
 function pintarUsuarios() {
   var q = norm($('uQ').value), l = (S.usuarios || []).filter(function (u) { return !q || norm(u.usuario + ' ' + u.nombre + ' ' + u.cc + ' ' + u.organo).indexOf(q) >= 0; });
   $('uSub').textContent = (S.usuarios || []).length + ' usuarios · ' + (S.usuarios || []).filter(function (u) { return u.activo; }).length + ' activos';
