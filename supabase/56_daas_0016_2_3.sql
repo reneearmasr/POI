@@ -5,7 +5,7 @@ do $$
 begin
   perform set_config('poi.usuario', 'Carga directa', true), set_config('poi.accion', 'directo', true);
   if exists (select 1 from poi.pm2_tarea where id_ao = 'AO27-004' and codigo = '2.3' and periodo = 2027) then return; end if;
-  if not exists (select 1 from poi.ao where id_ao = 'AO27-004' and lpad(sec_func::text, 4, '0') = '0016') then raise exception 'AO27-004 no es la meta 0016'; end if;
+  if not exists (select 1 from poi.ao where id_ao = 'AO27-004' and sec_func_2027 = '0016') then raise exception 'AO27-004 no es la meta 0016'; end if;
   insert into poi.pm2_tarea (id_tarea, id_ao, centro_costo, codigo, nombre, repr, acum, um, m_a1, m_a2, m_a3, total_a1, total_a2, total_a3, estado, origen, actualizado, actualizado_por, propio, periodo)
   select 'AO27-004-T13', id_ao, centro_costo, '2.3', 'Monitoreo de emisiones de gases y/u opacidad de los sistema de transporte', repr, acum, um,
          m_a1, m_a2, m_a3, total_a1, total_a2, total_a3, estado, origen, now(), 'admin.opp', propio, periodo
