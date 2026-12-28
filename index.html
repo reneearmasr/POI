@@ -667,7 +667,7 @@ table.pm-t{font-size:12.5px}
   <main>
     <div id="tProg">
       <div class="kpis" id="kpis"></div>
-      <p class="hint">Programación multianual (tres años): ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). El techo de 2027 es la Ley de Presupuesto 2027 aprobada (sec_func + rubro + clasificador); 2028 y 2029 se ajustan a la APM. Los montos no se editan aquí: lo nuevo se registra con S/ 0, recibe crédito con una nota de modificación y luego se solicita su certificación.</p>
+      <p class="hint">Programación multianual (tres años): ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). El techo de 2027 es la Ley de Presupuesto 2027 aprobada (sec_func + rubro + clasificador); 2028 y 2029 se ajustan a la APM. Los montos de 2027 no se editan aquí: lo nuevo se registra con S/ 0, recibe crédito con una nota de modificación y luego se solicita su certificación. Los montos de 2028 y 2029 sí se programan aquí.</p>
       <div id="bulkBox" class="hidden"></div>
       <div id="aoList"></div>
       <div id="regBox"></div>
@@ -2291,7 +2291,7 @@ function enlazarAoi(x) {
   };
 }
 function hintPa2() { return '' + YS[0] + ' se registra con el formato PA 2 (la fila de la meta, si vino en el formato, es la meta física). En ' + YS[1] + ' y ' + YS[2] + ' la meta física es la suma de las tareas de primer nivel marcadas <b>Repr.</b>. Las tareas padre suman sus subtareas, salvo que tengan valor propio (<b>✎ propio</b>). <b>Acum.</b>: el total anual es la suma de los meses; si no, el mayor valor mensual.'; }
-function hintPa3() { return 'Misma estructura del formato PA 3: la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos con su código (sec_func.tarea.n). En el código del recurso eliges su tarea; en Clasificador, la partida (el FF se completa solo) u «Otro clasificador…» si la meta aún no lo tiene. <b>Los montos están bloqueados:</b> un recurso nuevo se guarda con S/ 0, recibe crédito con una nota de modificación y, aprobada la nota, se solicita su certificación.'; }
+function hintPa3() { return 'Misma estructura del formato PA 3: la meta (sec_func), cada tarea en celeste con la suma de sus recursos y debajo sus recursos con su código (sec_func.tarea.n). En el código del recurso eliges su tarea; en Clasificador, la partida (el FF se completa solo) u «Otro clasificador…» si la meta aún no lo tiene. <b>Los montos de ' + YS[0] + ' están bloqueados:</b> un recurso nuevo se guarda con S/ 0, recibe crédito con una nota de modificación y, aprobada la nota, se solicita su certificación. <b>' + YS[1] + ' y ' + YS[2] + '</b> se programan aquí, dentro del techo APM de cada partida.'; }
 function bloquePa2(a) {
   return '<div class="pa-meta"></div>' +
     '<div class="tw"><table class="pm2"><thead></thead><tbody></tbody></table></div>' +
@@ -2410,11 +2410,11 @@ function pintarAo(a) {
       '<td><select class="r-par" aria-label="Clasificador"' + (conMonto(r) ? ' disabled title="Tiene monto: el clasificador solo cambia con una nota de modificación"' : '') + '>' + opcCl(r.llave, r.clasificador) + '</select></td>') +
       '<td><input class="sx r-prev" value="' + esc(r.prev) + '" placeholder="N° / año"></td>' +
       '<td><input class="cx r-cant" value="' + esc(r.cant[y]) + '"></td>' +
-      r.y[y].map(function (x) { return '<td class="num r-blq" title="Bloqueado: el monto se modifica con una nota de modificación">' + (x ? fmt2(x) : '0') + '</td>'; }).join('') +
+      r.y[y].map(function (x, m) { return abierto(r, y) ? '<td><input class="mi r-m" data-m="' + m + '" value="' + (x ? fmt2(x) : '') + '" inputmode="decimal" aria-label="' + MES[m] + '"></td>' : '<td class="num r-blq" title="' + (y === YS[0] ? 'Bloqueado: el monto se modifica con una nota de modificación' : r.llave ? 'Esta partida no tiene techo APM en ' + y : 'Elige primero el clasificador') + '">' + (x ? fmt2(x) : '0') + '</td>'; }).join('') +
       '<td class="num">' + fmt2(totR(r, y)) + '</td>' +
       '<td><input class="sx r-con" value="' + esc(r.concepto || '') + '" placeholder="Concepto"></td>' +
       '<td><input class="sx r-item" value="' + esc(r.item || '') + '" placeholder="Código" inputmode="numeric" aria-label="Código de ítem SIGA"></td>' +
-      '<td class="nw">' + '<select class="r-tar mv" title="Mover el recurso a otra tarea (toma el siguiente número de esa tarea)" aria-label="Mover a otra tarea">' + opcTar3(r.tarea) + '</select> <button class="del r-del" type="button" title="Quitar">×</button></td></tr>';
+      '<td class="nw">' + (abierto(r, y) ? '<button class="mini r-fill" type="button" title="Repartir en 12 meses lo que falta del techo APM de la partida">÷12</button> ' : '') + '<select class="r-tar mv" title="Mover el recurso a otra tarea (toma el siguiente número de esa tarea)" aria-label="Mover a otra tarea">' + opcTar3(r.tarea) + '</select> <button class="del r-del" type="button" title="Quitar">×</button></td></tr>';
   };
   var filaT = function (cod, nom, lv, lista) {
     return '<tr class="tg"><td class="l mono">' + esc(cod ? sf + '.' + cod : '') + '</td><td class="l" colspan="6"><div style="padding-left:' + (lv * 14) + 'px">' + esc(nom) + '</div></td>' +
@@ -2495,7 +2495,12 @@ function sigNumRec(id, tarea, sin) {
 function numerarRecs(id) { S.data.recursos.forEach(function (r) { if (r.id_ao === id && !r.eliminar && !r.num && r.tarea) r.num = sigNumRec(id, r.tarea, r); }); }
 // Los montos del PA 3 solo cambian con una nota de modificación (59_montos_solo_con_nota.sql)
 var FF_NUEVA = [['1', '1 · RO'], ['2', '2 · RDR'], ['3', '3 · ROOC'], ['4', '4 · DyT']];
-function conMonto(r) { return YS.some(function (y) { return (r.y[y] || []).some(function (v) { return Number(v); }); }); }
+function conMonto(r) { return (r.y[YS[0]] || []).some(function (v) { return Number(v); }); }
+// 2028 y 2029 se programan en pantalla dentro del techo APM de la partida (60_abrir_anios_2_y_3.sql)
+function abierto(r, y) {
+  if (y === YS[0]) return false;
+  var p = r.llave && partidaDe(r.llave); return !!p && (apmP(p, y) > 0 || sum12(r.y[y]) > 0);
+}
 function listaClas() {
   var d = $('dlClas'); if (!d) { d = document.createElement('datalist'); d.id = 'dlClas'; document.body.appendChild(d); }
   var ya = {}; d.innerHTML = S.data.partidas.filter(function (p) { return ya[p.clasificador] ? false : (ya[p.clasificador] = true); }).map(function (p) { return '<option value="' + esc(p.clasificador) + '">' + esc(p.concepto || '') + '</option>'; }).join('');
@@ -2588,6 +2593,16 @@ function enlazarTablas(a) {
     if (tr.querySelector('.r-lista')) tr.querySelector('.r-lista').onclick = function () { r.otro = false; r.ff = ''; r.clasificador = ''; pintarAo(a); };
     if (tr.querySelector('.r-ff')) tr.querySelector('.r-ff').onchange = function () { r.ff = this.value; };
     if (tr.querySelector('.r-cl')) tr.querySelector('.r-cl').oninput = function () { r.clasificador = this.value.trim(); };
+    tr.querySelectorAll('.r-m').forEach(function (inp) {
+      inp.oninput = function () { var v = pn(inp.value); r.y[S.anio[id]][+inp.dataset.m] = isNaN(v) ? 0 : v; };
+      inp.onchange = function () { pintarAo(a); };
+    });
+    if (tr.querySelector('.r-fill')) tr.querySelector('.r-fill').onclick = function () {
+      var y = S.anio[id], p = partidaDe(r.llave), falta = Math.max(0, r2(apmP(p, y) - r2(progPartida(id, r.llave, y) - totR(r, y))));
+      var base = Math.floor(falta / 12 * 100) / 100;
+      r.y[y] = MES.map(function (m, i) { return i === 11 ? r2(falta - base * 11) : base; });
+      pintarAo(a);
+    };
     tr.querySelector('.r-del').onclick = function () {
       if (conMonto(r)) { alert('«' + r.nombre + '» tiene monto programado. Primero anúlalo con una nota de modificación; cuando quede en S/ 0 podrás quitarlo.'); return; }
       r.eliminar = true; pintarAo(a);
@@ -4498,7 +4513,7 @@ function pintarAltasAo(a) {
   var z = box.querySelector('.altz'), puede = puedeAlta();
   if (!L.length && !puede) { z.innerHTML = ''; return; }
   z.innerHTML = '<h4>Altas de tareas y recursos</h4>' +
-    (puede ? '<p class="hint">Tu registro está ' + esc(REG[S.data.registro.estado][1].toLowerCase()) + ': puedes agregar tareas y recursos nuevos sin aprobación de OPP. Entran de inmediato al PA 2 / PA 3 con las mismas validaciones; el recurso entra con S/ 0 y su monto se asigna con una nota de modificación. Las tareas padre conservan su meta; para cambiar metas o montos que ya existen usa una NMP.</p>' +
+    (puede ? '<p class="hint">Tu registro está ' + esc(REG[S.data.registro.estado][1].toLowerCase()) + ': puedes agregar tareas y recursos nuevos sin aprobación de OPP. Entran de inmediato al PA 2 / PA 3 con las mismas validaciones; el recurso entra con S/ 0 en ' + YS[0] + ' y su monto se asigna con una nota de modificación. Las tareas padre conservan su meta; para cambiar metas o montos que ya existen usa una NMP.</p>' +
       '<div class="acts"><button class="btn sec sm altT" type="button">Agregar tarea (PA 2)</button><button class="btn sec sm altR" type="button">Agregar recurso (PA 3)</button></div>' : '') +
     '<div class="alt-f hidden"></div>' +
     (L.length ? '<div class="lst">' + L.map(function (x) {
@@ -4518,7 +4533,7 @@ function formAlta(a, tipo, prev) {
   var sug = tareasDe(id).filter(function (t) { return t.codigo.indexOf('.') < 0; }).reduce(function (mx, t) { return Math.max(mx, +t.codigo); }, 0) + 1;
   var inp = function (c, v, ph, cls) { return '<input class="inp ' + (cls || '') + ' a-' + c + '" value="' + esc(v == null ? '' : v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>'; };
   var grid = '<div class="tw"><table><thead><tr><th class="l">Año</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '</tr></thead><tbody>' +
-    YS.map(function (y) { var v = altaY(f, y); return '<tr data-y="' + y + '"><td class="l">' + y + '</td>' + v.map(function (n, m) { return '<td><input class="mi a-m" data-m="' + m + '" value="' + (n ? n : '') + '" inputmode="decimal" aria-label="' + MES[m] + ' ' + y + '"></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    (tipo === 'TAREA' ? YS : YS.slice(1)).map(function (y) { var v = altaY(f, y); return '<tr data-y="' + y + '"><td class="l">' + y + '</td>' + v.map(function (n, m) { return '<td><input class="mi a-m" data-m="' + m + '" value="' + (n ? n : '') + '" inputmode="decimal" aria-label="' + MES[m] + ' ' + y + '"></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   fb.innerHTML = '<h4>' + (prev ? 'Corregir ' + esc(prev.numero) : 'Nueva alta') + ' · ' + (tipo === 'TAREA' ? 'tarea del PA 2' : 'recurso del PA 3') + '</h4>' +
     (tipo === 'TAREA'
       ? '<div class="grid2"><div><label>Código (1.3 o 2.1 para una subtarea de 2)</label>' + inp('cod', f.codigo || String(sug)) + '</div><div><label>Nombre de la tarea o acción</label>' + inp('nom', f.nombre) + '</div>' +
@@ -4527,7 +4542,7 @@ function formAlta(a, tipo, prev) {
         '<div><label>u otra fuente (si no está en la lista)</label><select class="inp a-ff"><option value="">—</option>' + FF_NUEVA.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></div><div><label>y otro clasificador</label><input class="inp a-cl" list="dlClas" placeholder="2.3.x.x.x.x"></div>' +
         '<div><label>Recurso</label>' + inp('nom', f.nombre) + '</div><div><label>Concepto</label>' + inp('con', f.concepto) + '</div>' +
         '<div><label>Unidad</label>' + inp('um', f.um) + '</div><div><label>N° previsión / ítem SIGA</label><div class="ubi3" style="grid-template-columns:1fr 1fr">' + inp('prev', f.prev, 'N° / año') + inp('item', f.item, 'Código SIGA') + '</div></div></div>') +
-    (tipo === 'TAREA' ? '<label style="margin-top:8px">Meta física por mes</label>' + grid : '<p class="hint" style="margin-top:8px">El recurso entra con S/ 0. Su monto se asigna con una nota de modificación.</p>') +
+    (tipo === 'TAREA' ? '<label style="margin-top:8px">Meta física por mes</label>' + grid : '<p class="hint" style="margin-top:8px">En ' + YS[0] + ' el recurso entra con S/ 0: su monto se asigna con una nota de modificación.</p><label>Monto por mes (S/) de ' + YS[1] + ' y ' + YS[2] + ', dentro del techo APM de la partida (opcional)</label>' + grid) +
     '<label>Sustento (opcional)</label><textarea class="inp a-sus">' + esc(prev ? prev.sustento : '') + '</textarea>' +
     '<div class="acts"><button class="btn a-go" type="button">' + (prev ? 'Registrar' : 'Agregar al PA') + '</button><button class="btn sec a-no" type="button">Cancelar</button><span class="msg"></span></div><ul class="det a-det"></ul>';
   fb.classList.remove('hidden'); fb.scrollIntoView({ block: 'nearest' });
@@ -4540,7 +4555,7 @@ function formAlta(a, tipo, prev) {
     });
     det.innerHTML = '';
     if (mal) { msg.className = 'msg bad'; msg.textContent = 'Los meses deben ser números positivos.'; return; }
-    if (tipo === 'RECURSO') YS.forEach(function (yy) { y[yy] = ceros(); cant[yy] = ''; });
+    if (tipo === 'RECURSO') { y[YS[0]] = ceros(); YS.forEach(function (yy) { cant[yy] = ''; }); }
     var fila = tipo === 'TAREA'
       ? { codigo: q('cod'), nombre: q('nom'), um: q('um'), repr: fb.querySelector('.a-rep').checked, acum: fb.querySelector('.a-acu').checked, y: y }
       : { tarea: q('tar'), llave: q('par'), ff: q('ff'), clasificador: q('cl'), nombre: q('nom'), concepto: q('con'), um: q('um'), prev: q('prev'), item: q('item'), cant: cant, y: y };
@@ -4567,7 +4582,7 @@ function pintarAltas() {
       (x.observacion ? '<div class="hint dn" style="margin-top:4px">OPP: ' + esc(x.observacion) + '</div>' : '') + '</div>';
   };
   box.innerHTML = '<div class="panel"><h2>Altas de tareas y recursos' + (opp ? '' : ' de ' + esc(S.cc || '')) + '</h2>' +
-    '<p class="sub">' + (opp ? 'Registro de las tareas y recursos que las áreas agregaron con el registro enviado o validado. No requieren aprobación de OPP: entran de inmediato al PA 2 / PA 3 con las mismas validaciones que al guardar la actividad; el recurso entra con S/ 0 y su monto se asigna con una nota de modificación.' : 'Se agregan desde cada actividad, en la pestaña Programación, cuando tu registro está enviado o validado. No requieren aprobación de OPP.') + '</p>' +
+    '<p class="sub">' + (opp ? 'Registro de las tareas y recursos que las áreas agregaron con el registro enviado o validado. No requieren aprobación de OPP: entran de inmediato al PA 2 / PA 3 con las mismas validaciones que al guardar la actividad; el recurso entra con S/ 0 en ' + YS[0] + ' y su monto se asigna con una nota de modificación.' : 'Se agregan desde cada actividad, en la pestaña Programación, cuando tu registro está enviado o validado. No requieren aprobación de OPP.') + '</p>' +
     (pend.length ? '<h4>Pendientes del esquema anterior</h4><div class="lst">' + pend.map(function (x) { return item(x, opp); }).join('') + '</div>' : '') +
     '<div class="lst">' + (otras.length ? otras.map(function (x) { return item(x, false); }).join('') : '<p class="empty">Aún no hay altas registradas.</p>') + '</div></div>';
   box.querySelectorAll('[data-an]').forEach(function (b) {
