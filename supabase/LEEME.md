@@ -51,3 +51,4 @@
 48. `51_seguimiento_siaf.sql` – **Seguimiento con el SIAF** (23/12/2026). PENDIENTE en el POI real: por ahora solo está en la copia de prueba (`prueba/seguimiento.js`).
 49. `52_seguimiento_recursos.sql` – **Seguimiento hasta el recurso** por N° de CCP (PCA y Formato H del HOGI). PENDIENTE en el POI real, igual que el 51.
 50. `53_seguimiento_filtros.sql` – **Seguimiento con filtros** (los de la Programación financiera mensual) y PIM por certificar. PENDIENTE en el POI real. Acordado: las áreas ven la pestaña desde el inicio y no se carga el SIAF 2026; se espera al primer corte de 2027.
+51. `54_textos_restringidas.sql` – **Alerta de partidas restringidas en la NMP** (28/12/2026): los mensajes de la Ley 32750 usan términos presupuestales (habilitar, crédito neto, anulación neta). La alerta previa por actividad y por recurso está en `index.html` (`LIM_LEY`, `avisoRestr`).

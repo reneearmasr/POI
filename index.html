@@ -524,6 +524,15 @@ table.pnl tbody tr:not([class]):hover td{background:var(--acc2)}
 .kpi .v{font-size:27px;white-space:nowrap}
 .reg-h .sub{max-width:76ch}
 table.pm-t{font-size:12.5px}
+/* Partidas restringidas en la nota de modificación */
+.n-alerta{background:var(--warnbg);color:var(--ink);border-left:4px solid var(--warn);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:13px;line-height:1.5}
+.n-alerta b{color:var(--warn)}
+.n-alerta ul{margin:6px 0 0;padding-left:18px}
+.n-alerta li{margin:3px 0}
+.n-alerta .cl{color:var(--ink2);font-weight:600}
+.n-restr{display:block;margin-top:4px}
+.n-restr .chip{white-space:normal;border-radius:8px;line-height:1.3}
+.n-restr .chip::before{flex:none}
 </style>
 </head>
 <body>
@@ -2767,10 +2776,10 @@ function reglasLey(fs, exc) {
     var rem = net(/^2\.1\.1\./), cas = net(/^2\.1\.1\.13\./), css = net(/^2\.1\.3\./), pen = net(/^2\.2\.1\./), con = net(/^2\.3\.2\.((7\.1|7\.2|2\.4)\.|7\.11\.99$)/);
     var nch = net(/^2\.5\.6\.1\.1\.[12]$/, 1), nca = net(/^2\.5\.6\.1\.1\.1$/, -1), ncs = net(/^2\.5\.6\.1\.1\.2$/, -1);
     if (rem && !exc) errs.push(F + 'la partida 2.1.1 (remuneraciones) ' + (rem < 0 ? 'habilita a otras por S/ ' : 'es habilitada por otras en S/ ') + fmt2(Math.abs(rem)) + '; solo procede con una excepción del art. 9.1 de la Ley 32750. Elígela si corresponde.');
-    if (cas > 0) errs.push(F + 'la partida 2.1.1.13 (CAS) no puede ser habilitada; sube S/ ' + fmt2(cas) + ' (Ley 32750, art. 9.3).');
-    if (css < 0) errs.push(F + 'la partida 2.1.3 (contribuciones a la seguridad social) no puede habilitar a otras; baja S/ ' + fmt2(-css) + ' (Ley 32750, art. 9.4).');
-    if (pen < 0) errs.push(F + 'la partida 2.2.1 (pensiones) no puede habilitar a otras; baja S/ ' + fmt2(-pen) + ' (Ley 32750, art. 9.2).');
-    if (con > 0) errs.push(F + 'consultorías, publicidad y servicios diversos (2.3.2.7.1, 2.3.2.7.2, 2.3.2.2.4, 2.3.2.7.11.99) solo pueden compensarse entre sí; suben S/ ' + fmt2(con) + ' (Ley 32750, art. 9.9).');
+    if (cas > 0) errs.push(F + 'la partida 2.1.1.13 (CAS) no puede ser habilitada; tiene un crédito neto de S/ ' + fmt2(cas) + ' (Ley 32750, art. 9.3).');
+    if (css < 0) errs.push(F + 'la partida 2.1.3 (contribuciones a la seguridad social) no puede habilitar a otras; tiene una anulación neta de S/ ' + fmt2(-css) + ' (Ley 32750, art. 9.4).');
+    if (pen < 0) errs.push(F + 'la partida 2.2.1 (pensiones) no puede habilitar a otras; tiene una anulación neta de S/ ' + fmt2(-pen) + ' (Ley 32750, art. 9.2).');
+    if (con > 0) errs.push(F + 'consultorías, publicidad y servicios diversos (2.3.2.7.1, 2.3.2.7.2, 2.3.2.2.4, 2.3.2.7.11.99) no pueden ser habilitadas, salvo entre ellas mismas; tienen un crédito neto de S/ ' + fmt2(con) + ' (Ley 32750, art. 9.9).');
     if (nch > 0 || ncs < 0 || (nca < 0 && exc !== 'N')) errs.push(F + 'la negociación colectiva (2.5.6.1.1) no puede habilitar ni ser habilitada (Ley 32750, art. 33)' + (nca < 0 ? '; la 2.5.6.1.1.1 solo con opinión previa del MEF. Elige la excepción si corresponde.' : '.'));
   });
   return errs;
@@ -2811,10 +2820,37 @@ function pintarA01() {
   }).join('') + reglasNmp(fs).concat(reglasLey(fs, excSel(fs))).map(function (e) { return '<p class="msg bad" style="margin:4px 0">' + esc(e) + '</p>'; }).join('') + avisosNmp(fs).map(function (e) { return '<p class="hint">' + esc(e) + '</p>'; }).join('');
 }
 
+// Alerta de partidas restringidas en la nota: se ve antes de modificar. Mismas reglas que reglasLey; fuera de 2027, aviso general.
+var LIM_LEY = [
+  [/^2\.1\.1\.13\./, 'no puede ser habilitada', 'CAS (2.1.1.13): no puede ser habilitada (art. 9.3). Solo puede habilitar a otras partidas con una excepción del art. 9.1.'],
+  [/^2\.1\.1\./, 'no habilita ni es habilitada, salvo excepción', 'Remuneraciones (2.1.1): no puede habilitar a otras partidas ni ser habilitada, salvo las excepciones del art. 9.1. Sí proceden modificaciones entre partidas 2.1.1.'],
+  [/^2\.1\.3\./, 'no puede habilitar a otras partidas', 'Contribuciones a la seguridad social (2.1.3): no puede habilitar a otras partidas (art. 9.4). Sí proceden modificaciones entre partidas 2.1.3.'],
+  [/^2\.2\.1\./, 'no puede habilitar a otras partidas', 'Pensiones (2.2.1): no puede habilitar a otras partidas (art. 9.2). Sí proceden modificaciones entre partidas 2.2.1.'],
+  [/^2\.3\.2\.((7\.1|7\.2|2\.4)\.|7\.11\.99$)/, 'no puede ser habilitada', 'Consultorías, publicidad y servicios diversos (2.3.2.7.1, 2.3.2.7.2, 2.3.2.2.4 y 2.3.2.7.11.99): no pueden ser habilitadas, salvo entre ellas mismas (art. 9.9).'],
+  [/^2\.5\.6\.1\.1\.1$/, 'no puede ser habilitada', 'Negociación colectiva (2.5.6.1.1.1): no puede ser habilitada, y solo puede habilitar a otras partidas con opinión previa del MEF (art. 33).'],
+  [/^2\.5\.6\.1\.1\.2$/, 'no habilita ni es habilitada', 'Negociación colectiva (2.5.6.1.1.2): no puede habilitar a otras partidas ni ser habilitada (art. 33).']];
+function limLey(p) {
+  if (!p || !p.restringida) return null;
+  var l = String(YS[0]) === '2027' && LIM_LEY.find(function (x) { return x[0].test(p.clasificador); });
+  return l ? { corto: l[1], regla: l[2] } : { corto: 'consulta con la OPP', regla: 'Partidas restringidas: consulta con la OPP antes de modificarlas.' };
+}
+function chipRestr(p) { var l = limLey(p); return l ? '<span class="n-restr"><span class="chip warn" title="' + esc(l.regla) + '">Restringida: ' + esc(l.corto) + '</span></span>' : ''; }
+function avisoRestr(id) {
+  var g = [], ix = {}, n = 0;
+  partidasDe(id).forEach(function (p) {
+    var l = limLey(p); if (!l) return;
+    if (!(l.regla in ix)) { ix[l.regla] = g.length; g.push({ regla: l.regla, cl: [] }); }
+    var x = g[ix[l.regla]]; if (x.cl.indexOf(p.clasificador) < 0) { x.cl.push(p.clasificador); n++; }
+  });
+  if (!n) return '';
+  return '<div class="n-alerta" role="note"><b>Antes de modificar: esta actividad tiene ' + n + (n === 1 ? ' clasificador restringido' : ' clasificadores restringidos') + (String(YS[0]) === '2027' ? ' por la Ley 32750' : '') + '</b><ul>' +
+    g.map(function (x) { return '<li>' + esc(x.regla) + ' <span class="cl">En esta actividad: ' + esc(x.cl.sort().join(', ')) + '</span></li>'; }).join('') + '</ul></div>';
+}
+
 // Anexo 03: recursos de la actividad, agrupados por tarea
 function opcPartidas(id, sel) {
   return '<option value="">Partida…</option>' + partidasDe(id).map(function (p) {
-    return '<option value="' + esc(p.llave) + '"' + (p.llave === sel ? ' selected' : '') + '>' + esc('FF' + String(p.ff).split('-')[0] + ' · ' + p.clasificador + ' · ' + p.concepto) + '</option>';
+    return '<option value="' + esc(p.llave) + '"' + (p.llave === sel ? ' selected' : '') + '>' + esc((p.restringida ? '⚠ Restringida · ' : '') + 'FF' + String(p.ff).split('-')[0] + ' · ' + p.clasificador + ' · ' + p.concepto) + '</option>';
   }).join('');
 }
 function opcTareasN(id, sel) {
@@ -2843,7 +2879,7 @@ function htmlA03(id) {
     return '<tr class="tar"><td class="l">' + esc(c + ' ' + (t ? t.nombre : '(tarea no encontrada)')) + '</td><td colspan="19"></td></tr>' +
       rs.filter(function (r) { return r.tarea === c; }).map(function (r) {
         var p = partidaDe(r.llave) || {}, vig = recVig(r), act = recAct(r);
-        return '<tr data-r="' + esc(r.id) + '"' + (st.rec[r.id] ? ' class="chg"' : '') + '><td class="l">' + esc(r.nombre) + '<span class="sub2">' + esc((p.clasificador || r.clasificador) + ' · FF' + String(p.ff || r.ff).split('-')[0] + (p.concepto ? ' · ' + p.concepto : '')) + '</span></td>' +
+        return '<tr data-r="' + esc(r.id) + '"' + (st.rec[r.id] ? ' class="chg"' : '') + '><td class="l">' + esc(r.nombre) + '<span class="sub2">' + esc((p.clasificador || r.clasificador) + ' · FF' + String(p.ff || r.ff).split('-')[0] + (p.concepto ? ' · ' + p.concepto : '')) + '</span>' + chipRestr(p) + '</td>' +
           '<td class="vig num">' + esc(cantVig(r)) + '</td><td><input class="cx n-cant" value="' + esc(cantAct(r)) + '" aria-label="Cantidad actualizada"></td>' +
           celdasMes(act, 'n-m') + '<td class="num vig">' + fmt2(sum12(vig)) + '</td><td class="num n-tot">' + fmt2(sum12(act)) + '</td>' + celdaVar(r2(sum12(act) - sum12(vig))) + '<td></td></tr>';
       }).join('');
@@ -2852,14 +2888,14 @@ function htmlA03(id) {
   if (nv.length) {
     body += '<tr class="tar"><td class="l">Recursos nuevos</td><td colspan="19"></td></tr>' + nv.map(function (n) {
       return '<tr data-n="' + esc(n.k) + '" class="chg"><td class="l"><input class="tx2 n-nom" placeholder="Descripción del recurso" value="' + esc(n.nombre) + '">' +
-        '<span class="sub2"><select class="n-par" aria-label="Partida">' + opcPartidas(id, n.llave) + '</select> <select class="n-tar" aria-label="Tarea">' + opcTareasN(id, n.tarea) + '</select> <input class="sx n-um" placeholder="Unidad" value="' + esc(n.um) + '"></span></td>' +
+        '<span class="sub2"><select class="n-par" aria-label="Partida">' + opcPartidas(id, n.llave) + '</select> <select class="n-tar" aria-label="Tarea">' + opcTareasN(id, n.tarea) + '</select> <input class="sx n-um" placeholder="Unidad" value="' + esc(n.um) + '"></span><span class="n-rbox">' + chipRestr(partidaDe(n.llave)) + '</span></td>' +
         '<td class="vig num">—</td><td><input class="cx n-cant" value="' + esc(n.cant) + '" aria-label="Cantidad"></td>' + celdasMes(n.m, 'n-m') +
         '<td class="num vig">0</td><td class="num n-tot">' + fmt2(sum12(n.m)) + '</td>' + celdaVar(sum12(n.m)) + '<td><button class="del n-del" type="button" aria-label="Quitar recurso nuevo">×</button></td></tr>';
     }).join('');
   }
   var pie = body ? '<tfoot>' + totA03(id) + '</tfoot>' : '';
   if (!body) body = '<tr><td class="l" colspan="20" style="color:var(--mut)">La actividad no tiene recursos guardados en el PA 3.</td></tr>';
-  return '<div class="tw"><table class="n-t">' + head + '<tbody>' + body + '</tbody>' + pie + '</table></div><div class="acts" style="margin-top:8px"><button class="btn sec sm n-addr" type="button">+ Recurso nuevo</button><span class="hint">Escribe el monto actualizado de cada mes. Si sube respecto a lo vigente es crédito (+); si baja es anulación (−). El Anexo 01 junta los recursos de una misma partida.</span></div>';
+  return '<div class="tw"><table class="n-t">' + head + '<tbody>' + body + '</tbody>' + pie + '</table></div><div class="acts" style="margin-top:8px"><button class="btn sec sm n-addr" type="button">+ Recurso nuevo</button><span class="hint">Escribe el monto actualizado de cada mes. Si es mayor que lo vigente es crédito (+); si es menor es anulación (−). El Anexo 01 junta los recursos de una misma partida.</span></div>';
 }
 
 // Anexo 02: tareas de la actividad (opcional)
@@ -2882,7 +2918,7 @@ function htmlA02(id) {
 function htmlNAo(id) {
   var a = aoDe(id);
   return '<div class="n-ao" id="nao-' + esc(id) + '" data-ao="' + esc(id) + '"><div class="n-ao-h"><b>' + esc(id) + '</b><span>' + esc(nAoNom(a)) + '</span><span class="sf">Sec_func ' + esc(a.sec_func || '') + '</span><span class="sp"></span><button class="mini n-quitar" type="button">Quitar</button></div>' +
-    '<h4>Anexo 03 · Modificación de recursos ' + YS[0] + '</h4>' + htmlA03(id) + htmlA02(id) + '</div>';
+    avisoRestr(id) + '<h4>Anexo 03 · Modificación de recursos ' + YS[0] + '</h4>' + htmlA03(id) + htmlA02(id) + '</div>';
 }
 function repintarAo(id) {
   var box = $('nao-' + id); if (!box) return;
@@ -2927,7 +2963,7 @@ function nmpInput(ev) {
     else if (el.classList.contains('n-nom')) n.nombre = el.value;
     else if (el.classList.contains('n-um')) n.um = el.value;
     else if (el.classList.contains('n-cant')) n.cant = el.value.trim();
-    else if (el.classList.contains('n-par')) n.llave = el.value;
+    else if (el.classList.contains('n-par')) { n.llave = el.value; tr.querySelector('.n-rbox').innerHTML = chipRestr(partidaDe(n.llave)); }
     else if (el.classList.contains('n-tar')) n.tarea = el.value;
     refrescarFila(tr, ceros(), n.m);
   } else if (tr.dataset.t) {
