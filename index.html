@@ -533,6 +533,18 @@ table.pm-t{font-size:12.5px}
 .n-restr{display:block;margin-top:4px}
 .n-restr .chip{white-space:normal;border-radius:8px;line-height:1.3}
 .n-restr .chip::before{flex:none}
+/* Contador de la anulación y el crédito: queda a la vista al bajar por los recursos */
+.n-a3h{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;position:sticky;top:0;z-index:4;background:var(--card);padding:8px 0;margin-top:8px}
+.n-a3h h4{margin:0}
+@media(max-width:640px){.n-a3h{position:static}.n-cont,.n-cont span{flex:1 1 auto}}
+.n-cont{display:flex;gap:8px;flex-wrap:wrap}
+.n-cont span{border:1px solid var(--line);border-radius:8px;padding:4px 12px;min-width:120px;text-align:right;background:#fff}
+.n-cont small{display:block;font-size:11.5px;color:var(--ink2)}
+.n-cont b{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.n-cont .anu.on{border-color:var(--bad)} .n-cont .anu.on b{color:var(--bad)}
+.n-cont .cre.on{border-color:var(--ok)} .n-cont .cre.on b,.n-cont .ok b{color:var(--ok)}
+.n-cont .ok{border-color:var(--ok)}
+.n-cont .fal{border-color:var(--warn);background:var(--warnbg)} .n-cont .fal b{color:var(--warn)}
 @media(min-width:640px){.n-pie{position:sticky;bottom:0;background:var(--card);padding:10px 0;border-top:1px solid var(--line);z-index:5}}
 .n-borr{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:13px}
 .n-borr .f{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
@@ -2823,7 +2835,7 @@ $('nExc').innerHTML = '<option value="">Ninguna</option>' + Object.keys(EXC_LEY)
 $('nExc').onchange = function () { pintarA01(); };
 function pintarA01() {
   var fs = filasA01(), box = $('nA01');
-  notaEstado();
+  notaEstado(); pintarCont();
   $('nExcBox').classList.toggle('hidden', !pideExc(fs));
   if (!fs.length) { box.innerHTML = '<p class="empty">Aún no hay variaciones: cambia los montos de los recursos en el Anexo 03.</p>'; return; }
   box.innerHTML = porFormato(fs).map(function (g) {
@@ -2888,10 +2900,29 @@ function celdaVar(d) {
   return '<td class="num n-cre' + (d > 0 ? ' pos' : '') + '">' + (d > 0 ? '+' + fmt2(d) : '') + '</td><td class="num n-anu' + (d < 0 ? ' neg' : '') + '">' + (d < 0 ? '−' + fmt2(-d) : '') + '</td>';
 }
 // Total del Anexo 03 de una actividad: suma de las variaciones de cada recurso
-function totA03(id) {
+function sumA03(id) {
   var T = { v: 0, a: 0, c: 0, n: 0 }, sumar = function (vig, act) { var d = r2(act - vig); T.v = r2(T.v + vig); T.a = r2(T.a + act); if (d > 0) T.c = r2(T.c + d); else T.n = r2(T.n - d); };
   nRecs(id).forEach(function (r) { sumar(sum12(recVig(r)), sum12(recAct(r))); });
   S.nmp.nuevos.forEach(function (n) { if (n.id_ao === id) sumar(0, sum12(n.m)); });
+  return T;
+}
+// Contador junto al título del Anexo 03: lo que se va anulando y habilitando en la actividad, y lo que falta para que cuadre toda la nota (por fuente)
+function cuadreNota() {
+  var d = {}, sin = false, mas = function (llave, ff, v) { var p = partidaDe(llave); ff = String((p && p.ff) || ff || '').split('-')[0]; if (!v) return; if (!ff) sin = true; d[ff] = r2((d[ff] || 0) + v); };
+  S.nmp.aos.forEach(function (id) { nRecs(id).forEach(function (r) { mas(r.llave, r.ff, r2(sum12(recVig(r)) - sum12(recAct(r)))); }); });
+  S.nmp.nuevos.forEach(function (n) { if (S.nmp.aos.indexOf(n.id_ao) >= 0) mas(n.llave, '', -sum12(n.m)); });
+  var k = Object.keys(d);
+  if (sin) { d = { '': r2(k.reduce(function (t, x) { return t + d[x]; }, 0)) }; k = ['']; } // recurso nuevo aún sin partida: no se sabe su fuente
+  return { hay: k.length > 0, l: k.filter(function (x) { return d[x]; }).map(function (x) { return { ff: k.length > 1 ? 'FF' + x + ': ' : '', v: d[x] }; }) };
+}
+function contA03(id) {
+  var T = sumA03(id), q = cuadreNota(), caja = function (cls, l, v) { return '<span class="' + cls + '"><small>' + l + '</small><b>' + v + '</b></span>'; };
+  return caja('anu' + (T.n ? ' on' : ''), 'Anulación (−)', 'S/ ' + fmt2(T.n)) + caja('cre' + (T.c ? ' on' : ''), 'Crédito (+)', 'S/ ' + fmt2(T.c)) +
+    (!q.hay ? '' : !q.l.length ? caja('ok', 'Toda la nota', 'Cuadra ✓') : q.l.map(function (x) { return caja('fal', x.ff + (x.v > 0 ? 'Falta asignar a crédito' : 'Falta anular'), 'S/ ' + fmt2(Math.abs(x.v))); }).join(''));
+}
+function pintarCont() { document.querySelectorAll('#nAos .n-cont').forEach(function (e) { e.innerHTML = contA03(e.closest('.n-ao').dataset.ao); }); }
+function totA03(id) {
+  var T = sumA03(id);
   return '<tr class="tar n-totr"><td class="l">Total</td><td colspan="14"></td><td class="num">' + fmt2(T.v) + '</td><td class="num">' + fmt2(T.a) + '</td><td class="num' + (T.c ? ' pos' : '') + '">' + (T.c ? '+' + fmt2(T.c) : '0') + '</td><td class="num' + (T.n ? ' neg' : '') + '">' + (T.n ? '−' + fmt2(T.n) : '0') + '</td><td></td></tr>';
 }
 function htmlA03(id) {
@@ -2943,7 +2974,7 @@ function htmlA02(id) {
 function htmlNAo(id) {
   var a = aoDe(id);
   return '<div class="n-ao" id="nao-' + esc(id) + '" data-ao="' + esc(id) + '"><div class="n-ao-h"><b>' + esc(id) + '</b><span>' + esc(nAoNom(a)) + '</span><span class="sf">Sec_func ' + esc(a.sec_func || '') + '</span><span class="sp"></span><button class="mini n-quitar" type="button">Quitar</button></div>' +
-    avisoRestr(id) + '<h4>Anexo 03 · Modificación de recursos ' + YS[0] + '</h4>' + htmlA03(id) + htmlA02(id) + '</div>';
+    avisoRestr(id) + '<div class="n-a3h"><h4>Anexo 03 · Modificación de recursos ' + YS[0] + '</h4><div class="n-cont">' + contA03(id) + '</div></div>' + htmlA03(id) + htmlA02(id) + '</div>';
 }
 function repintarAo(id) {
   var box = $('nao-' + id); if (!box) return;
