@@ -543,6 +543,14 @@ table.pm-t{font-size:12.5px}
 @media(min-width:640px){.n-pie{position:sticky;bottom:0;background:var(--card);padding:10px 0;border-top:1px solid var(--line);z-index:5}}
 .n-borr{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:13px}
 .n-borr .f{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+/* Solicitud de certificación por pasos */
+.ct-p{margin:22px 0 8px;font-size:15px}
+.ct-sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 14px;margin-bottom:10px}
+.ct-sel>div{min-width:0} .ct-sel select{width:100%}
+.ct-rs .ct-ck{width:17px;height:17px;cursor:pointer} .ct-rs .ct-ck:disabled{cursor:not-allowed}
+.ct-bor{border:1px solid var(--warn);background:var(--warnbg);border-radius:8px;padding:8px 12px;margin:0 0 6px;font-size:13px}
+.ct .ct-g td{background:var(--acc2);white-space:normal}
+.ct .ct-g div{position:sticky;left:8px;max-width:min(900px,78vw);display:grid;gap:2px}
 /* Pantalla de ingreso (mismo diseño que el POI de prueba) */
 #login{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);width:100%;min-height:100vh;min-height:100svh;background:#f6f9fd;color:#143252}
 #login .poi-login-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(32px,8vh,100px);padding:clamp(32px,5vw,98px) clamp(32px,7vw,136px) clamp(160px,25vh,270px);background:radial-gradient(ellipse at 94% 100%,#165880 0%,transparent 55%),linear-gradient(148deg,#071f42,#103b66 70%);color:#fff}
@@ -778,6 +786,7 @@ function salir(m) {
   // Si la sesión venció con una nota a medias, se conserva para el mismo usuario hasta que vuelva a ingresar
   if (m && notaSucia()) S.rescate = { key: S.nmp.key, datos: notaDatos(), bid: S.nmp.bid, marca: S.nmp.marca }; else if (!m) S.rescate = null;
   notaTextos({});
+  if (!m) try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('poiCert|') === 0) sessionStorage.removeItem(k); }); } catch (e) {}
   S.token = null; S.data = null; S.cc = ''; S.certCc = null; S.nmp = null; try { sessionStorage.removeItem('poiTok'); } catch (e) {}
   $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('lErr').textContent = m || '';
 }
@@ -791,7 +800,7 @@ $('fLogin').addEventListener('submit', function (ev) {
     $('lp').value = ''; cargar();
   }).catch(function (e) { $('bLogin').disabled = false; $('lErr').textContent = 'Sin conexión con el servidor.'; });
 });
-$('bOut').onclick = function () { if (notaSucia() && !confirm('Tienes una nota de modificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; salir(''); };
+$('bOut').onclick = function () { if (notaSucia() && !confirm('Tienes una nota de modificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; if (certSucia() && !confirm('Tienes una solicitud de certificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; salir(''); };
 $('selCc').onchange = function () { S.cc = this.value; cargar(); };
 $('selPer').onchange = function () { S.per = +this.value; S.anio = {}; cargar(); };
 var HACC = { guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación' };
@@ -3972,16 +3981,143 @@ function usadoRec(id, estados) {
     return s + c.items.filter(function (i) { return i.id_rec === id && (c.estado === 'APROBADO' || Number(i.monto) > 0); }).reduce(function (u, i) { return u + Number(i.monto); }, 0); }, 0)); // una rebaja en trámite aún no libera saldo
 }
 function certClave() { return 'poi.cert.' + S.per + '.' + S.cc; }
-function certGuardar() { try { localStorage.setItem(certClave(), JSON.stringify({ asunto: S.certAs || '', just: S.certJu || '', lineas: S.certL })); } catch (e) {} }
+// Lo que se va escribiendo queda en la pestaña abierta (o en el navegador, si la base no guarda avances); «Guardar avance» lo deja en el portal
+function certEnBase() { return !!(S.data && S.data.cert_borradores); }
+function certClaveS() { return 'poiCert|' + (S.sesion && S.sesion.usuario) + '|' + S.per + '|' + S.cc; }
+function certDatos() {
+  return { asunto: S.certAs || '', just: S.certJu || '', total: r2(S.certL.reduce(function (t, l) { return t + (Number(l.monto) || 0); }, 0)),
+    lineas: S.certL.map(function (l) { var o = { id_rec: l.id_rec || '', ref: l.ref || '' }; CERT_CAMPOS.forEach(function (c) { o[c] = String(l[c] == null ? '' : l[c]); }); return o; }) };
+}
+function certVacia() { return !S.certL || (!S.certL.length && !String(S.certAs || '').trim() && !String(S.certJu || '').trim()); }
+function certSucia() { return certEnBase() && !!S.certB && !(certVacia() && !S.certB.bid) && JSON.stringify(certDatos()) !== S.certB.base; }
+function certPoner(d) {
+  S.certAs = d.asunto || ''; S.certJu = d.just || ''; S.certEd = null;
+  S.certL = (d.lineas || []).map(function (x) { var l = nuevaLinea(); l.id_rec = x.id_rec || ''; l.ref = x.ref || ''; CERT_CAMPOS.forEach(function (c) { l[c] = x[c] == null ? '' : String(x[c]); }); return l; });
+}
+function certGuardar() {
+  try {
+    if (certEnBase()) { if (certVacia() && !S.certB.bid) sessionStorage.removeItem(certClaveS()); else sessionStorage.setItem(certClaveS(), JSON.stringify({ d: certDatos(), b: S.certB })); }
+    else localStorage.setItem(certClave(), JSON.stringify({ asunto: S.certAs || '', just: S.certJu || '', lineas: S.certL }));
+  } catch (e) {}
+  certEstado();
+}
+// Deja el formulario en blanco; el avance guardado en el portal se conserva
+function certLimpiar() { S.certL = []; S.certAs = ''; S.certJu = ''; S.certB = {}; S.certEd = null; try { sessionStorage.removeItem(certClaveS()); localStorage.removeItem(certClave()); } catch (e) {} }
+function certEstado() {
+  var c = $('ctEst'), g = $('bCtGua'), b = S.certB || {}, suc = certSucia(), ro = S.periodo && S.periodo.estado === 'CERRADO'; if (!c || !g) return;
+  g.classList.toggle('hidden', !certEnBase()); g.disabled = !!ro || !suc || !!b.guardando; $('bCtCan').disabled = certVacia() && !b.bid;
+  c.className = 'chip ' + (suc ? 'warn' : 'ok') + (suc || b.bid ? '' : ' hidden');
+  c.textContent = suc ? 'Cambios sin guardar' : b.bid ? 'Avance guardado ' + (b.hora || '') : '';
+}
+function certMsg(t, cls) { if ($('ctMsg')) { $('ctMsg').className = 'msg ' + (cls || ''); $('ctMsg').textContent = t; $('ctDet').innerHTML = ''; } }
+function guardarCert(otro) {
+  var b = S.certB, d = certDatos(), firma = JSON.stringify(d), clave = S.certCc;
+  b.guardando = true; certEstado(); certMsg('Guardando…');
+  api('borradorCert', { op: 'guardar', id: otro ? '' : b.bid || '', marca: b.marca || '', datos: d }).then(function (j) {
+    delete b.guardando;
+    if (j.conflicto && S.certB === b) { certEstado(); certMsg(j.error, 'bad'); if (confirm(j.error + ' ¿Guardar este avance como otro borrador?')) guardarCert(true); return; }
+    if (!j.ok) { certEstado(); certMsg(j.error || 'No se pudo guardar.', 'bad'); return; }
+    b.bid = j.id; b.marca = j.marca; b.base = firma; b.hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false });
+    if (S.certB !== b || S.certCc !== clave || !S.data) return;
+    S.data.cert_borradores = j.borradores; try { localStorage.removeItem(certClave()); } catch (e) {}
+    certGuardar(); pintarCertBorr(); certMsg('Avance guardado. Puedes salir y retomarlo cuando quieras; todavía no se envía a nadie.', 'ok');
+  }).catch(function () { delete b.guardando; if (S.certB === b && S.data) { certEstado(); certMsg('Sin conexión: no se guardó.', 'bad'); } });
+}
+function pintarCertBorr() {
+  var box = $('ctBorr'); if (!box) return;
+  var l = (S.data.cert_borradores || []).filter(function (b) { return !(S.certB && S.certB.bid === b.id); });
+  box.innerHTML = l.length ? '<div class="n-borr"><b>' + (l.length === 1 ? 'Tienes 1 solicitud sin enviar' : 'Tienes ' + l.length + ' solicitudes sin enviar') + '</b>' + l.map(function (b) {
+    return '<div class="f"><span>Guardada el ' + esc(b.fecha) + ' · ' + esc(b.asunto || 'sin asunto') + ' · ' + b.lineas + (b.lineas === 1 ? ' línea' : ' líneas') + ' · S/ ' + fmtS(b.total || 0) + '</span><span class="b"><button class="btn sm" type="button" data-ret="' + esc(b.id) + '">Retomar</button> <button class="btn sec sm" type="button" data-eli="' + esc(b.id) + '">Eliminar</button></span></div>';
+  }).join('') + '</div>' : '';
+  box.querySelectorAll('[data-ret]').forEach(function (b) { b.onclick = function () {
+    if (certSucia() && !confirm('La solicitud abierta tiene cambios sin guardar y se perderán. ¿Abrir la otra?')) return;
+    b.disabled = true;
+    api('borradorCert', { op: 'leer', id: b.dataset.ret }).then(function (j) {
+      b.disabled = false; if (!j.ok) { certMsg(j.error || 'No se pudo abrir.', 'bad'); return; }
+      certLimpiar(); certPoner(j.datos); S.certB = { bid: j.id, marca: j.marca, hora: 'el ' + j.fecha, base: JSON.stringify(certDatos()) };
+      var f = S.certL.filter(function (l) { return l.id_rec && !recId(l.id_rec); }).length;
+      certGuardar(); pintarCert(); certMsg('Retomaste la solicitud guardada el ' + j.fecha + '.' + (f ? ' ' + f + (f === 1 ? ' línea tiene un recurso que ya no está' : ' líneas tienen recursos que ya no están') + ' en el PA 3: elígelo otra vez.' : ''), f ? 'bad' : 'ok');
+    }).catch(function () { b.disabled = false; certMsg('Sin conexión: no se pudo abrir.', 'bad'); });
+  }; });
+  box.querySelectorAll('[data-eli]').forEach(function (b) { b.onclick = function () {
+    if (!confirm('¿Eliminar esta solicitud sin enviar? No se puede recuperar.')) return;
+    b.disabled = true;
+    api('borradorCert', { op: 'borrar', id: b.dataset.eli }).then(function (j) { b.disabled = false; if (!j.ok) { certMsg(j.error || 'No se pudo eliminar.', 'bad'); return; } S.data.cert_borradores = j.borradores; pintarCertBorr(); certMsg('Solicitud eliminada.', 'ok'); })
+      .catch(function () { b.disabled = false; certMsg('Sin conexión: no se eliminó.', 'bad'); });
+  }; });
+}
+function cancelarCert() {
+  var g = S.certB && S.certB.bid;
+  if ((certEnBase() ? certSucia() : !certVacia()) && !confirm('¿Cancelar esta solicitud? Se perderán los cambios sin guardar' + (g ? '; el avance que ya guardaste se conserva' : '') + '.')) return;
+  certLimpiar(); S.certSel = { act: '', ao: '', tar: '', m: {} }; pintarCert();
+  certMsg(g ? 'Solicitud cerrada. El avance guardado sigue arriba, en «solicitudes sin enviar».' : 'Solicitud cancelada. No se envió nada.', 'ok');
+}
+window.addEventListener('beforeunload', function (ev) { if (certSucia()) { ev.preventDefault(); ev.returnValue = ''; } });
 function certCargar() {
   if (S.certCc === S.cc + '|' + S.per) return;
-  S.certCc = S.cc + '|' + S.per; S.certL = []; S.certAs = ''; S.certJu = ''; S.certAj = null;
+  S.certCc = S.cc + '|' + S.per; S.certL = []; S.certAs = ''; S.certJu = ''; S.certAj = null; S.certSel = { act: '', ao: '', tar: '', m: {} }; S.certEd = null; S.certB = {};
+  if (certEnBase()) try { var ses = JSON.parse(sessionStorage.getItem(certClaveS()) || 'null'); if (ses) { certPoner(ses.d); S.certB = ses.b || {}; delete S.certB.guardando; return; } } catch (e) {}
   // Borradores guardados antes sin el área: solo se recuperan si todas sus líneas son de esta área
   try { var vk = 'poi.cert.' + S.per + '.', v = S.cc && localStorage.getItem(vk); if (v) { var vl = (JSON.parse(v).lineas || []).filter(function (l) { return l.id_rec; }); if (vl.length && vl.every(function (l) { return recId(l.id_rec); })) { if (!localStorage.getItem(certClave())) localStorage.setItem(certClave(), v); localStorage.removeItem(vk); } } } catch (e) {}
   try { var d = JSON.parse(localStorage.getItem(certClave()) || 'null'); if (d) { S.certL = d.lineas || []; S.certAs = d.asunto || ''; S.certJu = d.just || ''; } } catch (e) {}
 }
 function nuevaLinea(base) { var l = { k: 'c' + (++S.seq), id_rec: '' }; CERT_CAMPOS.forEach(function (c) { l[c] = base ? base[c] : ''; }); if (base) l.id_rec = base.id_rec; return l; }
 
+// Paso 1 de la solicitud: actividad operativa, sec_func, tarea y recursos del PA 3
+function actDe(a) { var x = a.aoi && aoiDe(a.aoi); return { k: a.aoi || a.id_ao, n: (x && x.nombre) || nAoNom(a), c: a.aoi || a.id_ao }; }
+function certSelHtml(ro) {
+  var q = S.certSel, recs = recsCert(), acts = [], uno = function (l, k) { return l.length === 1 ? l[0][k] : ''; };
+  recs.forEach(function (r) { var a = aoDe(r.id_ao), g = actDe(a), e = acts.find(function (x) { return x.k === g.k; }); if (!e) { e = { k: g.k, n: g.n, c: g.c, aos: [] }; acts.push(e); } if (e.aos.indexOf(a) < 0) e.aos.push(a); });
+  if (!acts.some(function (x) { return x.k === q.act; })) q.act = uno(acts, 'k');
+  var act = acts.find(function (x) { return x.k === q.act; }), aos = act ? act.aos : [];
+  if (!aos.some(function (a) { return a.id_ao === q.ao; })) q.ao = uno(aos, 'id_ao');
+  var rs = recs.filter(function (r) { return r.id_ao === q.ao; }), ts = [];
+  rs.forEach(function (r) { if (!ts.some(function (t) { return t.c === r.tarea; })) ts.push({ c: r.tarea, n: datosRec(r).tarea_nombre }); });
+  if (!ts.some(function (t) { return t.c === q.tar; })) q.tar = uno(ts, 'c');
+  rs = rs.filter(function (r) { return r.tarea === q.tar; });
+  Object.keys(q.m).forEach(function (id) { if (!rs.some(function (r) { return r.id === id; })) delete q.m[id]; });
+  var sel = function (id, l, ph, ops, v, off) { return '<div><label for="' + id + '">' + l + '</label><select class="inp" id="' + id + '"' + (off ? ' disabled' : '') + '><option value="">' + ph + '</option>' + ops.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>'; };
+  var n = Object.keys(q.m).length;
+  return '<h3 class="ct-p">1. Elige de qué se solicita la certificación</h3><div class="ct-sel">' +
+    sel('ctAct', 'Actividad operativa', 'Elige la actividad…', acts.map(function (x) { return [x.k, x.c + ' · ' + x.n]; }), q.act) +
+    sel('ctSf', 'Sec_func', 'Elige el sec_func…', aos.map(function (a) { return [a.id_ao, a.sec_func + (aos.length > 1 ? ' · ' + nAoNom(a) : '')]; }), q.ao, !act) +
+    sel('ctTar', 'Tarea', 'Elige la tarea…', ts.map(function (t) { return [t.c, t.c + ' ' + t.n]; }), q.tar, !q.ao) + '</div>' +
+    (!q.tar ? '<p class="hint">Elige la actividad, el sec_func y la tarea para ver sus recursos.</p>' :
+    '<div class="tw"><table class="pnl ct-rs"><thead><tr><th></th><th class="l">Recurso (PA 3)</th><th>Fuente</th><th>Clasificador</th><th>Lo revisa</th><th>Programado ' + YS[0] + '</th><th>Ya solicitado</th><th>Saldo por certificar</th></tr></thead><tbody>' +
+    rs.map(function (r) {
+      var d = datosRec(r), pr = sum12(r.y[YS[0]]), us = usadoRec(r.id), sa = r2(pr - us), ya = S.certL.some(function (l) { return l.id_rec === r.id; });
+      return '<tr><td><input type="checkbox" class="ct-ck" value="' + esc(r.id) + '" aria-label="Elegir ' + esc(r.nombre) + '"' + (q.m[r.id] && sa > 0 ? ' checked' : '') + (sa > 0 && !ro ? '' : ' disabled') + '></td><td class="l"><span class="mono">' + esc(codRec(r)) + '</span> · ' + esc(r.nombre) + (ya ? ' <span class="chip info">En el borrador</span>' : '') + (sa > 0 ? '' : ' <span class="chip warn">Sin saldo</span>') + '</td><td>' + esc(d.fuente) + '</td><td class="mono">' + esc(d.clasificador) + '</td><td>' + certVia(d.clasificador) + '</td><td class="num">' + fmtS(pr) + '</td><td class="num">' + fmtS(us) + '</td><td class="num">' + fmtS(sa) + '</td></tr>';
+    }).join('') + '</tbody></table></div><div class="acts"><button class="btn sm" type="button" id="bCtPon"' + (n ? '' : ' disabled') + '>Agregar a la solicitud' + (n ? ' (' + n + ')' : '') + '</button></div>');
+}
+function enlazarCertSel() {
+  var q = S.certSel, re = function (foco) { $('ctSelBox').innerHTML = certSelHtml(S.periodo && S.periodo.estado === 'CERRADO'); enlazarCertSel(); if (foco && $(foco)) $(foco).focus(); };
+  $('ctAct').onchange = function () { q.act = this.value; q.ao = ''; q.tar = ''; q.m = {}; re('ctAct'); };
+  $('ctSf').onchange = function () { q.ao = this.value; q.tar = ''; q.m = {}; re('ctSf'); };
+  $('ctTar').onchange = function () { q.tar = this.value; q.m = {}; re('ctTar'); };
+  document.querySelectorAll('#ctSelBox .ct-rs tbody tr').forEach(function (tr) {
+    var ck = tr.querySelector('.ct-ck');
+    ck.onchange = function () { if (ck.checked) q.m[ck.value] = 1; else delete q.m[ck.value]; var n = Object.keys(q.m).length, b = $('bCtPon'); b.disabled = !n; b.textContent = 'Agregar a la solicitud' + (n ? ' (' + n + ')' : ''); };
+    tr.onclick = function (ev) { if (ev.target !== ck && !ck.disabled) { ck.checked = !ck.checked; ck.onchange(); } };
+  });
+  if ($('bCtPon')) $('bCtPon').onclick = function () {
+    var ids = Object.keys(q.m), orden = recsCert().map(function (r) { return r.id; }), ini = S.certL.length;
+    // cada recurso entra junto a los de su misma tarea
+    orden.filter(function (id) { return ids.indexOf(id) >= 0; }).forEach(function (id) {
+      var l = nuevaLinea(), r = recId(id), pos = -1; l.id_rec = id;
+      S.certL.forEach(function (x, i) { var y = x.id_rec && recId(x.id_rec); if (y && y.id_ao === r.id_ao && y.tarea === r.tarea) pos = i; });
+      S.certL.splice(pos < 0 ? S.certL.length : pos + 1, 0, l);
+    });
+    q.m = {}; certGuardar(); pintarCert();
+    var n = S.certL.length - ini; $('ctImp').className = 'msg ok'; $('ctImp').textContent = n + (n === 1 ? ' recurso agregado' : ' recursos agregados') + '. Completa sus datos y la cuantía.';
+    $('ctDetTit').scrollIntoView({ block: 'start' });
+  };
+}
+
+// A quién llega la solicitud: OA u OGRH la derivan a OPP; las que hacen ellas mismas van directo a OPP
+function certDestino() {
+  var v = {}; (S.certL || []).forEach(function (l) { var q = l.id_rec && recId(l.id_rec); if (q) v[certVia(datosRec(q).clasificador)] = 1; });
+  if (v.OA && v.OGRH) return 'OA u OGRH'; var via = v.OGRH ? 'OGRH' : 'OA'; return certRevisa(S.cc, via) ? 'OPP' : via;
+}
 function pintarCert() {
   var box = $('certBox'); if (!box || !S.data) return;
   var opp = S.sesion.rol === 'OPP';
@@ -4002,27 +4138,32 @@ function pintarCert() {
     (vp.length ? vp.map(function (c) { return certItemHtml(c, !opp, true); }).join('') : '<p class="empty">No hay solicitudes por derivar.</p>') + '</div>' + (vo.length ? '<h3>Ya atendidas</h3><div class="lst">' + vo.map(function (c) { return certItemHtml(c, false); }).join('') + '</div>' : '') + '</div>' : '') +
     certAjHtml(ro) +
     '<div class="panel"><h2>Nueva solicitud de certificación · ' + esc(S.cc) + '</h2>' +
-    '<p class="sub">Cada línea se vincula a un recurso priorizado del PA 3: la meta, la tarea, el recurso (sec_func.tarea.recurso), la fuente y el clasificador se completan solos. Lo solicitado de cada recurso no puede superar su saldo por certificar (programado ' + YS[0] + ' menos lo ya solicitado). Puedes importar el Excel del formato.</p>' +
+    '<p class="sub">La fuente y el clasificador se completan solos con el recurso elegido. Lo solicitado de cada recurso no puede superar su saldo por certificar (programado ' + YS[0] + ' menos lo ya solicitado).</p>' +
+    (S.certL.length ? '<p class="ct-bor"><b>Borrador sin enviar.</b> Aún no es una solicitud: no llega a OA, OGRH ni OPP y no descuenta saldo hasta que la envíes.</p>' : '') +
     (recs.length ? '' : '<p class="empty">Este centro de costo aún no tiene recursos programados en el PA 3 ' + YS[0] + '. Primero se importa su PA.</p>') +
-    '<label for="ctAs">Asunto o requerimiento</label><input class="inp" id="ctAs" value="' + esc(S.certAs || '') + '" placeholder="Ej. Requerimiento 42 locadores de servicio">' +
+    '<div id="ctBorr"></div>' + (recs.length ? '<div id="ctSelBox">' + certSelHtml(ro) + '</div>' : '') +
+    '<h3 class="ct-p">2. Asunto y justificación</h3><label for="ctAs">Asunto o requerimiento</label><input class="inp" id="ctAs" value="' + esc(S.certAs || '') + '" placeholder="Ej. Requerimiento 42 locadores de servicio">' +
     '<label for="ctJu">Justificación de la certificación (va en el Anexo N° 04)</label><textarea class="inp" id="ctJu" rows="3" placeholder="Finalidad para la que se pide el crédito presupuestario">' + esc(S.certJu || '') + '</textarea>' +
     '<p class="hint">Sustento que se adjunta por SGD. <b>Bienes y servicios:</b> TdR o especificaciones técnicas, pedido SIGA, cuadro comparativo o indagación de mercado, solicitud formal del área y, si es tecnología, opinión técnica de la UTI. <b>Personal:</b> reporte «Presupuesto Anual del Personal» del AIRHSP.</p>' +
-    '<div class="acts"><button class="btn sec sm" type="button" id="bCtAdd">+ Línea</button><label class="btn sec sm" for="fCt">Importar Excel del formato</label><input type="file" id="fCt" accept=".xlsx,.xls" class="vh"><button class="btn sec sm" type="button" id="bCtVac"' + (S.certL.length ? '' : ' disabled') + '>Vaciar</button><span class="msg" id="ctImp"></span></div>' +
-    '<div class="tw"><table class="ct"><thead><tr><th>#</th><th class="l">Recurso (PA 3)</th><th>Meta</th><th class="l">Tarea</th><th>Fuente</th><th>Clasificador</th><th>Código ítem SIGA</th><th>Descripción ítem SIGA</th><th>Órgano</th><th>Descripción del objeto del servicio</th><th>N° armadas</th><th>Plazo (días)</th><th>Nombre</th><th>RUC</th><th>Teléfono</th><th>Correo</th><th>DNI</th><th>Valor de la cuantía (S/)</th><th></th></tr></thead><tbody>' +
+    '<h3 class="ct-p" id="ctDetTit">3. Detalle de la solicitud</h3><p class="hint">Completa los datos y la cuantía de cada línea. Si un recurso es para varias personas o proveedores, duplica su línea con ⧉.</p>' +
+    '<div class="acts"><label class="btn sec sm" for="fCt">Importar Excel del formato</label><input type="file" id="fCt" accept=".xlsx,.xls" class="vh"><span class="msg" id="ctImp"></span></div>' +
+    '<div class="tw"><table class="ct"><thead><tr><th>#</th><th class="l">Recurso (PA 3)</th><th>Fuente</th><th>Clasificador</th><th>Código ítem SIGA</th><th>Descripción ítem SIGA</th><th>Órgano</th><th>Descripción del objeto del servicio</th><th>N° armadas</th><th>Plazo (días)</th><th>Nombre</th><th>RUC</th><th>Teléfono</th><th>Correo</th><th>DNI</th><th>Valor de la cuantía (S/)</th><th></th></tr></thead><tbody>' +
+    (S.certL.length ? '' : '<tr><td class="l" colspan="17"><span class="hint">Aún no hay líneas. Elige los recursos en el paso 1' + (recs.length ? '' : ' cuando se importe el PA') + ' o importa el Excel del formato.</span></td></tr>') +
     S.certL.map(function (l, i) {
-      var r = l.id_rec && recId(l.id_rec), d = r ? datosRec(r) : null;
-      return '<tr data-i="' + i + '"' + (l.id_rec && !r ? ' class="bad"' : '') + '><td class="num">' + (i + 1) + '</td><td class="l"><select class="c-rec">' + opcs(l.id_rec) + '</select>' + (l.ref && !r ? '<div class="uo dn">No existe en el PA 3: ' + esc(l.ref) + '</div>' : '') + '</td>' +
-        '<td class="mono">' + (d ? esc(d.sec_func) : '') + '</td><td class="l uo">' + (d ? esc(d.tarea + ' ' + d.tarea_nombre) : '') + '</td><td>' + (d ? esc(d.fuente) : '') + '</td><td class="mono">' + (d ? esc(d.clasificador) : '') + '</td>' +
+      var r = l.id_rec && recId(l.id_rec), d = r ? datosRec(r) : null, ant = i && S.certL[i - 1].id_rec && recId(S.certL[i - 1].id_rec), a = r && aoDe(r.id_ao);
+      return (r && !(ant && ant.id_ao === r.id_ao && ant.tarea === r.tarea) ? '<tr class="ct-g"><td class="l" colspan="17"><div><b>' + esc(actDe(a).n) + '</b><span>Sec_func <b>' + esc(d.sec_func) + '</b>' + (actDe(a).n !== nAoNom(a) ? ' · ' + esc(nAoNom(a)) : '') + ' · Tarea <b>' + esc(d.tarea) + '</b> ' + esc(d.tarea_nombre) + '</span></div></td></tr>' : '') +
+        '<tr data-i="' + i + '"' + (l.id_rec && !r ? ' class="bad"' : '') + '><td class="num">' + (i + 1) + '</td><td class="l">' + (r && S.certEd !== l ? '<span class="mono">' + esc(codRec(r)) + '</span> · ' + esc(r.nombre) + ' <button class="mini c-cam" type="button" title="Cambiar el recurso de esta línea">Cambiar</button>' : '<select class="c-rec" aria-label="Recurso de la línea ' + (i + 1) + '">' + opcs(l.id_rec) + '</select>') + (l.ref && !r ? '<div class="uo dn">No existe en el PA 3: ' + esc(l.ref) + '</div>' : '') + '</td>' +
+        '<td>' + (d ? esc(d.fuente) : '') + '</td><td class="mono">' + (d ? esc(d.clasificador) : '') + '</td>' +
         '<td>' + inp(l, 'item_siga', 'sx', d ? d.item_siga : '') + '</td><td>' + inp(l, 'item_desc', 'tx') + '</td><td>' + inp(l, 'organo', 'sx', d ? d.organo : '') + '</td><td>' + inp(l, 'objeto', 'tx') + '</td>' +
         '<td>' + inp(l, 'armadas', 'cx') + '</td><td>' + inp(l, 'plazo', 'cx') + '</td><td>' + inp(l, 'nombre', 'tx') + '</td><td>' + inp(l, 'ruc', 'sx') + '</td><td>' + inp(l, 'telefono', 'sx') + '</td><td>' + inp(l, 'correo', 'sx') + '</td><td>' + inp(l, 'dni', 'cx') + '</td>' +
         '<td>' + inp(l, 'monto', 'mi', '0.00') + '</td><td class="nw"><button class="mini c-dup" type="button" title="Duplicar línea">⧉</button> <button class="del c-del" type="button" title="Quitar">×</button></td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<div id="ctRes"></div>' +
-    '<div class="acts"><button class="btn" type="button" id="bCertGo"' + (ro ? ' disabled' : '') + '>Enviar solicitud</button><button class="btn sec" type="button" id="bCtXls"' + (S.certL.length ? '' : ' disabled') + '>Descargar borrador (Excel)</button><span class="msg" id="ctMsg"></span></div><ul class="det" id="ctDet"></ul></div>' +
+    '<div class="acts n-pie"><button class="btn" type="button" id="bCertGo"' + (ro ? ' disabled' : '') + '>Enviar a ' + certDestino() + '</button><button class="btn sec" type="button" id="bCtGua">Guardar avance</button><button class="btn sec" type="button" id="bCtXls"' + (S.certL.length ? '' : ' disabled') + '>Descargar borrador (Excel)</button><button class="btn sec" type="button" id="bCtCan">Cancelar solicitud</button><span class="chip hidden" id="ctEst"></span><span class="msg" id="ctMsg"></span></div><ul class="det" id="ctDet"></ul></div>' +
     '<div class="panel"><h2>Solicitudes de ' + esc(S.cc) + '</h2><p class="sub">Primero la revisa OA (bienes, servicios y activos) u OGRH (personal), que la deriva a OPP. Lo que está en trámite y lo aprobado descuentan el saldo del recurso y de la partida; si la observan, el saldo se libera y puedes corregirla.</p><div class="lst">' +
     ((S.data.cert || []).length ? S.data.cert.map(function (c) { return certItemHtml(c, opp && c.estado === 'ENVIADO', false, !ro); }).join('') : '<p class="empty">Aún no hay solicitudes.</p>') + '</div></div>';
   if (S.flashCert) { $('ctMsg').className = 'msg ok'; $('ctMsg').textContent = S.flashCert; S.flashCert = null; }
-  pintarCertRes(); enlazarCert(box); enlazarCertAj(); enlazarCertLista(box);
+  pintarCertRes(); enlazarCert(box); certEstado(); pintarCertBorr(); enlazarCertAj(); enlazarCertLista(box);
 }
 // ---------- Ampliación y rebaja de una certificación aprobada (47_cert_ajuste.sql) ----------
 var CERT_TIPO = { AMPLIACION: 'Ampliación', REBAJA: 'Rebaja' };
@@ -4120,7 +4261,8 @@ function enlazarCertLista(box) {
         c.items.forEach(function (i) { mm[i.item_base] = String(Math.abs(Number(i.monto))); }); abrirAjuste(c.base, c.tipo, mm, c.justificacion);
         $('ajMsg').textContent = 'Corrige ' + c.numero + ' y envía: saldrá con un número nuevo.'; return;
       }
-      if (S.certL.length && !confirm('Se reemplazará el borrador actual por las líneas de ' + c.numero + '. ¿Continuar?')) return;
+      if ((certEnBase() ? certSucia() : S.certL.length) && !confirm('Se reemplazará lo que estás registrando por las líneas de ' + c.numero + '. ¿Continuar?')) return;
+      certLimpiar();
       S.certAs = c.asunto; S.certJu = c.justificacion;
       S.certL = c.items.map(function (i) { var l = nuevaLinea(); l.id_rec = i.id_rec; CERT_CAMPOS.forEach(function (k) { l[k] = i[k] == null ? '' : String(i[k]); }); return l; });
       certGuardar(); pintarCert(); $('ctAs').scrollIntoView({ block: 'center' });
@@ -4166,12 +4308,14 @@ function pintarCertRes() {
 function enlazarCert(box) {
   $('ctAs').oninput = function () { S.certAs = this.value; certGuardar(); };
   $('ctJu').oninput = function () { S.certJu = this.value; certGuardar(); };
-  $('bCtAdd').onclick = function () { var u = S.certL[S.certL.length - 1]; var l = nuevaLinea(); if (u) { l.id_rec = u.id_rec; ['item_siga', 'item_desc', 'organo', 'objeto', 'armadas', 'plazo'].forEach(function (c) { l[c] = u[c]; }); } S.certL.push(l); certGuardar(); pintarCert(); };
-  $('bCtVac').onclick = function () { if (!confirm('¿Quitar todas las líneas del borrador?')) return; S.certL = []; certGuardar(); pintarCert(); };
+  if ($('ctSelBox')) enlazarCertSel();
+  $('bCtGua').onclick = function () { guardarCert(false); }; $('bCtCan').onclick = cancelarCert;
   $('fCt').onchange = function () { var f = this.files[0]; this.value = ''; if (f) importarCert(f); };
-  box.querySelectorAll('.ct tbody tr').forEach(function (tr) {
+  box.querySelectorAll('.ct tbody tr[data-i]').forEach(function (tr) {
     var l = S.certL[+tr.dataset.i];
-    tr.querySelector('.c-rec').onchange = function () { l.id_rec = this.value; l.ref = ''; certGuardar(); pintarCert(); };
+    var sr = tr.querySelector('.c-rec'), cam = tr.querySelector('.c-cam');
+    if (sr) sr.onchange = function () { l.id_rec = this.value; l.ref = ''; S.certEd = null; certGuardar(); pintarCert(); };
+    if (cam) cam.onclick = function () { S.certEd = l; pintarCert(); var x = $('certBox').querySelector('tr[data-i="' + S.certL.indexOf(l) + '"] .c-rec'); if (x) x.focus(); };
     tr.querySelectorAll('.c-in').forEach(function (inp) { inp.oninput = function () { l[inp.dataset.c] = inp.value; certGuardar(); if (inp.dataset.c === 'monto' || inp.dataset.c === 'nombre') pintarCertRes(); }; });
     tr.querySelector('.c-dup').onclick = function () { var c = nuevaLinea(l); c.nombre = ''; c.ruc = ''; c.telefono = ''; c.correo = ''; c.dni = ''; S.certL.splice(+tr.dataset.i + 1, 0, c); certGuardar(); pintarCert(); };
     tr.querySelector('.c-del').onclick = function () { S.certL.splice(+tr.dataset.i, 1); certGuardar(); pintarCert(); };
@@ -4189,7 +4333,7 @@ function certBorrador() {
 function enviarCert() {
   var m = $('ctMsg'), det = $('ctDet'), err = [];
   det.innerHTML = '';
-  if (!S.certL.length) err.push('Agrega al menos una línea.');
+  if (!S.certL.length) err.push('Elige en el paso 1 al menos un recurso y agrégalo a la solicitud.');
   if (String(S.certJu || '').trim().length < 20) err.push('Escribe la justificación de la certificación (mínimo 20 caracteres).');
   var vias = {}; S.certL.forEach(function (l) { var q = l.id_rec && recId(l.id_rec); if (q) vias[certVia(datosRec(q).clasificador)] = 1; });
   var via = vias.OGRH ? 'OGRH' : 'OA', dest = certRevisa(S.cc, via) ? 'OPP' : via;
@@ -4204,10 +4348,10 @@ function enviarCert() {
   var tot = S.certL.reduce(function (s, l) { return s + (Number(l.monto) || 0); }, 0);
   if (!confirm('Se enviará a ' + dest + (dest === 'OPP' ? '' : ', que la deriva a OPP,') + ' la solicitud de certificación de ' + S.certL.length + (S.certL.length === 1 ? ' línea' : ' líneas') + ' por S/ ' + fmtS(tot) + '. ¿Continuar?')) return;
   var b = $('bCertGo'); b.disabled = true; m.className = 'msg'; m.textContent = 'Enviando…';
-  api('enviarCert', { asunto: S.certAs || '', justificacion: S.certJu || '', items: S.certL.map(function (l) { var o = { id_rec: l.id_rec }; CERT_CAMPOS.forEach(function (c) { o[c] = String(l[c] == null ? '' : l[c]).trim(); }); return o; }) }).then(function (j) {
+  api('enviarCert', { asunto: S.certAs || '', justificacion: S.certJu || '', borrador: (S.certB && S.certB.bid) || '', items: S.certL.map(function (l) { var o = { id_rec: l.id_rec }; CERT_CAMPOS.forEach(function (c) { o[c] = String(l[c] == null ? '' : l[c]).trim(); }); return o; }) }).then(function (j) {
     b.disabled = false;
     if (!j.ok) { m.className = 'msg bad'; m.textContent = j.error || 'No se pudo enviar.'; det.innerHTML = (j.detalle || []).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join(''); return; }
-    S.certL = []; S.certAs = ''; S.certJu = ''; certGuardar();
+    certLimpiar();
     S.flashCert = j.numero + ' enviada a ' + dest + ' por S/ ' + fmtS(j.total) + '.'; cargar();
   }).catch(function () { b.disabled = false; m.className = 'msg bad'; m.textContent = 'Sin conexión: no se envió.'; });
 }
