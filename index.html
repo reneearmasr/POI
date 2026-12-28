@@ -14,11 +14,7 @@ body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;color:var(--ink);
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--ink)}
 .hidden{display:none!important}
-#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
-.login-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px;width:100%;max-width:380px}
 .brand{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:600}
-.login-card h1{font-size:22px;margin:6px 0 4px}
-.login-card p{color:var(--mut);margin:0 0 20px}
 label{display:block;font-size:12px;font-weight:500;color:var(--ink2);margin:12px 0 4px}
 .inp{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .inp:focus{outline:2px solid var(--acc2);border-color:var(--acc)}
@@ -212,10 +208,8 @@ body.pa3-full-on{overflow:hidden}
 :root{--ink:#12233D;--ink2:#3A4A64;--mut:#66748A;--line:#DCE3EA;--bg:#F1F4F7;--acc:#0A7EA4;--acc2:#E4F2F7;--ok:#2E8B57;--okbg:#E5F3EB;--warn:#8A5600;--warnbg:#FDF1DC;--amb:#C77F00;--r:12px}
 .num,.mono,.sf,.lst .top b,td input.mi{font-family:'IBM Plex Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .sf{letter-spacing:.02em}
-h1,h2,.kpi .v,header .t,.login-card h1{font-family:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif}
+h1,h2,.kpi .v,header .t{font-family:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif}
 :focus-visible{outline:3px solid #7CC3DD;outline-offset:2px}
-.login-card{border:0;border-top:6px solid var(--acc);box-shadow:0 1px 3px rgba(18,35,61,.10)}
-.login-card h1{font-size:30px;font-weight:600}
 .brand{text-transform:none;letter-spacing:0;font-size:13px}
 header{border-bottom:4px solid var(--acc);padding:14px 24px}
 header .t{font-size:19px;letter-spacing:.01em}
@@ -459,8 +453,6 @@ nav button:hover{background:rgba(255,255,255,.12);color:#fff}
 nav button.on{background:var(--bg);color:var(--nav);font-weight:600;border-radius:10px 10px 0 0;box-shadow:inset 0 4px 0 #F59E0B}
 nav button:focus-visible{outline-offset:-4px}
 /* Ingreso */
-#login{background:linear-gradient(160deg,#0B2A5B,#1259C3)}
-.login-card{border-top-color:#F59E0B;box-shadow:0 18px 50px rgba(5,18,45,.35)}
 /* Tarjetas y paneles */
 .panel,.ao,.kpi{border:1px solid var(--line);box-shadow:0 2px 6px rgba(15,31,61,.07)}
 .panel h2{font-size:22px;color:var(--nav)}
@@ -551,21 +543,92 @@ table.pm-t{font-size:12.5px}
 @media(min-width:640px){.n-pie{position:sticky;bottom:0;background:var(--card);padding:10px 0;border-top:1px solid var(--line);z-index:5}}
 .n-borr{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:13px}
 .n-borr .f{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+/* Pantalla de ingreso (mismo diseño que el POI de prueba) */
+#login{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);width:100%;min-height:100vh;min-height:100svh;background:#f6f9fd;color:#143252}
+#login .poi-login-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(32px,8vh,100px);padding:clamp(32px,5vw,98px) clamp(32px,7vw,136px) clamp(160px,25vh,270px);background:radial-gradient(ellipse at 94% 100%,#165880 0%,transparent 55%),linear-gradient(148deg,#071f42,#103b66 70%);color:#fff}
+#login .poi-login-identidad{display:flex;align-items:center;gap:14px}
+#login .poi-login-identidad strong{font-size:2.25rem;letter-spacing:-.06em;line-height:1;font-weight:700}
+#login .poi-login-identidad span{border-left:1px solid #80a6c5;padding-left:14px;color:#ecf5ff;font-size:.83rem}
+#login .poi-login-kicker{margin:0 0 12px;color:#95f2f2;font-size:.78rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+#login h1{margin:0;color:#fff;font-size:clamp(3rem,6.15vw,6.5rem);line-height:.98;letter-spacing:-.045em;font-family:inherit;font-weight:700}
+#login .poi-login-sigla{margin:18px 0 6px;font-size:clamp(1.1rem,1.5vw,1.45rem);font-weight:600;color:#eef9ff}
+#login .poi-login-texto{margin:0;max-width:35ch;font-size:1rem;color:#d1e3f4}
+#login .poi-login-rutas{position:absolute;z-index:-1;bottom:0;left:0;width:100%;height:clamp(140px,22vh,260px)}
+#login .poi-login-panel{display:grid;align-items:center;justify-items:center;min-width:0;padding:clamp(32px,6vw,96px);background:linear-gradient(145deg,#fff,#f6f9fd)}
+#login .login-card{width:100%;max-width:450px;min-width:0}
+#login .login-card .poi-login-kicker{color:#075083}
+#login .login-card h2{margin:0 0 10px;color:#0b2a4c;font-size:clamp(2rem,3.25vw,3.15rem);line-height:1.05;letter-spacing:-.035em;font-family:inherit;font-weight:700}
+#login .poi-login-lead{margin:0 0 24px;color:#415a73;max-width:38ch}
+#login label{margin:16px 0 6px;color:#173653;font-size:.89rem;font-weight:600}
+#login .inp{min-height:48px;padding:10px 13px;border-color:#8099b4;background:#fff;font-size:1rem}
+#login .inp:focus-visible,#login button:focus-visible,#login summary:focus-visible{outline:2px solid #1c66ba;outline-offset:3px}
+#login #luAyuda{display:block;margin-top:5px;color:#435c75;font-size:.82rem}
+#login #bLogin{display:flex;justify-content:center;gap:10px;align-items:center;width:100%;min-height:48px;margin:20px 0 0;background:#1056a0;border-color:#1056a0;color:#fff;font-weight:700}
+#login #bLogin:not(:disabled):hover{background:#0a417d}
+#login #lErr:empty{display:none}
+#login #lErr:not(:empty){min-height:0;padding:10px 12px;background:#fff3e3;color:#762e17;border:1px solid #efc59b;border-radius:8px}
+#login .poi-login-ayuda{margin-top:16px;color:#164b7a}
+#login .poi-login-ayuda summary{padding:4px 0;cursor:pointer;font-weight:600}
+#login .poi-login-ayuda p{margin:6px 0 0;color:#415a73}
+#login .poi-login-nota{border-top:1px solid #cadbed;margin:18px 0 0;padding-top:12px;color:#435c75;font-size:.82rem}
+@media(max-width:800px){
+  #login{grid-template-columns:minmax(0,1fr)}
+  #login .poi-login-hero{padding:26px clamp(20px,6vw,52px) 76px;gap:25px}
+  #login h1{font-size:clamp(2.45rem,8vw,4rem)}
+  #login h1 br{display:none}
+  #login .poi-login-sigla{margin:9px 0 4px}
+  #login .poi-login-rutas{height:69px}
+  #login .poi-login-panel{padding:28px clamp(20px,6vw,52px) 38px}
+}
 </style>
 </head>
 <body>
-<section id="login">
-  <form class="login-card" id="fLogin">
-    <div class="brand">ATU · Planeamiento y Presupuesto</div>
-    <h1>POI Multianual</h1>
-    <p>Portal de programación y modificaciones de las áreas usuarias.</p>
-    <label for="lu">Usuario</label>
-    <input class="inp" id="lu" autocomplete="username" required>
-    <label for="lp">Contraseña</label>
-    <input class="inp" id="lp" type="password" autocomplete="current-password" required>
-    <div style="margin-top:18px"><button class="btn" style="width:100%" id="bLogin">Ingresar</button></div>
-    <div class="err" id="lErr"></div>
-  </form>
+<section id="login" aria-labelledby="loginTit">
+  <div class="poi-login-hero">
+    <div class="poi-login-identidad">
+      <strong aria-label="ATU">ATU</strong>
+      <span>Autoridad de Transporte Urbano<br>para Lima y Callao</span>
+    </div>
+    <div class="poi-login-intro">
+      <p class="poi-login-kicker">Planeamiento y Presupuesto</p>
+      <h1 id="loginTit">Seguimiento<br> del POI</h1>
+      <p class="poi-login-sigla">Plan Operativo Institucional</p>
+      <p class="poi-login-texto">Portal de programación y seguimiento para las unidades de organización de la ATU.</p>
+    </div>
+    <svg class="poi-login-rutas" viewBox="0 0 800 225" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <g fill="none" stroke-linecap="round" stroke-width="5" vector-effect="non-scaling-stroke">
+        <path d="M-20 152H145C235 152 235 57 324 57H820" stroke="#70dddb"/>
+        <path d="M-20 84H131C217 84 224 165 312 165H820" stroke="#16b5e1"/>
+        <path d="M-20 200H435C513 200 516 112 602 112H820" stroke="#508dd3"/>
+      </g>
+      <g fill="#f5fcff" stroke-width="4">
+        <circle cx="73" cy="84" r="8" stroke="#16b5e1"/>
+        <circle cx="324" cy="57" r="8" stroke="#70dddb"/>
+        <circle cx="442" cy="165" r="9" stroke="#16b5e1"/>
+        <circle cx="665" cy="112" r="8" stroke="#508dd3"/>
+        <circle cx="734" cy="57" r="8" stroke="#70dddb"/>
+      </g>
+    </svg>
+  </div>
+  <div class="poi-login-panel">
+    <form class="login-card" id="fLogin" aria-labelledby="loginAcceso">
+      <p class="poi-login-kicker">Acceso al sistema</p>
+      <h2 id="loginAcceso">Iniciar sesión</h2>
+      <p class="poi-login-lead">Ingresa con el usuario y la contraseña asignados por el administrador del sistema.</p>
+      <label for="lu">Usuario</label>
+      <input class="inp" id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="luAyuda" required>
+      <small id="luAyuda">Escribe tu nombre de usuario completo.</small>
+      <label for="lp">Contraseña</label>
+      <input class="inp" id="lp" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn" id="bLogin" type="submit">Ingresar <span aria-hidden="true">→</span></button>
+      <div class="err" id="lErr" role="alert"></div>
+      <details class="poi-login-ayuda">
+        <summary>¿Necesitas ayuda para ingresar?</summary>
+        <p>Si no recuerdas tu usuario o contraseña, solicita ayuda al administrador del portal.</p>
+      </details>
+      <p class="poi-login-nota">El acceso a las unidades depende de los permisos de tu cuenta.</p>
+    </form>
+  </div>
 </section>
 
 <section id="app" class="hidden">
