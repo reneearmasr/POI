@@ -413,8 +413,9 @@ details.pa1>summary{padding:10px 14px;font-weight:500;cursor:pointer}
 .bulk-t tr.b-dup td,.bulk-t tr.b-nopm td{color:var(--mut)}
 .bulk-t td .uo{max-width:340px}
 /* NMP: Anexos 01, 02 y 03 */
-.n-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
-.n-add select{flex:1;min-width:220px;max-width:640px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.n-add{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:flex-end;margin:4px 0 12px}
+.n-add>div{flex:1 1 320px;min-width:0;max-width:640px} .n-add>.n-sf{flex:1 1 220px;max-width:420px}
+.n-add select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .n-ao{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin:0 0 14px;background:#fff}
 .n-ao-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .n-ao-h b{color:var(--ink)} .n-ao-h .sp{flex:1}
@@ -804,7 +805,7 @@ table.pm-t{font-size:12.5px}
         <h2>Nueva solicitud de modificación presupuestaria</h2>
         <p class="sub" id="nSub">Programación del año 1. Elige las actividades, modifica sus recursos (Anexo 03) y, si cambia la meta, sus tareas (Anexo 02). El Anexo 01 se arma solo: por cada fuente, los créditos deben igualar a las anulaciones y ninguna anulación puede superar el saldo por certificar.</p>
         <div id="nBorr"></div>
-        <div class="n-add"><select id="nSelAo" aria-label="Actividad operativa"></select><button class="btn sec sm" id="bAddRow" type="button">+ Agregar actividad</button></div>
+        <div class="n-add"><div><label for="nSelAct">Actividad operativa</label><select id="nSelAct"></select></div><div class="n-sf"><label for="nSelAo">Sec_func</label><select id="nSelAo"></select></div><button class="btn sec sm" id="bAddRow" type="button">+ Agregar actividad</button></div>
         <div id="nAos"></div>
         <h3>Anexo 01 · Solicitud por partida</h3>
         <p class="hint" style="margin:0 0 8px">Crédito o anulación de cada partida = variación de sus recursos en el Anexo 03. PIM inicial = Ley de Presupuesto 2027 + NMP aprobadas; certificado = certificaciones aprobadas. Lo que está en trámite de certificación tampoco se puede anular.</p>
@@ -3049,6 +3050,9 @@ function nmpEstado() {
   if (!S.nmp || S.nmp.key !== key) S.nmp = { key: key, aos: [], rec: {}, nuevos: [], fis: {} };
   return S.nmp;
 }
+// Código de la actividad operativa (AOI) para leer las notas igual que las certificaciones; sin AOI a la vista, el código interno
+function codAoi(id) { var a = aoDe(id); return (a && a.aoi) || id; }
+function codAoiSf(id) { var a = aoDe(id); return a && a.aoi ? a.aoi + (a.sec_func ? ' · Sec_func ' + a.sec_func + ' ·' : '') : id; }
 function nAoNom(a) { return a ? (a.nombre_ao || a.finalidad || '') : ''; }
 function sum12(m) { return r2(m.reduce(function (a, b) { return a + (Number(b) || 0); }, 0)); }
 function totAcum(m, acum) { return acum ? sum12(m) : Math.max.apply(null, [0].concat(m.map(function (v) { return Number(v) || 0; }))); }
@@ -3177,7 +3181,7 @@ function pintarA01() {
     var rows = g.filas.map(function (f) {
       T.pim += f.pim; T.cert += f.certificado; T.sal += f.saldo; T.c += f.credito; T.a += f.anulacion;
       var exc = f.anulacion > f.disp, ent = (f.credito + f.anulacion) % 1 !== 0, mc = f.meta_antes !== f.meta_despues;
-      return '<tr><td class="l">' + esc(f.id_ao) + '<span class="sub2">Sec_func ' + esc(f.sec_func) + ' · ' + esc([f.categoria, f.producto, f.actividad].join(' · ')) + '</span></td>' +
+      return '<tr><td class="l">' + esc(codAoi(f.id_ao)) + '<span class="sub2">Sec_func ' + esc(f.sec_func) + ' · ' + esc([f.categoria, f.producto, f.actividad].join(' · ')) + '</span></td>' +
         '<td class="mono" style="text-align:left">' + esc(f.clasificador) + '</td><td class="num' + (mc ? ' dn' : '') + '">' + fmt2(f.meta_antes) + (mc ? ' → ' + fmt2(f.meta_despues) : '') + '</td>' +
         '<td class="num">' + fmt2(f.pim) + '</td><td class="num">' + fmt2(f.certificado) + '</td><td class="num">' + fmt2(f.saldo) + '</td>' +
         '<td class="num d0">' + (f.credito ? fmt2(f.credito) : '') + '</td><td class="num' + (exc ? ' dn' : '') + '">' + (f.anulacion ? fmt2(f.anulacion) : '') + '</td>' +
@@ -3333,7 +3337,7 @@ function htmlA02(id) {
 }
 function htmlNAo(id) {
   var a = aoDe(id);
-  return '<div class="n-ao" id="nao-' + esc(id) + '" data-ao="' + esc(id) + '"><div class="n-ao-h"><b>' + esc(id) + '</b><span>' + esc(nAoNom(a)) + '</span><span class="sf">Sec_func ' + esc(a.sec_func || '') + '</span><span class="sp"></span><button class="mini n-quitar" type="button">Quitar</button></div>' +
+  return '<div class="n-ao" id="nao-' + esc(id) + '" data-ao="' + esc(id) + '"><div class="n-ao-h"><b>' + esc(codAoi(id)) + '</b><span>' + esc(actDe(a).n) + (actDe(a).n !== nAoNom(a) ? ' · ' + esc(nAoNom(a)) : '') + '</span><span class="sf">Sec_func ' + esc(a.sec_func || '') + '</span><span class="sp"></span><button class="mini n-quitar" type="button">Quitar</button></div>' +
     avisoRestr(id) + '<div><div class="n-a3h"><h4>Anexo 03 · Modificación de recursos ' + YS[0] + '</h4><div class="n-cont">' + contA03(id) + '</div></div>' + htmlA03(id) + '</div>' + htmlA02(id) + '</div>';
 }
 function repintarAo(id) {
@@ -3408,13 +3412,25 @@ $('nAos').addEventListener('click', function (ev) {
     repintarAo(ao); pintarA01();
   }
 });
+// Elegir la actividad de la nota: primero la actividad operativa (AOI) y luego su sec_func, como en certificaciones
+function pintarSelNota(vacio) {
+  var st = S.nmp, acts = [], op = function (v, x, s) { return '<option value="' + esc(v) + '"' + (s ? ' selected' : '') + '>' + esc(x) + '</option>'; };
+  S.data.aos.forEach(function (a) {
+    if (!partidasDe(a.id_ao).length || st.aos.indexOf(a.id_ao) >= 0) return;
+    var g = actDe(a), e = acts.find(function (x) { return x.k === g.k; }); if (!e) { e = { k: g.k, n: g.n, c: g.c, aos: [] }; acts.push(e); } e.aos.push(a);
+  });
+  var act = acts.find(function (x) { return x.k === st.act; }), aos = act ? act.aos : [], uno = aos.length === 1;
+  if (!act) st.act = '';
+  $('nSelAct').innerHTML = op('', vacio ? 'No hay actividades con partidas' : 'Elige la actividad…') + acts.map(function (x) { return op(x.k, x.c + ' · ' + x.n, x === act); }).join('');
+  $('nSelAo').innerHTML = op('', 'Elige el sec_func…') + aos.map(function (a) { return op(a.id_ao, a.sec_func + (uno ? '' : ' · ' + nAoNom(a)), uno); }).join('');
+  $('nSelAct').disabled = !!vacio; $('nSelAo').disabled = !act;
+  $('nSelAct').onchange = function () { st.act = this.value; pintarSelNota(vacio); };
+}
 function pintarNmpForm() {
   var st = nmpEstado(), vacio = !S.data.partidas.length;
   st.aos = st.aos.filter(function (id) { return aoDe(id); });
-  $('nSelAo').innerHTML = '<option value="">' + (vacio ? 'No hay actividades con partidas' : 'Elige una actividad…') + '</option>' + S.data.aos.filter(function (a) {
-    return partidasDe(a.id_ao).length && st.aos.indexOf(a.id_ao) < 0;
-  }).map(function (a) { return '<option value="' + esc(a.id_ao) + '">' + esc(a.id_ao + (a.sec_func ? ' · ' + a.sec_func : '') + ' · ' + nAoNom(a)) + '</option>'; }).join('');
-  $('nSelAo').disabled = vacio; $('bAddRow').disabled = vacio; $('bSendNmp').disabled = vacio; $('bBorNmp').disabled = vacio;
+  pintarSelNota(vacio);
+  $('bAddRow').disabled = vacio; $('bSendNmp').disabled = vacio; $('bBorNmp').disabled = vacio;
   $('nAos').innerHTML = st.aos.map(htmlNAo).join('');
   pintarA01();
   pintarBorradores();
@@ -3433,7 +3449,7 @@ function pintarNmp() {
     return '<div class="it"><div class="top"><b>' + esc(n.numero) + '</b><span class="hint">' + esc(n.fecha) + '</span><span class="chip ' + cls + '">' + esc(n.estado) + '</span>' + (n.version ? '<span class="hint">' + esc(n.version) + '</span>' : '') + '<span class="sp" style="flex:1"></span><span class="num">S/ ' + fmt(n.credito) + '</span>' +
       '<span class="acc2">' + (est === 'APROBADO' ? '<button class="btn sm" type="button" data-pdf="' + esc(n.numero) + '">Descargar nota para firma (PDF)</button> ' : '') + (est.indexOf('OBSERV') === 0 && !(S.periodo && S.periodo.estado === 'CERRADO') ? '<button class="btn sm" type="button" data-nc="' + esc(n.numero) + '">Corregir</button> ' : '') + '<button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Descargar anexos (Excel)</button></span></div>' +
       (est === 'APROBADO' ? '<div class="hint" style="margin-top:6px">Aprobada por el sectorista de la OPP. Descarga la nota en PDF, hazla firmar por el jefe de tu unidad y remítela a la OPP por el SGD.</div>' : est.indexOf('EN REVISI') === 0 ? '<div class="hint" style="margin-top:6px">La nota para firma se habilita cuando el sectorista de la OPP apruebe la solicitud.</div>' : '') +
-      '<div class="hint" style="margin-top:6px">' + n.filas.map(function (f) { return esc(f.id_ao + ' · ' + f.clasificador) + (f.credito ? ' <span class="d0">+' + fmt(f.credito) + '</span>' : ' <span class="dn">−' + fmt(f.anulacion) + '</span>'); }).join(' · ') + '</div>' +
+      '<div class="hint" style="margin-top:6px">' + n.filas.map(function (f) { return esc(codAoiSf(f.id_ao).replace(/ ·$/, '') + ' · ' + f.clasificador) + (f.credito ? ' <span class="d0">+' + fmt(f.credito) + '</span>' : ' <span class="dn">−' + fmt(f.anulacion) + '</span>'); }).join(' · ') + '</div>' +
       (n.observacion ? '<div class="hint" style="margin-top:4px">' + esc(n.observacion) + '</div>' : '') + '</div>';
   }).join('') : '<p class="empty">Aún no has enviado solicitudes.</p>';
   enlazarXls($('nList'));
@@ -3544,11 +3560,11 @@ function corregirNmp(b) {
     var obs = (S.data.nmp.find(function (q) { return q.numero === num; }) || {}).observacion;
     $('nMsg').className = 'msg'; $('nMsg').textContent = 'Corrige ' + num + ' y envía: saldrá con un número nuevo.';
     $('nDet').innerHTML = (obs ? ['Observación de la OPP: ' + obs] : []).concat(av).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
-    $('nSelAo').scrollIntoView({ block: 'center' });
+    $('nSelAct').scrollIntoView({ block: 'center' });
   }).catch(function () { b.disabled = false; alert('Sin conexión con el servidor.'); });
 }
 $('bAddRow').onclick = function () {
-  var id = $('nSelAo').value; if (!id) { $('nSelAo').focus(); return; }
+  var id = $('nSelAo').value; if (!id) { $($('nSelAct').value ? 'nSelAo' : 'nSelAct').focus(); return; }
   nmpEstado().aos.push(id); pintarNmpForm();
 };
 function nmpPayload() {
@@ -3735,7 +3751,7 @@ function pdfNmp(D) {
     var b2 = [];
     aos.forEach(function (a) {
       var ts = fis.filter(function (t) { return t.id_ao === a.id_ao; }).sort(function (p, q) { return cmpCod(p.codigo, q.codigo); }); if (!ts.length) return;
-      b2.push(banda(a.id_ao + ' ' + a.nombre + (a.um ? ' (' + a.um + ')' : ''), 20));
+      b2.push(banda(codAoiSf(a.id_ao) + ' ' + a.nombre + (a.um ? ' (' + a.um + ')' : ''), 20));
       ts.forEach(function (t) {
         var va = totAcum(t.antes, t.acum), vd = totAcum(t.despues, t.acum), est = String(t.codigo).indexOf('.') < 0 ? { fontStyle: 'bold' } : {};
         b2.push([Object.assign(dos(L(t.codigo + ' ' + t.nombre)), { styles: Object.assign({ halign: 'left' }, est) }), dos(t.repr ? 'X' : ''), dos(t.acum ? 'X' : ''), dos(L(t.um)), 'Vigente'].concat(t.antes.map(n0), [n0(va) || '0', dos(vd > va ? n0(vd - va) : ''), dos(va > vd ? n0(va - vd) : '')]));
@@ -3750,7 +3766,7 @@ function pdfNmp(D) {
     aos.forEach(function (a) {
       var rs = rec.filter(function (r) { return r.id_ao === a.id_ao; }), cods = []; if (!rs.length) return;
       rs.forEach(function (r) { if (cods.indexOf(r.tarea) < 0) cods.push(r.tarea); }); cods.sort(cmpCod);
-      b3.push(banda(a.id_ao + ' ' + a.nombre, 20));
+      b3.push(banda(codAoiSf(a.id_ao) + ' ' + a.nombre, 20));
       cods.forEach(function (c) {
         var its = rs.filter(function (r) { return r.tarea === c; });
         b3.push([{ content: L(c + ' ' + (its[0].tarea_nombre || '')), colSpan: 20, styles: { fillColor: GR, fontStyle: 'bold', halign: 'left' } }]);
@@ -3919,9 +3935,9 @@ function xlsNmp(D) {
     var sumM = function (k) { return ceros().map(function (_, m) { return r2(rep.reduce(function (s, t) { return s + (+t[k][m] || 0); }, 0)); }); };
     var oN = { fill: NAVY, color: BL, b: true };
     area(w2, 'A' + f2 + ':AJ' + f2, Object.assign({ box: true }, oN));
-    area(w2, 'B' + f2 + ':D' + f2, Object.assign({ v: id + ' ' + (a.nombre || ''), wrap: true, box: true }, oN), true);
+    area(w2, 'B' + f2 + ':D' + f2, Object.assign({ v: codAoiSf(id) + ' ' + (a.nombre || ''), wrap: true, box: true }, oN), true);
     area(w2, 'G' + f2, Object.assign({ v: a.um || '', h: 'center', box: true }, oN));
-    w2.getRow(f2).height = 15 * altoTexto(id + ' ' + (a.nombre || ''), 62);
+    w2.getRow(f2).height = 15 * altoTexto(codAoiSf(id) + ' ' + (a.nombre || ''), 62);
     filaMeses(w2, f2, sumM('antes'), sumM('despues'), true, oN);
     var ini = f2 + 1, n1 = null;
     f2++;
@@ -3974,8 +3990,8 @@ function xlsNmp(D) {
     cods.sort(cmpCod);
     var oN = { fill: NAVY, color: BL, b: true, size: 12 };
     area(w3, 'B' + f3 + ':AK' + f3, Object.assign({ box: true }, oN));
-    area(w3, 'C' + f3 + ':D' + f3, Object.assign({ v: id + ' ' + (a.nombre || ''), wrap: true, box: true }, oN), true);
-    w3.getRow(f3).height = Math.max(15.8, 15.8 * altoTexto(id + ' ' + (a.nombre || ''), 80));
+    area(w3, 'C' + f3 + ':D' + f3, Object.assign({ v: codAoiSf(id) + ' ' + (a.nombre || ''), wrap: true, box: true }, oN), true);
+    w3.getRow(f3).height = Math.max(15.8, 15.8 * altoTexto(codAoiSf(id) + ' ' + (a.nombre || ''), 80));
     var ini = ++f3;
     cods.forEach(function (c) {
       var its = rs.filter(function (r) { return r.tarea === c; }), ft = f3, d1 = ft + 1, d2 = ft + its.length, oT = { fill: AZ2, color: BL, b: true };
