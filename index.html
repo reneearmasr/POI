@@ -1096,11 +1096,8 @@ function cmnCentro(j) {
 }
 function cmnReportes() {
   var amb = S.cc ? 'del centro de costo ' + esc(S.cc) : 'de todas las áreas';
-  return '<div class="panel"><h2>Reportes</h2><p class="sub">Formatos de la guía CEPLAN y del circuito con Abastecimiento, ' + amb + '.</p><div class="rep">' +
-    '<div><b>Anexo B-4 · POI Multianual con programación física y de costeo</b><span>Por OEI y AEI: cada actividad con ubigeo, unidad de medida, prioridad, meta física y costeo mensual de los tres años.</span><button class="btn sec sm" type="button" id="bB4">Descargar Anexo B-4</button></div>' +
+  return '<div class="panel"><h2>Reportes</h2><p class="sub">Formato del circuito con Abastecimiento, ' + amb + '.</p><div class="rep">' +
     '<div><b>CMN del POI (plantilla)</b><span>Bienes y servicios del PA 3 con código de ítem, para que Abastecimiento los registre en el SIGA. Es el mismo formato que se puede volver a cargar.</span><button class="btn sec sm" type="button" id="bCmnPoi">Descargar CMN del POI</button></div>' +
-    '<div><b>Contenido mínimo del POI (tabla 10)</b><span>Presentación (periodo, OEI/AEI, actividades, centros de costo, monto) y programación financiera por genérica de gasto, por fuente y rubro y por centro de costo.</span><button class="btn sec sm" type="button" id="bT10">Descargar contenido mínimo</button></div>' +
-    '<div><b>Matriz del PEI (anexo B-3) y articulación con el POI</b><span>OEI y AEI del PEI 2024–2030 Actualizado con su ruta estratégica, indicadores, línea de base y logros esperados, y las actividades del POI que contribuyen a cada uno.</span><button class="btn sec sm" type="button" id="bB3">Descargar matriz del PEI</button></div>' +
     '</div><span class="msg" id="repMsg"></span></div>';
 }
 function cmnCarga() {
@@ -1112,10 +1109,7 @@ function cmnCarga() {
 function enlazarCmn(j) {
   $('cmnBox').querySelectorAll('[data-cy]').forEach(function (b) { b.onclick = function () { S.cmnY = b.dataset.cy; $('cmnBox').querySelector('.panel:nth-child(2)').outerHTML = cmnCentro(j); enlazarCmn(j); }; });
   $('cmnBox').querySelectorAll('.cmn-t tr[data-cc]').forEach(function (tr) { tr.onclick = function () { S.cc = tr.dataset.cc; cargar(); }; });
-  if ($('bB4')) $('bB4').onclick = descargarB4;
   if ($('bCmnPoi')) $('bCmnPoi').onclick = descargarCmnPoi;
-  if ($('bT10')) $('bT10').onclick = descargarT10;
-  if ($('bB3')) $('bB3').onclick = descargarB3;
   if ($('fCmn')) {
     var rel = function () { var f = $('fCmn').files[0]; if (f) leerCmn(f); };
     $('fCmn').onchange = rel; $('cmnCc').onchange = rel; $('cmnAn').onchange = rel;
