@@ -3520,7 +3520,7 @@ function guardarNota(otro) {
 function pintarBorradores() {
   var l = (S.data.borradores || []).filter(function (b) { return !(S.nmp && S.nmp.bid === b.id); }), box = $('nBorr');
   box.innerHTML = l.length ? '<div class="n-borr"><b>' + (l.length === 1 ? 'Tienes 1 nota sin enviar' : 'Tienes ' + l.length + ' notas sin enviar') + '</b>' + l.map(function (b) {
-    return '<div class="f"><span>Guardada el ' + esc(b.fecha) + ' · ' + esc((b.aos || []).join(', ') || 'sin actividades') + ' · Crédito S/ ' + fmt2(b.credito || 0) + ' · Anulación S/ ' + fmt2(b.anulacion || 0) + '</span><span class="b"><button class="btn sm" type="button" data-ret="' + esc(b.id) + '">Retomar</button> <button class="btn sec sm" type="button" data-eli="' + esc(b.id) + '">Eliminar</button></span></div>';
+    return '<div class="f"><span>Guardada el ' + esc(b.fecha) + ' · ' + esc((b.aos || []).map(codAoi).join(', ') || 'sin actividades') + ' · Crédito S/ ' + fmt2(b.credito || 0) + ' · Anulación S/ ' + fmt2(b.anulacion || 0) + '</span><span class="b"><button class="btn sm" type="button" data-ret="' + esc(b.id) + '">Retomar</button> <button class="btn sec sm" type="button" data-eli="' + esc(b.id) + '">Eliminar</button></span></div>';
   }).join('') + '</div>' : '';
   box.querySelectorAll('[data-ret]').forEach(function (b) { b.onclick = function () {
     if (notaSucia() && !confirm('La nota abierta tiene cambios sin guardar y se perderán. ¿Abrir la otra?')) return;
