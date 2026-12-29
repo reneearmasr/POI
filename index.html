@@ -3052,7 +3052,8 @@ function nmpEstado() {
 }
 // Código de la actividad operativa (AOI) para leer las notas igual que las certificaciones; sin AOI a la vista, el código interno
 function codAoi(id) { var a = aoDe(id); return (a && a.aoi) || id; }
-function codAoiSf(id) { var a = aoDe(id); return a && a.aoi ? a.aoi + (a.sec_func ? ' · Sec_func ' + a.sec_func + ' ·' : '') : id; }
+// x: actividad que viene en los anexos de una nota; sirve cuando OPP no tiene elegida la unidad
+function codAoiSf(id, x) { var a = x && x.aoi ? x : aoDe(id); return a && a.aoi ? a.aoi + (a.sec_func ? ' · Sec_func ' + a.sec_func + ' ·' : '') : id; }
 function nAoNom(a) { return a ? (a.nombre_ao || a.finalidad || '') : ''; }
 function sum12(m) { return r2(m.reduce(function (a, b) { return a + (Number(b) || 0); }, 0)); }
 function totAcum(m, acum) { return acum ? sum12(m) : Math.max.apply(null, [0].concat(m.map(function (v) { return Number(v) || 0; }))); }
@@ -3751,7 +3752,7 @@ function pdfNmp(D) {
     var b2 = [];
     aos.forEach(function (a) {
       var ts = fis.filter(function (t) { return t.id_ao === a.id_ao; }).sort(function (p, q) { return cmpCod(p.codigo, q.codigo); }); if (!ts.length) return;
-      b2.push(banda(codAoiSf(a.id_ao) + ' ' + a.nombre + (a.um ? ' (' + a.um + ')' : ''), 20));
+      b2.push(banda(codAoiSf(a.id_ao, a) + ' ' + a.nombre + (a.um ? ' (' + a.um + ')' : ''), 20));
       ts.forEach(function (t) {
         var va = totAcum(t.antes, t.acum), vd = totAcum(t.despues, t.acum), est = String(t.codigo).indexOf('.') < 0 ? { fontStyle: 'bold' } : {};
         b2.push([Object.assign(dos(L(t.codigo + ' ' + t.nombre)), { styles: Object.assign({ halign: 'left' }, est) }), dos(t.repr ? 'X' : ''), dos(t.acum ? 'X' : ''), dos(L(t.um)), 'Vigente'].concat(t.antes.map(n0), [n0(va) || '0', dos(vd > va ? n0(vd - va) : ''), dos(va > vd ? n0(va - vd) : '')]));
@@ -3766,7 +3767,7 @@ function pdfNmp(D) {
     aos.forEach(function (a) {
       var rs = rec.filter(function (r) { return r.id_ao === a.id_ao; }), cods = []; if (!rs.length) return;
       rs.forEach(function (r) { if (cods.indexOf(r.tarea) < 0) cods.push(r.tarea); }); cods.sort(cmpCod);
-      b3.push(banda(codAoiSf(a.id_ao) + ' ' + a.nombre, 20));
+      b3.push(banda(codAoiSf(a.id_ao, a) + ' ' + a.nombre, 20));
       cods.forEach(function (c) {
         var its = rs.filter(function (r) { return r.tarea === c; });
         b3.push([{ content: L(c + ' ' + (its[0].tarea_nombre || '')), colSpan: 20, styles: { fillColor: GR, fontStyle: 'bold', halign: 'left' } }]);
@@ -3935,9 +3936,9 @@ function xlsNmp(D) {
     var sumM = function (k) { return ceros().map(function (_, m) { return r2(rep.reduce(function (s, t) { return s + (+t[k][m] || 0); }, 0)); }); };
     var oN = { fill: NAVY, color: BL, b: true };
     area(w2, 'A' + f2 + ':AJ' + f2, Object.assign({ box: true }, oN));
-    area(w2, 'B' + f2 + ':D' + f2, Object.assign({ v: codAoiSf(id) + ' ' + (a.nombre || ''), wrap: true, box: true }, oN), true);
+    area(w2, 'B' + f2 + ':D' + f2, Object.assign({ v: codAoiSf(id, a) + ' ' + (a.nombre || ''), wrap: true, box: true }, oN), true);
     area(w2, 'G' + f2, Object.assign({ v: a.um || '', h: 'center', box: true }, oN));
-    w2.getRow(f2).height = 15 * altoTexto(codAoiSf(id) + ' ' + (a.nombre || ''), 62);
+    w2.getRow(f2).height = 15 * altoTexto(codAoiSf(id, a) + ' ' + (a.nombre || ''), 62);
     filaMeses(w2, f2, sumM('antes'), sumM('despues'), true, oN);
     var ini = f2 + 1, n1 = null;
     f2++;
@@ -3990,8 +3991,8 @@ function xlsNmp(D) {
     cods.sort(cmpCod);
     var oN = { fill: NAVY, color: BL, b: true, size: 12 };
     area(w3, 'B' + f3 + ':AK' + f3, Object.assign({ box: true }, oN));
-    area(w3, 'C' + f3 + ':D' + f3, Object.assign({ v: codAoiSf(id) + ' ' + (a.nombre || ''), wrap: true, box: true }, oN), true);
-    w3.getRow(f3).height = Math.max(15.8, 15.8 * altoTexto(codAoiSf(id) + ' ' + (a.nombre || ''), 80));
+    area(w3, 'C' + f3 + ':D' + f3, Object.assign({ v: codAoiSf(id, a) + ' ' + (a.nombre || ''), wrap: true, box: true }, oN), true);
+    w3.getRow(f3).height = Math.max(15.8, 15.8 * altoTexto(codAoiSf(id, a) + ' ' + (a.nombre || ''), 80));
     var ini = ++f3;
     cods.forEach(function (c) {
       var its = rs.filter(function (r) { return r.tarea === c; }), ft = f3, d1 = ft + 1, d2 = ft + its.length, oT = { fill: AZ2, color: BL, b: true };
