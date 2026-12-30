@@ -398,6 +398,19 @@ details.pa1>summary{padding:10px 14px;font-weight:500;cursor:pointer}
 .pei-t2 td.l{max-width:380px}
 .pei-li{font-size:12.5px;color:var(--ink2);margin:2px 0}
 .pei-li b{color:var(--acc)}
+.pei-ver{margin-top:6px;padding:4px 10px;font-size:12.5px}
+table.pnl.pei-t2 tr.pei-sub>td,table.pnl.pei-t2 tr.pei-sub:hover>td{padding:0;background:#F6F8FA;text-align:left;border-left:4px solid var(--acc);cursor:default}
+table.pnl.pei-t2 tbody tr{cursor:default}
+.pei-sub .tw{margin:0;padding:10px 12px 12px;white-space:normal}
+.pei-sub .uo{max-width:none!important}
+table.pei-a{width:100%;min-width:760px;border-collapse:collapse;font-size:13px;background:#fff}
+table.pei-a th{position:static;font-size:12px;padding:7px 8px;text-align:right}
+table.pei-a td,table.pnl.pei-t2 table.pei-a tr:hover td{padding:8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;background:#fff}
+table.pei-a th.l,table.pei-a td.l{text-align:left;max-width:none;white-space:normal}
+table.pnl.pei-t2 table.pei-a tr.ind td{background:var(--acc2)}
+table.pei-a tr.ind b{color:var(--nav)}
+.pei-tag{display:inline-block;font-size:11px;font-weight:600;color:var(--nav);border:1px solid var(--acc);border-radius:4px;padding:1px 6px;margin-right:6px;background:#fff}
+.pei-sm{color:var(--warn);font-weight:600;font-size:12px;white-space:nowrap}
 .pg-b{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}
 .pg-b .inp{max-width:300px;margin-left:auto}
 .pg-t td.l{min-width:220px;max-width:360px;white-space:normal;vertical-align:top}
@@ -1433,10 +1446,35 @@ function peiAoHtml(a) {
     (oe ? '<p class="pei-t"><b>' + esc(oe.codigo) + '</b> ' + esc(oe.descripcion) + '</p>' + logrosHtml(oe.indicadores || []) : '') +
     '<p class="hint">La meta física y el costeo de esta actividad deben contribuir a estos logros. Fuente: PEI 2024–2030 Actualizado de la ATU, anexo B-3.</p></details>';
 }
+// Actividades operativas de cada AEI: su indicador y sus metas, en las mismas columnas de años que los logros del PEI
+var PEI_AB = {};
+function peiUm(u) { return String(u || '').replace(/^\d+[_.\s-]+/, '').trim(); }
+function peiActsHtml(e) {
+  var ac = e.acts || [], n = function (v) { return Number(v || 0).toLocaleString('es-PE', { maximumFractionDigits: 2 }); };
+  var sin = ac.filter(function (a) { return !+a.metas[0]; }).length;
+  return '<div class="tw"><table class="pei-a"><thead><tr><th class="l">Actividad operativa</th><th class="l">Indicador y unidad de medida</th>' + YS.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '<th>Programado<br>' + YS[0] + ' (S/)</th></tr></thead><tbody>' +
+    (e.indicadores || []).map(function (i, k) {
+      return '<tr class="ind"><td class="l">' + (k ? '' : '<b>Logros esperados de la ' + esc(e.codigo) + '</b>') + '</td><td class="l"><span class="pei-tag">PEI</span>' + esc(i.nombre) + '</td>' +
+        YS.map(function (y) { return '<td class="nw"><b>' + esc((i.logros || {})[y] || '—') + '</b></td>'; }).join('') + '<td></td></tr>';
+    }).join('') +
+    ac.map(function (a) {
+      return '<tr><td class="l"><b>' + esc(a.aoi || a.id) + '</b> ' + esc(a.nombre) + '<div class="uo">' + esc(a.cc) + (/^\d+$/.test(a.sf) ? ' · Sec_func ' + esc(a.sf) : ' · sin sec_func') + '</div></td>' +
+        '<td class="l">' + (a.ind ? esc(a.ind) : '<span class="hint">Sin indicador registrado</span>') + (peiUm(a.um) ? '<div class="uo">Unidad: ' + esc(peiUm(a.um)) + '</div>' : '') + '</td>' +
+        a.metas.map(function (m, k) { return '<td class="nw">' + (+m ? n(m) : k ? '—' : '<span class="pei-sm">Sin meta</span>') + '</td>'; }).join('') +
+        '<td class="nw">' + (+a.prio ? fmt(a.prio) : '—') + '</td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<p class="hint">Los logros del PEI miden el resultado de la AEI; las metas físicas miden lo que entrega cada actividad para alcanzarlo, por eso no se suman entre sí.' + (sin ? ' <b>' + sin + ' de ' + ac.length + '</b> ' + (sin === 1 ? 'actividad no tiene' : 'actividades no tienen') + ' meta física ' + YS[0] + '.' : '') + '</p></div>';
+}
+$('peiBox').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.pei-ver'); if (!b) return;
+  var k = b.dataset.peiAei, ab = PEI_AB[k] = !PEI_AB[k], tr = b.closest('tr').nextElementSibling;
+  tr.classList.toggle('hidden', !ab); b.setAttribute('aria-expanded', String(ab)); b.textContent = peiVerTx(peiDe(k), ab);
+});
+function peiVerTx(e, ab) { var n = e.acts.length; return (ab ? '▾ Ocultar ' : '▸ Ver ') + n + (n === 1 ? ' actividad operativa' : ' actividades operativas'); }
 function peiHtml() {
   var pe = S.data.pei || []; if (!pe.length) return '';
   var oeis = pe.filter(function (e) { return e.tipo === 'OEI'; });
-  return '<div class="panel"><h2>PEI 2024–2030 Actualizado · contribución del POI ' + YS[0] + '–' + YS[2] + '</h2><p class="sub">Cada acción estratégica (AEI) del PEI con su prioridad en la ruta estratégica, los logros esperados de sus indicadores para el periodo y lo que el POI programa para lograrlos. Haz clic en un OEI para ver sus AEI.</p>' +
+  return '<div class="panel"><h2>PEI 2024–2030 Actualizado · contribución del POI ' + YS[0] + '–' + YS[2] + '</h2><p class="sub">Cada acción estratégica (AEI) del PEI con su prioridad en la ruta estratégica, los logros esperados de sus indicadores para el periodo y lo que el POI programa para lograrlos. Haz clic en un OEI para ver sus AEI y, en cada AEI, en «Ver actividades operativas» para ver sus indicadores y metas.</p>' +
     oeis.map(function (o) {
       var aeis = pe.filter(function (e) { return e.tipo === 'AEI' && e.oei === o.codigo; });
       var tot = aeis.reduce(function (s, e) { return s + +e.prio; }, 0), nop = aeis.reduce(function (s, e) { return s + +e.nopri; }, 0), nao = aeis.reduce(function (s, e) { return s + e.aos; }, 0);
@@ -1444,9 +1482,10 @@ function peiHtml() {
         '<div class="pei-oi">' + (o.indicadores || []).map(function (i) { return '<span>' + esc(i.nombre) + ': <b>' + YS.map(function (y) { return esc((i.logros || {})[y] || '—'); }).join(' · ') + '</b> <span class="hint">(' + YS[0] + '–' + YS[2] + ')</span></span>'; }).join('') + '</div>' +
         '<div class="tw"><table class="pnl pei-t2"><thead><tr><th>Ruta</th><th class="l">Acción estratégica institucional</th><th class="l">Indicadores · logros ' + YS.join(' / ') + '</th><th>Actividades<br>cargadas</th><th>Programado<br>' + YS[0] + ' (S/)</th></tr></thead><tbody>' +
         aeis.map(function (e) {
-          return '<tr><td class="num"><span class="pei-n s">' + e.prioridad + '</span></td><td class="l"><b>' + esc(e.codigo) + '</b> ' + esc(e.descripcion) + '<div class="uo">' + esc(e.responsable || '') + (e.ccs.length ? ' · ' + esc(e.ccs.join(', ')) : '') + '</div></td>' +
+          return '<tr><td class="num"><span class="pei-n s">' + e.prioridad + '</span></td><td class="l"><b>' + esc(e.codigo) + '</b> ' + esc(e.descripcion) + '<div class="uo">' + esc(e.responsable || '') + (e.ccs.length ? ' · ' + esc(e.ccs.join(', ')) : '') + '</div>' + (e.acts && e.acts.length ? '<button type="button" class="btn sec pei-ver" data-pei-aei="' + esc(e.codigo) + '" aria-expanded="' + !!PEI_AB[e.codigo] + '">' + peiVerTx(e, PEI_AB[e.codigo]) + '</button>' : '') + '</td>' +
             '<td class="l">' + (e.indicadores || []).map(function (i) { return '<div class="pei-li">' + esc(i.nombre) + ' <b class="nw">' + YS.map(function (y) { return esc((i.logros || {})[y] || '—'); }).join(' / ') + '</b></div>'; }).join('') + '</td>' +
-            '<td class="num nw">' + e.cargadas + ' de ' + e.aos + '</td><td class="num">' + (+e.prio ? fmt(e.prio) : '—') + '</td></tr>';
+            '<td class="num nw">' + e.cargadas + ' de ' + e.aos + '</td><td class="num">' + (+e.prio ? fmt(e.prio) : '—') + '</td></tr>' +
+            (e.acts && e.acts.length ? '<tr class="pei-sub' + (PEI_AB[e.codigo] ? '' : ' hidden') + '"><td colspan="5">' + peiActsHtml(e) + '</td></tr>' : '');
         }).join('') + '</tbody></table></div></details>';
     }).join('') + '</div>';
 }
