@@ -1,10 +1,10 @@
 // Pestaña Ejecución (clave interna: seg) con la ejecución del SIAF. Solo la carga la copia de prueba; al aprobarse pasa a index.html.
 (function () {
-  var V = [['uo', 'Por unidad'], ['sf', 'Por actividad'], ['gen', 'Por genérica'], ['py', 'Por producto/proyecto'], ['fu', 'Por fuente'], ['aei', 'Por AEI (PEI)'], ['rv', 'Por recurso']], D = null, clave = null, vista = 'uo', F = {}, RX = {}, q = '', abiertos = {}, anio = '', R = null, pide = null;
+  var V = [['uo', 'Por unidad'], ['sf', 'Por actividad'], ['gen', 'Por genérica'], ['py', 'Por producto/proyecto'], ['fu', 'Por fuente'], ['aei', 'Por AEI (PEI)'], ['rv', 'Por recurso']], D = null, clave = null, vista = 'uo', F = {}, RX = {}, q = '', abiertos = {}, anio = '', R = null, pide = null, L = null, LX = {};
   var RB = { 0: 'R.O.', 9: 'R.D.R.', 13: 'D. y T.', 19: 'R.O.O.C.' };
   var st = document.createElement('style');
   st.textContent = ".sg-g{position:relative;margin:12px 0 0;padding:0 0 0 58px}.sg-w{overflow-x:auto}.sg-w>.sg-g{min-width:760px}.sg-l{display:flex;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--ink)}.sg-l i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}.sg-p{background:#F47230}.sg-d{background:#257DE0}.sg-c{position:relative;height:230px;border-bottom:2px solid var(--ink2);margin-top:26px}.sg-c>b{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--line);font-weight:400}.sg-c>b span{position:absolute;right:100%;top:-9px;margin-right:8px;font-size:12px;color:var(--mut);white-space:nowrap}.sg-b2{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,1fr)}.sg-b2>div{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%;border-radius:6px 6px 0 0}.sg-b2>div:hover,.sg-b2>div:focus{background:rgba(18,89,195,.09);outline:none}.sg-b2>div:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.sg-b2 i{position:relative;flex:1;max-width:28px;border-radius:4px 4px 0 0}.sg-b2 i span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:500 11.5px/16px 'IBM Plex Sans Condensed',sans-serif;color:var(--ink);white-space:nowrap}.sg-x{display:grid;grid-template-columns:repeat(12,1fr);text-align:center;margin-top:6px;font-size:12.5px;color:var(--mut)}.sg-x b{display:block;font-size:13.5px;color:var(--ink)}.sg-of{opacity:.4}.sg-t{position:absolute;z-index:5;top:0;width:220px;background:#fff;border:1px solid var(--campo,#8396AD);border-radius:8px;box-shadow:0 8px 24px rgba(15,31,61,.2);padding:10px 12px;font-size:13px;pointer-events:none}.sg-t b{display:block;margin-bottom:4px}.sg-t div{display:flex;justify-content:space-between;gap:10px}.sg-n{min-height:20px;font-size:14px;margin:10px 0 14px}#sgR .kpis{grid-template-columns:repeat(auto-fit,minmax(172px,1fr))}" +
-    '#sgR .kpi .v{font-size:20px;white-space:nowrap}#sgR .kpis{margin-top:4px}#sgT tr.sg-r td,#sgT tr.sg-r:hover td{background:var(--card);font-size:12px}#sgT tr.sg-r td:first-child{padding-left:30px}#sgT tr.sg-r{cursor:default}#sgT tr.sg-r .uo,#sgT tr.sg-r .chip{max-width:380px;white-space:normal}#sgT tr.sg-h.sg-k{cursor:pointer}#sgT tr.sg-h td{background:var(--bg);font-size:12px}#sgT tr.sg-h:hover td{background:var(--bg)}#sgT tr.sg-h{cursor:default}#sgT button.sg-b{border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0}';
+    '#sgR .kpi .v{font-size:20px;white-space:nowrap}#sgR .kpis{margin-top:4px}#sgT tr.sg-r td,#sgT tr.sg-r:hover td{background:var(--card);font-size:12px}#sgT tr.sg-r td:first-child{padding-left:30px}#sgT tr.sg-r{cursor:default}.sg-lt td{border-top:1px solid var(--line)}#sgT tr.sg-r.sg-lo td:first-child{padding-left:52px}.sg-lt .sg-b{font-size:12px}.sg-h.sg-lt,.sg-r.sg-lt{cursor:pointer}#sgT tr.sg-r .uo,#sgT tr.sg-r .chip{max-width:380px;white-space:normal}#sgT tr.sg-h.sg-k{cursor:pointer}#sgT tr.sg-h td{background:var(--bg);font-size:12px}#sgT tr.sg-h:hover td{background:var(--bg)}#sgT tr.sg-h{cursor:default}#sgT button.sg-b{border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0}';
   document.head.appendChild(st);
   function sum(a) { return (a || []).reduce(function (x, y) { return x + Number(y || 0); }, 0); }
   // Mes: solo cambia lo que el SIAF da por mes (devengado y girado) y lo programado. No aplica por tarea ni por recurso.
@@ -30,7 +30,8 @@
   }
   function limp(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
   function preparaRec() {
-    var nom = {}; RX = {};
+    var nom = {}; RX = {}; LX = {};
+    ((L || {}).filas || []).forEach(function (x) { var k = llave(x) + '|' + (x.e === 'fuera' ? 'fuera' : x.id); (LX[k] = LX[k] || []).push(x); });
     R.forEach(function (x) {
       if (x.t === 'rec') { var k = norm(x.nom || ''); x.rv = nom[k] = nom[k] || limp(x.nom) || 'Sin nombre'; x.tl = limp(sfn(x) + '.' + (x.ta || '') + ' ' + (x.tn || '')); }
       var l = llave(x); (RX[l] = RX[l] || []).push(x);
@@ -131,6 +132,24 @@
     if (x.t === 'sin') return 'CCP que no se registró en una certificación del portal' + (x.dev || x.cert ? '' : ', o ajustes');
     return (x.id || '') + ' · certificado en el portal S/ ' + fmt(x.cp) + (c ? ' · CCP ' + c : '') + (x.modo === 'unico' ? ' · único recurso de la partida' : x.modo === 'ccp' ? ' · identificado por CCP' : (c ? ' · su ejecución está en un CCP compartido o por ubicar' : ' · sin CCP registrado'));
   }
+  // Locadores de una certificación: el contenedor (total) y cada locador, enlazados por N° de CCP y RUC con el Formato H
+  function locDe(f, id) { return LX[llave(f) + '|' + id] || []; }
+  function locTot(l) { var t = { cert: 0, comp: 0, dev: 0, gir: 0, falta: 0 }; l.forEach(function (x) { t.cert += +x.cert || 0; t.comp += +x.comp || 0; t.dev += sm(x.dev); t.gir += sm(x.gir); if (x.e === 'sinccp' || x.e === 'div') t.falta++; }); return t; }
+  function locNota(x) {
+    if (x.e === 'sinccp') return 'La certificación no tiene registrado su N° de CCP: no se puede ubicar su devengado';
+    if (x.e === 'div') return 'Está en varios recursos del mismo CCP: el SIAF da un solo monto y no se reparte';
+    if (x.e === 'nohay') return +x.cert ? 'Sin compromiso ni devengado con este RUC en el CCP' : 'Certificado rebajado a cero';
+    return x.e === 'fuera' ? 'Este RUC no está en la certificación: revisa si se escribió mal' : '';
+  }
+  function locFilas(f, id) {
+    var l = locDe(f, id); if (!l.length) return '';
+    var k = 'l' + llave(f) + '|' + id, ab = abiertos[k], t = locTot(l), fu = id === 'fuera', hay = L && L.corte, mo = mesOn(), n = l.length;
+    function td(v) { return '<td class="num">' + v + '</td>'; }
+    function fila(c, a, x, no, sin) { return '<tr class="sg-r ' + c + '"' + a + td('—') + td(fu ? '—' : fmt(x.cert)) + td('—') + ['comp', 'dev', 'gir'].map(function (q) { return td(no ? '—' : fmt(q === 'comp' ? x.comp || 0 : typeof x[q] === 'number' ? x[q] : sm(x[q]))); }).join('') + (no || fu || mo || sin ? td('—') + td('—') : (function (d) { return td(fmt(x.cert - d)) + td(pct(d, +x.cert)); })(typeof x.dev === 'number' ? x.dev : sm(x.dev))) + '</tr>'; }
+    return fila('sg-lt', ' data-l="' + esc(k) + '"><td class="l"><button class="sg-b" type="button" aria-expanded="' + !!ab + '">' + (ab ? '▾ ' : '▸ ') + '<b>' + (fu ? 'RUC fuera de la certificación' : 'Locadores') + ' (' + n + ')</b></button><div class="uo">' +
+      (hay ? 'Formato H al ' + esc(L.corte) + (L.simulado ? ' (simulado)' : '') + (fu ? '. Tienen ejecución en un CCP del portal' : '. Saldo y avance sobre lo certificado') + (t.falta ? ' · ' + t.falta + ' sin identificar' : '') : 'Falta cargar el Formato H para ver su ejecución') + '</div></td>', t, !hay || (t.falta === n), t.falta > 0) +
+      (ab ? l.map(function (x) { var y = locNota(x); return fila('sg-lo', '><td class="l">' + esc(x.nom || 'Locador sin identificar') + '<div class="uo">RUC ' + esc(x.ruc) + (x.ccp ? ' · CCP ' + esc(x.ccp) : '') + ' · ' + esc(x.num || '') + '</div>' + (y && (hay || x.e === 'sinccp') ? '<span class="chip' + (x.e === 'nohay' && !+x.cert ? '' : ' warn') + '">' + esc(y) + '</span>' : '') + '</td>', x, !hay || x.e === 'sinccp' || x.e === 'div'); }).join('') : '');
+  }
   function recursos(f) {
     if (!D.recursos) return '<tr class="sg-r"><td class="l" colspan="9">El detalle por recurso empieza en ' + YS[0] + ': el portal no tiene los recursos del POI ' + D.anio + '.</td></tr>';
     if (!R) return '<tr class="sg-r"><td class="l" colspan="9">' + esc(pide === 'error' ? 'No se pudo cargar el detalle por recurso. Vuelve a abrir la partida.' : 'Cargando los recursos…') + '</td></tr>';
@@ -140,13 +159,13 @@
       var sd = x.t === 'rec' && !x.modo, n = x.t === 'rec' ? nomRec(x) : x.t === 'comp' ? 'CCP ' + (x.ccps || []).join(', ') + ' · compartido por varios recursos' : 'Sin identificar';
       return '<tr class="sg-r"><td class="l">' + (x.t === 'rec' ? esc(n) : '<b>' + esc(n) + '</b>') + '<div class="uo">' + esc(notaRec(x)) + '</div>' + ((x.no || []).length ? '<span class="chip warn">CCP ' + esc(x.no.join(', ')) + ' no está en el SIAF para esta partida</span>' : '') + '</td>' +
         '<td class="num">' + (x.t === 'rec' ? fmt(x.prg) : '—') + '</td>' + ['cert', '', 'comp', 'dev', 'gir'].map(function (k) { return '<td class="num">' + (sd || (!k && x.t !== 'rec') || (mo && (k === 'dev' || k === 'gir')) ? '—' : fmt(k ? x[k] : x.prg - x.cert)) + '</td>'; }).join('') +
-        (x.t === 'rec' && !sd && !mo ? '<td class="num">' + fmt(x.prg - x.dev) + '</td><td class="num">' + pct(x.dev, x.prg) + '</td>' : '<td class="num">—</td><td class="num">—</td>') + '</tr>';
-    }).join('');
+        (x.t === 'rec' && !sd && !mo ? '<td class="num">' + fmt(x.prg - x.dev) + '</td><td class="num">' + pct(x.dev, x.prg) + '</td>' : '<td class="num">—</td><td class="num">—</td>') + '</tr>' + (x.t === 'rec' ? locFilas(f, x.id) : '');
+    }).join('') + (l.length === deRec(f).length ? locFilas(f, 'fuera') : '');
   }
   function traeRec(cb) {
     if (R || !D.recursos) return cb();
     if (pide === 'si') return; pide = 'si'; var k = clave;
-    api('segRecursos').then(function (j) { if (k !== clave) return; if (j.ok) { R = j.filas; pide = null; preparaRec(); } else pide = 'error'; opciones(); cb(); }).catch(function () { if (k === clave) { pide = 'error'; opciones(); cb(); } });
+    api('segRecursos').then(function (j) { if (k !== clave) return; if (j.ok) { R = j.filas; L = j.loc || null; pide = null; preparaRec(); } else pide = 'error'; opciones(); cb(); }).catch(function () { if (k === clave) { pide = 'error'; opciones(); cb(); } });
   }
   function tabla(l) {
     if (!l.length) return '<p class="empty">Ninguna partida coincide con los filtros.</p>';
@@ -157,7 +176,7 @@
         var ab = abiertos[vista + g.id];
         return '<tr data-g="' + esc(g.id) + '"><td class="l"><button class="sg-b" type="button" aria-expanded="' + !!ab + '">' + (ab ? '▾ ' : '▸ ') + '<b>' + esc(g.n[0]) + '</b></button><div class="uo">' + esc((g.n[1] ? g.n[1] + ' · ' : '') + g.f.length + (rv ? (g.f.length === 1 ? ' registro' : ' registros') : g.f.length === 1 ? ' partida' : ' partidas')) + '</div></td>' + celdas(g.t) + '</tr>' +
           (ab ? g.f.slice().sort(function (a, b) { return b.pim - a.pim; }).map(function (f) {
-            if (rv) return '<tr class="sg-h"><td class="l">' + esc(f.cl) + ' ' + esc(capi(f.det)) + '<div class="uo">Sec_func ' + esc(sfn(f)) + ' · ' + esc(RB[f.rb] || 'Rubro ' + f.rb) + ' · ' + esc(f.uo || '') + ' · ' + esc((f.x.t === 'comp' ? 'CCP ' + (f.x.ccps || []).join(', ') + '. ' : '') + notaRec(f.x)) + '</div></td>' + celdas(tot([f])) + '</tr>';
+            if (rv) return '<tr class="sg-h"><td class="l">' + esc(f.cl) + ' ' + esc(capi(f.det)) + '<div class="uo">Sec_func ' + esc(sfn(f)) + ' · ' + esc(RB[f.rb] || 'Rubro ' + f.rb) + ' · ' + esc(f.uo || '') + ' · ' + esc((f.x.t === 'comp' ? 'CCP ' + (f.x.ccps || []).join(', ') + '. ' : '') + notaRec(f.x)) + '</div></td>' + celdas(tot([f])) + '</tr>' + (f.x.t === 'rec' ? locFilas(f, f.x.id) : f.x.t === 'sin' ? locFilas(f, 'fuera') : '');
             var pa = abiertos['p' + llave(f)]; return '<tr class="sg-h sg-k" data-p="' + esc(llave(f)) + '"><td class="l"><button class="sg-b" type="button" aria-expanded="' + !!pa + '">' + (pa ? '▾ ' : '▸ ') + esc(f.cl) + ' ' + esc(capi(f.det)) + '</button><div class="uo">Sec_func ' + esc(sfn(f)) + ' · ' + esc(RB[f.rb] || 'Rubro ' + f.rb) + (vista === 'uo' ? '' : ' · ' + esc(f.uo || '')) + (f.sinSiaf ? ' · programado en el POI, sin PIM en el SIAF' : '') + '</div></td>' + celdas(tot([f])) + '</tr>' + (pa ? recursos(f) : '');
           }).join('') : '');
       }).join('') + '</tbody><tfoot><tr><td class="l">Total</td>' + celdas(T) + '</tr></tfoot></table></div>';
@@ -196,6 +215,7 @@
       var x = [].filter.call($('sgR').querySelectorAll('tr[data-p]'), function (y) { return y.dataset.p === r.dataset.p; })[0]; if (x) x.querySelector('button').focus({ preventScroll: true });
       if (abiertos[id]) traeRec(resto);
     }; });
+    $('sgR').querySelectorAll('tr[data-l]').forEach(function (r) { r.onclick = function () { var id = r.dataset.l; abiertos[id] = !abiertos[id]; resto(); var x = [].filter.call($('sgR').querySelectorAll('tr[data-l]'), function (y) { return y.dataset.l === id; })[0]; if (x) x.querySelector('button').focus({ preventScroll: true }); }; });
     $('sgR').querySelectorAll('tr[data-g]').forEach(function (r) { r.onclick = function () { var id = vista + r.dataset.g; abiertos[id] = !abiertos[id]; resto(); var x = [].filter.call($('sgR').querySelectorAll('tr[data-g]'), function (y) { return y.dataset.g === r.dataset.g; })[0]; if (x) x.querySelector('button').focus({ preventScroll: true }); }; });
   }
   function excel() {
@@ -212,10 +232,55 @@
         filas().forEach(function (f) { (f.rows || deRec(f)).forEach(function (x) { B.push([f.uo, sfn(f), f.rb, f.cl, { rec: 'Recurso', comp: 'CCP compartido', sin: 'Sin identificar' }[x.t], x.id || '', x.t === 'rec' ? nomRec(x) : '', (x.ccps || []).join(', '), { unico: 'Único recurso de la partida', ccp: 'Por N° de CCP' }[x.modo] || '', x.prg, x.cp].concat(x.t === 'rec' && !x.modo ? ['', '', '', ''] : [x.cert, x.comp, x.dev, x.gir], [(x.no || []).join(', ')])); }); });
         var wr = XLSX.utils.aoa_to_sheet(B); for (r = 3; r < B.length; r++) for (c = 9; c < 15; c++) { var ce = wr[R1({ r: r, c: c })]; if (ce && ce.t === 'n') ce.z = '#,##0.00'; }
         wr['!cols'] = B[2].map(function (x, i) { return { wch: i === 6 ? 50 : i === 8 ? 26 : 15 }; }); wr['!autofilter'] = { ref: 'A3:' + R1({ r: B.length - 1, c: 15 }) }; XLSX.utils.book_append_sheet(wb, wr, 'Por recurso');
+        var H = [['Ejecución por locador · Formato H ' + (L && L.corte ? 'al ' + L.corte + (L.simulado ? ' (DATOS SIMULADOS)' : '') : 'sin cargar')], ['Se enlaza por N° de CCP, partida y RUC. Montos acumulados del año; el certificado es el del portal.'], ['Unidad', 'Sec_func', 'Rubro', 'Clasificador', 'Código del recurso', 'Recurso', 'Certificación', 'N° CCP', 'RUC', 'Locador', 'Certificado', 'Compromiso', 'Devengado', 'Girado', 'Saldo por devengar', 'Observación']];
+        filas().forEach(function (f) { var rs = (f.rows || deRec(f)), g = function (x, y) { var no = !(L && L.corte) || x.e === 'sinccp' || x.e === 'div', d = sum(x.dev), fu = x.e === 'fuera'; H.push([f.uo, sfn(f), f.rb, f.cl, x.id || '', y ? nomRec(y) : '', x.num || '', x.ccp || '', x.ruc, x.nom || '', fu ? '' : +x.cert].concat(no ? ['', '', '', ''] : [+x.comp || 0, d, sum(x.gir), fu ? '' : x.cert - d], [locNota(x)])); };
+          rs.forEach(function (y) { if (y.t === 'rec') locDe(f, y.id).forEach(function (x) { g(x, y); }); }); if (rs.length === deRec(f).length) locDe(f, 'fuera').forEach(function (x) { g(x); }); });
+        if (H.length > 3) {
+          var wl = XLSX.utils.aoa_to_sheet(H); for (r = 3; r < H.length; r++) for (c = 10; c < 15; c++) { var cl = wl[R1({ r: r, c: c })]; if (cl && cl.t === 'n') cl.z = '#,##0.00'; }
+          wl['!cols'] = H[2].map(function (x, i) { return { wch: i === 5 || i === 9 || i === 15 ? 40 : 16 }; }); wl['!autofilter'] = { ref: 'A3:' + R1({ r: H.length - 1, c: 15 }) }; XLSX.utils.book_append_sheet(wb, wl, 'Por locador');
+        }
       }
       XLSX.writeFile(wb, 'Ejecucion_SIAF_' + D.anio + (D.simulado ? '_SIMULADO' : '') + (S.cc ? '_' + S.cc : '') + '.xlsx');
     }); });
   }
+  // Formato H del HOGI (Gastos con clasificador, CSV): se lee en el navegador y solo se envían CCP, partida, RUC y montos de los locadores
+  function campos(t) { var o = [], c = '', q = false, i, x; if (t.indexOf('"') < 0) return t.split(','); for (i = 0; i < t.length; i++) { x = t[i]; if (q) { if (x === '"') { if (t[i + 1] === '"') { c += x; i++; } else q = false; } else c += x; } else if (x === '"') q = true; else if (x === ',') { o.push(c); c = ''; } else c += x; } o.push(c); return o; }
+  async function leerFH(file, av) {
+    var rd = file.stream().getReader(), dc = new TextDecoder('windows-1252'), resto = '', pend = '', ix = null, G = {}, an = {}, mx = '', leido = 0, sinRuc = 0;
+    function linea(t) {
+      if (pend) t = pend + '\n' + t; if ((t.split('"').length - 1) % 2) { pend = t; return; } pend = ''; t = t.replace(/\r$/, ''); if (!t) return;
+      var c = campos(t);
+      if (!ix) { ix = {}; c.forEach(function (n, i) { ix[n.replace(/^[^A-Za-z]+/, '').trim()] = i; }); var f = ['anoEje', 'certificado', 'fase', 'rubro', 'tipoId', 'proveedor', 'secFunc', 'clasificador', 'montoNacional', 'fechaProceso'].filter(function (n) { return ix[n] == null; }); if (f.length) throw Error('El archivo no parece el Formato H: faltan las columnas ' + f.join(', ') + '.'); return; }
+      var v = function (n) { return (c[ix[n]] || '').trim(); }, fa = v('fase'), d = v('fechaProceso').split('/'), m = Number(v('montoNacional') || 0);
+      if (d.length === 3 && d[2] + '-' + d[1] + '-' + d[0] > mx) mx = d[2] + '-' + d[1] + '-' + d[0]; an[v('anoEje')] = 1;
+      if (v('clasificador').replace(/\s/g, '') !== '2.3.2.9.1.1' || ['C', 'D', 'G'].indexOf(fa) < 0) return;
+      if (v('tipoId') !== '1' || !/^\d{11}$/.test(v('proveedor'))) { sinRuc++; return; }
+      if (!isFinite(m) || d.length !== 3) throw Error('Hay un monto o una fecha que no se puede leer en el archivo.');
+      var k = [v('certificado'), v('secFunc'), v('rubro').split('-').pop(), '2.3.2.9.1.1', v('proveedor')], g = G[k.join('|')] = G[k.join('|')] || { k: k, c: 0, D: MES.map(function () { return 0; }), G: MES.map(function () { return 0; }) };
+      if (fa === 'C') g.c += m; else g[fa][+d[1] - 1] += m;
+    }
+    for (;;) {
+      var p = await rd.read(); if (p.done) break; leido += p.value.length; resto += dc.decode(p.value, { stream: true });
+      var a = resto.split('\n'); resto = a.pop(); a.forEach(linea); av('Leyendo el Formato H… ' + Math.round(100 * leido / file.size) + ' %');
+    }
+    resto += dc.decode(); if (resto) linea(resto); if (pend) throw Error('El archivo está incompleto: descárgalo otra vez.');
+    var ys = Object.keys(an), z = function (n) { return Math.round(n * 100) / 100; }; if (ys.length !== 1) throw Error('El archivo debe tener un solo año.');
+    return { anio: ys[0], corte: mx, sinRuc: sinRuc, filas: Object.keys(G).map(function (k) { var g = G[k]; return g.k.concat([z(g.c), g.D.map(z), g.G.map(z)]); }) };
+  }
+  function cargaFH(inp) {
+    var f = inp.files[0], m = $('sgHm'), b = $('sgH'); inp.value = ''; if (!f) return;
+    function av(t, mal) { m.textContent = t; m.className = 'msg' + (mal ? ' bad' : ''); m.hidden = !t; }
+    b.disabled = true; av('Leyendo el Formato H…');
+    leerFH(f, av).then(function (r) {
+      if (!r.filas.length) throw Error('El archivo no trae locadores (clasificador 2.3.2.9.1.1).');
+      if (r.anio !== String(YS[0])) throw Error('El archivo es del año ' + r.anio + ' y el POI abierto es ' + YS[0] + ': no se cargó.');
+      var d = sum(r.filas.map(function (x) { return sum(x[6]); })), u = {}; r.filas.forEach(function (x) { u[x[4]] = 1; });
+      if (!confirm('Formato H ' + r.anio + ', corte ' + r.corte.split('-').reverse().join('/') + ': ' + fmt(Object.keys(u).length) + ' locadores y S/ ' + fmt(d) + ' devengados. Reemplaza al corte anterior del Formato H. ¿Cargar?')) { av(''); b.disabled = false; return; }
+      av('Cargando el Formato H…');
+      return api('cargarFormatoH', { anio: r.anio, corte: r.corte, filas: r.filas }).then(function (j) { if (!j.ok) throw Error(j.error || 'No se pudo cargar.'); clave = null; abre(); alert('Formato H cargado.' + (r.sinRuc ? ' ' + r.sinRuc + ' filas no tenían RUC y no se incluyeron.' : '')); });
+    }).catch(function (e) { b.disabled = false; av(e && e.message || 'No se pudo leer el archivo.', true); });
+  }
+  function opp() { return ['OPP', 'ADMIN'].indexOf((S.sesion || {}).rol) >= 0; }
   function corte() { return new Date(D.corte).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); }
   function pinta() {
     var c = $('tSeg').firstElementChild, ini = '<h2>Ejecución del POI' + (S.cc ? ' · ' + esc(S.cc) : '') + '</h2>';
@@ -226,18 +291,18 @@
       (D.simulado ? '<p class="msg bad">Datos simulados: la ejecución ' + D.anio + ' es inventada, solo para probar el detalle por recurso.</p>' : '') +
       ((D.anios || []).length > 1 ? '<div class="pnl-f">' + D.anios.map(function (x) { return '<button type="button" data-sy="' + x[0] + '" class="' + (x[0] === D.anio ? 'on' : '') + '" aria-pressed="' + (x[0] === D.anio) + '">SIAF ' + x[0] + (x[1] ? ' (simulado)' : '') + '</button>'; }).join('') + '</div>' : '') +
       filtrosHtml() + '<div class="pnl-f">' + V.filter(function (v) { return D.recursos || v[0] !== 'rv'; }).map(function (v) { return '<button type="button" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="pnl-f"><input id="sgQ" type="search" placeholder="Buscar sec_func, partida o proyecto" aria-label="Buscar en la ejecución"><button type="button" id="sgX">Descargar Excel</button></div><div id="sgR"></div>';
+      '<div class="pnl-f"><input id="sgQ" type="search" placeholder="Buscar sec_func, partida o proyecto" aria-label="Buscar en la ejecución"><button type="button" id="sgX">Descargar Excel</button>' + (opp() && D.recursos ? '<button type="button" id="sgH" title="CSV «Gastos con clasificador» del HOGI, para ver el devengado de cada locador">Cargar Formato H</button><input type="file" id="sgHf" accept=".csv" hidden>' : '') + '</div><p class="msg" id="sgHm" role="status" hidden></p><div id="sgR"></div>';
     function marca() { c.querySelectorAll('[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === vista); b.setAttribute('aria-pressed', b.dataset.v === vista); }); }
     c.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { vista = b.dataset.v; opciones(); marca(); resto(); }; });
     c.querySelectorAll('[data-sy]').forEach(function (b) { b.onclick = function () { anio = b.dataset.sy; abre(); }; });
-    $('sgQ').value = q; $('sgQ').oninput = function () { q = this.value; opciones(); resto(); }; $('sgX').onclick = excel;
+    $('sgQ').value = q; $('sgQ').oninput = function () { q = this.value; opciones(); resto(); }; $('sgX').onclick = excel; if ($('sgH')) { $('sgH').onclick = function () { $('sgHf').click(); }; $('sgHf').onchange = function () { cargaFH(this); }; }
     if ((S.cc && vista === 'uo') || (vista === 'rv' && !D.recursos)) vista = S.cc ? 'sf' : 'uo';
     enlazaFiltros(); opciones(); marca(); resto(); if (D.recursos) traeRec(resto);
   }
   function abre() {
     var k = (S.cc || '') + '|' + (S.per || '') + '|' + S.token + '|' + anio; if (k === clave && D && !D.error) return;
     if (clave && clave.split('|')[0] !== (S.cc || '')) { F = {}; q = ''; }
-    clave = k; D = null; R = null; RX = {}; pide = null; abiertos = {}; pinta();
+    clave = k; D = null; R = null; L = null; RX = {}; LX = {}; pide = null; abiertos = {}; pinta();
     api('seguimiento', { anio: anio }).then(function (j) { if (k !== clave) return; D = j.ok ? j : { error: j.error || 'No se pudo cargar.' }; if (j.ok) { prepara(); if (!j.recursos) { F.ta = []; F.rv = []; } } pinta(); }).catch(function () { if (k === clave) { D = { error: 'Sin conexión.' }; pinta(); } });
   }
   document.querySelector('nav button[data-t="seg"]').addEventListener('click', abre);

@@ -59,7 +59,7 @@
     cambia('id="lp" name="password" type="password" autocomplete="current-password"', 'id="lp" type="password" autocomplete="off"', 1);
     cambia('Escribe tu nombre de usuario completo.', 'Elige con qué área quieres entrar.', 1);
     cambia('Ingresa con el usuario y la contraseña asignados por el administrador del sistema.', 'Elige un área e ingresa con la clave de la copia de prueba.', 1);
-    cambia('\n</body>', '\n<script>(' + listo.toString() + ')();</' + 'script>\n<script src="seguimiento.js?v=9"></' + 'script>\n</body>', 1);
+    cambia('\n</body>', '\n<script>(' + listo.toString() + ')();</' + 'script>\n<script src="seguimiento.js?v=10"></' + 'script>\n</body>', 1);
     document.open(); document.write(t); document.close();
   }).catch(function (e) { document.getElementById('m').textContent = e.message || 'No se pudo abrir la copia de prueba.'; });
 })();
