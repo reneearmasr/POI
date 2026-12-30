@@ -310,6 +310,12 @@ table.pnl tbody tr:hover td{background:var(--acc2)}
 .aoi-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .aoi-h h2{font-size:16px;margin:2px 0 4px;overflow-wrap:anywhere}
 .aoi-h .sub{color:var(--mut);font-size:13px;margin:0}
+.cfp{font-size:12px;color:var(--mut);margin:3px 0 0;line-height:1.45}
+.cfp summary{cursor:pointer;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.cfp summary:hover{color:var(--acc)}
+.cfp-c{font-variant-numeric:tabular-nums}
+.cfp p{margin:3px 0 4px 14px;max-width:120ch;font-size:11.5px}
+.cfp p b{font-weight:600;color:var(--ink2)}
 .eyeb{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);font-weight:600}
 details.pa1{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
 details.pa1>summary{padding:10px 14px;font-weight:500;cursor:pointer}
@@ -2541,12 +2547,36 @@ function aoiMeses(cod) {
   aos.forEach(function (a) { finMes(a.id_ao).forEach(function (v, m) { fin[m] = r2(fin[m] + v); }); });
   return { fis: fis, fin: fin, acum: rep.length ? rep[0].pa_acum !== false : true };
 }
+// Cadena funcional programática de la actividad: una franja por cada cadena distinta, con los sec_func que la usan
+var CFP_NOM = { '0148': 'REDUCCION DEL TIEMPO, INSEGURIDAD Y COSTO AMBIENTAL EN EL TRANSPORTE URBANO', '9001': 'ACCIONES CENTRALES', 'F15': 'TRANSPORTE',
+  'D004': 'PLANEAMIENTO GUBERNAMENTAL', 'D006': 'GESTION', 'D018': 'SEGURIDAD JURIDICA', 'D036': 'TRANSPORTE URBANO',
+  'G0005': 'PLANEAMIENTO INSTITUCIONAL', 'G0007': 'DIRECCION Y SUPERVISION SUPERIOR', 'G0008': 'ASESORAMIENTO Y APOYO', 'G0011': 'PREPARACION Y PERFECCIONAMIENTO DE RECURSOS HUMANOS',
+  'G0012': 'CONTROL INTERNO', 'G0039': 'DEFENSA DE LOS DERECHOS CONSTITUCIONALES Y LEGALES', 'G0074': 'VIAS URBANAS', 'G0076': 'SERVICIOS DE TRANSPORTE URBANO' };
+function cadenaDe(a) {
+  var e = a.efp || {}, par = function (v) { var m = /^\s*(\d+)\s*\.?\s*([\s\S]*)$/.exec(String(v || '')); return m ? [m[1], m[2].trim()] : ['', String(v || '').trim()]; };
+  var pr = par(e.producto), ac = par(e.actividad), fi = par(e.finalidad);
+  var tA = { '4': 'Obra', '6': 'Acción de inversión' }[ac[0].charAt(0)] || 'Actividad';
+  return [['Programa', e.programa, CFP_NOM[e.programa]], [pr[0].charAt(0) === '2' ? 'Proyecto' : 'Producto', pr[0], pr[1]], [tA, ac[0], ac[1]], ['Función', e.funcion, CFP_NOM['F' + e.funcion]],
+    ['División funcional', e.div_fun, CFP_NOM['D' + e.div_fun]], ['Grupo funcional', e.grp_fun, CFP_NOM['G' + e.grp_fun]], ['Finalidad', fi[0], fi[1]]];
+}
+function cadenaHtml(aos) {
+  var g = [], ix = {};
+  aos.forEach(function (a) {
+    var c = cadenaDe(a), k = c.map(function (p) { return p[1] || '—'; }).join('-'); if (!c.some(function (p) { return p[1]; })) return;
+    if (!ix[k]) g.push(ix[k] = { k: k, c: c, sf: [] });
+    ix[k].sf.push(/^\d+$/.test(a.sec_func || '') ? a.sec_func : /^N/.test(a.sec_func || '') ? a.sec_func + ' (temporal)' : 'sin asignar');
+  });
+  return g.map(function (x) {
+    return '<details class="cfp"><summary title="Ver el nombre de cada código">Cadena funcional programática: <span class="cfp-c">' + esc(x.k) + '</span> · Sec_func ' + esc(x.sf.join(', ')) + '</summary><p>' +
+      x.c.map(function (p) { return p[0] + ' <b>' + esc(p[1] || '—') + '</b>' + (p[2] ? ' ' + esc(p[2]) : ''); }).join(' · ') + '</p></details>';
+  }).join('');
+}
 function htmlAoi(x, aos) {
   var mm = aoiMeses(x.codigo), tf = totAcum(mm.fis, mm.acum), tn = sum12(mm.fin), techo = r2(aos.reduce(function (s, a) { return s + apmA(a, YS[0]); }, 0));
   var inp = function (cls, v, ph) { return '<input class="inp ' + cls + '" value="' + esc(v || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '>'; };
   var txt = function (cls, v) { return '<textarea class="inp ' + cls + '">' + esc(v || '') + '</textarea>'; };
   return '<div class="aoi-g" id="aoi-' + esc(x.codigo) + '"><div class="aoi-h"><div><span class="eyeb">' + esc(x.codigo) + ' · ' + aos.length + (aos.length === 1 ? ' meta' : ' metas') + '</span><h2>' + esc(x.nombre) + '</h2>' +
-    '<p class="sub">' + esc([x.cod_oei, x.cod_aei].filter(Boolean).join(' · ')) + (x.cod_inversion ? ' · Inversión ' + esc(x.cod_inversion) : '') + ' · Financiera ' + YS[0] + ': <b class="num">S/ ' + fmt(tn) + '</b> de S/ ' + fmt(techo) + ' de techo · Física: <b class="num">' + fmt2(tf) + '</b> ' + esc(x.unidad_medida || '') + '</p></div>' +
+    '<p class="sub">' + esc([x.cod_oei, x.cod_aei].filter(Boolean).join(' · ')) + (x.cod_inversion ? ' · Inversión ' + esc(x.cod_inversion) : '') + ' · Financiera ' + YS[0] + ': <b class="num">S/ ' + fmt(tn) + '</b> de S/ ' + fmt(techo) + ' de techo · Física: <b class="num">' + fmt2(tf) + '</b> ' + esc(x.unidad_medida || '') + '</p>' + cadenaHtml(aos) + '</div>' +
     '<div class="acts" style="margin:0"><button class="btn sec sm bMetaN" type="button" title="Crear una meta (sec_func temporal) en esta AOI. Sus recursos se registran con S/ 0 y reciben crédito con una nota de modificación">+ Meta nueva</button><button class="btn sec sm bPaXls" type="button">Descargar PA (Excel)</button></div></div>' +
     '<details class="pa1 pa1d"' + (S.paAbierto[x.codigo + '|1'] ? ' open' : '') + '><summary>PA 1 · Ficha de la actividad operativa o inversión</summary><div class="pa1-b">' +
     '<div class="grid2"><div><label>Código AOI</label><input class="inp" value="' + esc(x.codigo) + '" disabled></div><div><label>Actividad operativa o inversión</label>' + inp('x-nom', x.nombre) + '</div>' +
@@ -2653,7 +2683,7 @@ function htmlAo(a, conPa) {
   return '<div class="ao' + (conPa ? '' : ' ao-en-pa') + '" id="ao-' + a.id_ao + '">' + cabMeta(a, '', conPa ? '' : '<span class="fx">Ficha de la meta</span>') +
     '<div class="ao-b hidden">' +
     '<div class="ctx"><div><b>OEI</b>' + esc(a.oei) + '</div><div><b>AEI</b>' + esc(a.aei) + '</div><div><b>' + (a.tipo === 'Inversiones' ? 'Inversión' : 'Producto') + '</b>' + esc(a.producto) + (a.cui ? ' · <b style="display:inline">CUI</b> ' + esc(a.cui) : '') + '</div><div><b>Actividad / acción</b>' + esc(a.actividad_efp) + '</div><div><b>Finalidad</b>' + esc(a.finalidad) + '</div><div><b>Sec_func temporal</b>' + esc(a.sec_func) + '</div></div>' +
-    peiAoHtml(a) +
+    (conPa ? cadenaHtml([a]) : '') + peiAoHtml(a) +
     '<h3>' + (a.aoi ? 'Meta (sec_func ' + esc(a.sec_func) + ')' : 'PA 1 · Ficha de la actividad operativa') + '</h3>' +
     '<label>Nombre de la meta en el PA 2</label><input class="inp f-nombre" value="' + esc(a.nombre_ao) + '">' +
     (a.aoi ? '<p class="hint">La descripción, beneficiarios, indicador y ubigeo se registran una sola vez arriba, en la ficha de la AOI ' + esc(a.aoi) + '.</p>' : '') +
