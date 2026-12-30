@@ -5475,7 +5475,7 @@ $('bUsrX').onclick = function () { $('dlgUsr').classList.add('hidden'); };
 // ---------- Contraseñas ----------
 $('bClave').onclick = function () {
   ['cA', 'cN', 'cR', 'rU', 'rN'].forEach(function (k) { $(k).value = ''; });
-  $('cMsg').textContent = ''; $('rMsg').textContent = '';
+  $('cMsg').className = 'msg'; $('cMsg').textContent = 'Guarda antes lo que tengas pendiente: al cambiarla volverás a ingresar.'; $('rMsg').textContent = '';
   $('rstBox').classList.toggle('hidden', !(S.sesion && S.sesion.rol === 'OPP'));
   $('dlgClave').classList.remove('hidden'); $('cA').focus();
 };
@@ -5487,7 +5487,7 @@ $('bCl').onclick = function () {
   m.className = 'msg'; m.textContent = 'Guardando…';
   api('cambiarClave', { actual: $('cA').value, nueva: $('cN').value }).then(function (j) {
     m.className = j.ok ? 'msg ok' : 'msg bad'; m.textContent = j.ok ? 'Contraseña actualizada.' : (j.error || 'No se pudo cambiar.');
-    if (j.ok) ['cA', 'cN', 'cR'].forEach(function (k) { $(k).value = ''; });
+    if (j.ok) { ['cA', 'cN', 'cR'].forEach(function (k) { $(k).value = ''; }); $('dlgClave').classList.add('hidden'); salir('Contraseña actualizada. Ingresa con la nueva.'); }
   });
 };
 $('bRst').onclick = function () {

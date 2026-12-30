@@ -60,3 +60,4 @@
 57. `60_abrir_anios_2_y_3.sql` – **2028 y 2029 se programan en pantalla** (28/12/2026): el bloqueo de montos del 59 queda solo para el primer año; los otros dos respetan el techo APM de cada partida.
 58. `61_nmp_anexos_aoi.sql` – **Código AOI en los anexos de la nota** (29/12/2026): `nmp_anexos` entrega el AOI y el sec_func de cada actividad, para que el Excel y el PDF salgan igual desde la bandeja de OPP sin elegir unidad.
 59. `62_pei_actividades.sql` – **Actividades operativas de cada AEI** (29/12/2026): `pei_json` entrega en cada AEI sus actividades con AOI, área, indicador, unidad, metas de los tres años y programado del primero. Solo lectura.
+60. `63_cerrar_sesiones_al_cambiar_clave.sql` – **Cambiar la contraseña cierra las sesiones anteriores** (29/12/2026): `usuario.clave_cambiada` se llena sola al cambiar o restablecer; `sesion` rechaza las sesiones iniciadas antes. No cierra las de otros usuarios.
