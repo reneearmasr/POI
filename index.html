@@ -1349,7 +1349,7 @@ function chipReg(e) { var x = REG[e] || REG['EN REGISTRO']; return '<span class=
 function regEditable() { var e = (S.data.registro || {}).estado || 'EN REGISTRO'; return S.sesion.rol === 'OPP' || e === 'EN REGISTRO' || e === 'OBSERVADO'; }
 function registroHtml() {
   var g = S.data.registro; if (!g) return '';
-  var opp = S.sesion.rol === 'OPP', e = g.estado, inc = (S.data.aos || []).filter(function (a) { return !estadoAo(a).ok; }).length;
+  var opp = S.sesion.rol === 'OPP', e = g.estado, inc = aosVis().filter(function (a) { return !estadoAo(a).ok; }).length;
   var txt = {
     'EN REGISTRO': opp ? 'El área está registrando su programación.' : 'Cuando termines, envía tu programación a OPP para su validación. Después de enviarla ya no podrás modificarla, salvo que OPP la observe o la habilite.',
     'ENVIADO': opp ? 'El área envió su programación. Revísala y valídala u obsérvala.' : 'Enviaste tu programación a OPP. Está en revisión; mientras tanto no se puede modificar.',
@@ -1366,12 +1366,12 @@ function registroHtml() {
     if (e !== 'EN REGISTRO') bt.push('<button class="btn sec" type="button" data-rg="habilitar">Habilitar edición</button>');
   }
   return '<div class="panel reg reg-' + e.toLowerCase().replace(' ', '-') + '"><div class="reg-h"><div><span class="reg-l">Registro del centro de costo</span> ' + chipReg(e) + (g.fecha ? ' <span class="hint">' + esc(g.fecha) + (g.por ? ' · ' + esc(g.por) : '') + '</span>' : '') + '</div><div class="acts">' + bt.join('') + '<span class="msg" id="regMsg"></span></div></div>' +
-    '<p class="sub">' + esc(txt) + (inc && (e === 'EN REGISTRO' || e === 'OBSERVADO') ? ' Hay ' + inc + (inc === 1 ? ' actividad incompleta' : ' actividades incompletas') + ' (' + faltasTxt(S.data.aos || []) + ').' : '') + '</p></div>';
+    '<p class="sub">' + esc(txt) + (inc && (e === 'EN REGISTRO' || e === 'OBSERVADO') ? ' Hay ' + inc + (inc === 1 ? ' actividad incompleta' : ' actividades incompletas') + ' (' + faltasTxt(aosVis()) + ').' : '') + '</p></div>';
 }
 function enlazarRegistro() {
   $('regBox').querySelectorAll('[data-rg]').forEach(function (b) {
     b.onclick = function () {
-      var op = b.dataset.rg, obs = '', inc = (S.data.aos || []).filter(function (a) { return !estadoAo(a).ok; }).length;
+      var op = b.dataset.rg, obs = '', inc = aosVis().filter(function (a) { return !estadoAo(a).ok; }).length;
       if (op === 'enviar' && !confirm((inc ? 'Hay ' + inc + ' actividad(es) incompleta(s).\n\n' : '') + 'Al enviar, tu programación pasa a revisión de OPP y ya no podrás modificarla salvo que OPP la observe o la habilite.\n\n¿Enviar?')) return;
       if (op === 'observar') { obs = prompt('Observación para el área (qué debe corregir):', ''); if (!obs) return; }
       if (op === 'cerrar' && !confirm('El área ya no podrá modificar su programación hasta que la habilites. ¿Cerrar el registro?')) return;
@@ -2129,6 +2129,13 @@ function partidasDe(id) { return S.data.partidas.filter(function (p) { return p.
 function sfPend(a) { return !!a && (S.data.sf_pend || []).indexOf(a.id_ao) >= 0; }
 // Creada en el portal y sin confirmar; con el sec_func confirmado solo la elimina Presupuesto
 function esNueva(a) { return /^NUEVA-/.test(a.cu_efp || '') && (sfPend(a) || !!S.data.sf_confirma); }
+// Metas que vinieron en la APM y no tienen presupuesto en la Ley del primer año: no se muestran en Programación.
+// Reaparecen solas si reciben crédito, sec_func, AOI o recursos.
+function sinPpto(a) {
+  return a.sec_func === 'SIN LEY' && !a.aoi && !partidasDe(a.id_ao).some(function (p) { return apmP(p, YS[0]) > 0; }) &&
+    !S.data.recursos.some(function (r) { return r.id_ao === a.id_ao && !r.eliminar; });
+}
+function aosVis() { return (S.data.aos || []).filter(function (a) { return !sinPpto(a); }); }
 function sinTecho(a) { return !!a && !partidasDe(a.id_ao).length; }
 function normSinTecho(rs) { rs.forEach(function (r) { if (r.demanda && sinTecho(aoDe(r.id_ao))) { r.demanda = false; r.nt = true; } }); return rs; }
 function cmpCod(a, b) { var x = String(a).split('.'), y = String(b).split('.'); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (x[i] === undefined) return -1; if (y[i] === undefined) return 1; if (d) return d; } return 0; }
@@ -2177,21 +2184,21 @@ function chipAoEst(a) {
 
 function pintarKpis() {
   // El techo de 2027 es la Ley de Presupuesto aprobada (más NMP aprobadas); 2028 y 2029 siguen con la APM
-  var d = S.data, y1 = YS[0], ley = 0, prog = 0, apmR = 0, progR = 0, comp = 0, nNue = 0;
+  var d = S.data, vis = aosVis(), y1 = YS[0], ley = 0, prog = 0, apmR = 0, progR = 0, comp = 0, nNue = 0;
   d.aos.forEach(function (a) {
     partidasDe(a.id_ao).forEach(function (p) { ley += apmP(p, y1); });
     if (sinTecho(a)) { nNue++; } else {
     prog += progAo(a.id_ao, y1);
     YS.slice(1).forEach(function (y) { apmR += apmA(a, y); progR += progAo(a.id_ao, y); }); }
-    if (estadoAo(a).ok) comp++;
+    if (vis.indexOf(a) >= 0 && estadoAo(a).ok) comp++;
   });
   ley = r2(ley); prog = r2(prog);
   var pct = ley ? Math.min(100, Math.floor(prog / ley * 1000) / 10) : 0;
-  $('kpis').innerHTML = !d.aos.length ? '' :
-    '<div class="kpi"><div class="l">Actividades operativas</div><div class="v">' + d.aos.length + '</div></div>' +
+  $('kpis').innerHTML = !vis.length ? '' :
+    '<div class="kpi"><div class="l">Actividades operativas</div><div class="v">' + vis.length + '</div></div>' +
     '<div class="kpi"><div class="l">Ley de Presupuesto ' + y1 + ' (techo)</div><div class="v num">S/ ' + fmt(ley) + '</div><div class="s">APM ' + YS[1] + '–' + YS[2] + ': S/ ' + fmt(apmR) + '</div></div>' +
     '<div class="kpi"><div class="l">Programado ' + y1 + ' por meses (PA 3)</div><div class="v num">S/ ' + fmt(prog) + '</div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="s">' + pctTecho(prog, ley) + ' de la Ley ' + y1 + (prog < ley ? ' · falta S/ ' + fmt(r2(ley - prog)) : prog > ley ? ' · excede S/ ' + fmt(r2(prog - ley)) : '') + (progR ? ' · ' + YS[1] + '–' + YS[2] + ': S/ ' + fmt(progR) : '') + (nNue ? ' · ' + nNue + (nNue === 1 ? ' meta nueva' : ' metas nuevas') + ' sin crédito' : '') + '</div></div>' +
-    '<div class="kpi"><div class="l">Actividades completas</div><div class="v">' + comp + ' de ' + d.aos.length + '</div>' + (comp < d.aos.length ? '<div class="s">' + esc(faltasTxt(d.aos)) + '</div>' : '') + '</div>';
+    '<div class="kpi"><div class="l">Actividades completas</div><div class="v">' + comp + ' de ' + vis.length + '</div>' + (comp < vis.length ? '<div class="s">' + esc(faltasTxt(vis)) + '</div>' : '') + '</div>';
 }
 // Solo cuentan las metas con presupuesto en la Ley; un centro de costo sin ninguna queda como «Sin presupuesto»
 function estPanel(r) { return !r.metas_ley ? 'nada' : !r.cargadas ? 'sin' : (r.completas === r.metas_ley ? 'ok' : 'proc'); }
@@ -2579,10 +2586,12 @@ function pintarProg() {
   pintarKpis();
   if (!d.aos.length) { $('aoList').innerHTML = '<p class="empty">' + (S.sesion.rol === 'OPP' ? 'Elige un centro de costo arriba.' : 'No hay actividades registradas para tu centro de costo.') + '</p>'; return; }
   // Metas agrupadas por AOI (ficha PA 1); las que aún no tienen AOI van al final
-  var aois = d.aoi || [], sinAoi = d.aos.filter(function (a) { return !a.aoi || !aois.some(function (x) { return x.codigo === a.aoi; }); });
-  $('aoList').innerHTML =
+  var aois = d.aoi || [], sinAoi = d.aos.filter(function (a) { return !a.aoi || !aois.some(function (x) { return x.codigo === a.aoi; }); }),
+    ocultas = sinAoi.filter(sinPpto); sinAoi = sinAoi.filter(function (a) { return !sinPpto(a); });
+  $('aoList').innerHTML = (aosVis().length ? '' : '<p class="empty">Sin presupuesto ' + YS[0] + ': no hay actividades por programar.</p>') +
     aois.map(function (x) { return htmlAoi(x, d.aos.filter(function (a) { return a.aoi === x.codigo; })); }).join('') +
-    (sinAoi.length ? '<div class="aoi-g"><div class="aoi-h"><div><span class="eyeb">Sin AOI</span><h2>Metas sin ficha PA 1</h2><p class="sub">Se asignan a su AOI al importar los formatos PA del área.</p></div></div>' + sinAoi.map(function (a) { return htmlAo(a, true); }).join('') + '</div>' : '');
+    (sinAoi.length ? '<div class="aoi-g"><div class="aoi-h"><div><span class="eyeb">Sin AOI</span><h2>Metas sin ficha PA 1</h2><p class="sub">Se asignan a su AOI al importar los formatos PA del área.</p></div></div>' + sinAoi.map(function (a) { return htmlAo(a, true); }).join('') + '</div>' : '') +
+    (ocultas.length ? '<div class="hidden">' + ocultas.map(function (a) { return htmlAo(a, true); }).join('') + '</div>' : '');
   $('regBox').innerHTML = registroHtml();
   d.aos.forEach(enlazarAo);
   aois.forEach(enlazarAoi);
