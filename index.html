@@ -1972,18 +1972,34 @@ function inicioIndicadores(d, rol, cc, anio, mes) {
   return [
     ['Programación financiera · ' + INICIO_MESES[mes], mensual, 'PA3 del mes · no es ejecución', true],
     ['Actividades operativas cargadas', actividades, 'Fichas AOI · periodo consultado'],
-    ['Metas funcionales cargadas', metas, 'Secuencias funcionales · periodo consultado'],
-    ['Metas con programación completa', completas, 'Control de programación · no son fichas validadas'],
+    ['Nro. de SEC.FUN cargados', metas, 'Secuencias funcionales · periodo consultado'],
+    ['SEC.FUN con programación completa', completas, 'Con ficha, meta física y cuadre presupuestal/CMN conformes. No equivale a fichas de seguimiento validadas.', false, metas],
     [opp ? 'NMP por revisar' : 'NMP en revisión', nmp, 'Bandeja de modificaciones · estado actual'],
     [opp ? 'Certificaciones por atender' : 'Certificaciones enviadas', cert, 'Bandeja de certificaciones · estado actual']
   ];
+}
+// Centros de costo del panel: UP y UPO pertenecen a la OPP. Los que no tienen presupuesto ni carga no se consideran.
+function centrosPoi(filas) {
+  var m = {}, fuera = [], centro = function (r) { return r.cc === 'UP' || r.cc === 'UPO' ? 'OPP' : r.cc; };
+  (filas || []).forEach(function (r) {
+    if (!r.cc) return;
+    if (!(+r.cargadas > 0) && !(+r.metas_ley > 0)) { fuera.push(r); return; }
+    var cc = centro(r);
+    m[cc] = m[cc] || { cc: cc, uo: r.uo, cargado: false };
+    if (r.cc === cc) m[cc].uo = r.uo;
+    if (+r.cargadas > 0) m[cc].cargado = true;
+  });
+  var todos = Object.keys(m).map(function (k) { return m[k]; });
+  return { total: todos.length, cargados: todos.filter(function (c) { return c.cargado; }).length,
+    faltan: todos.filter(function (c) { return !c.cargado; }),
+    fuera: fuera.filter(function (r) { return !m[centro(r)]; }) };
 }
 function pintarIndicadoresInicio() {
   var cards = inicioIndicadores(S.data, S.sesion.rol, S.sesion.rol === 'OPP' ? S.cc : S.sesion.cc, S.inicioAnio, S.inicioMes);
   $('inicio-indicadores').innerHTML = cards.map(function (c) {
     var disponible = c[1] !== null;
     return '<div class="poi-inicio-kpi' + (c[3] ? ' principal' : '') + '"><span>' + esc(c[0]) +
-      '</span><strong>' + (disponible ? (c[3] ? 'S/ ' + fmtS(c[1]) : fmt(c[1])) : '—') +
+      '</span><strong>' + (disponible ? (c[3] ? 'S/ ' + fmtS(c[1]) : fmt(c[1]) + (c[4] ? ' de ' + fmt(c[4]) : '')) : '—') +
       '</strong><small>' + esc(disponible ? c[2] : 'Sin datos para este ámbito') + '</small></div>';
   }).join('');
 }
@@ -2005,9 +2021,9 @@ function pintarInicioPoi() {
   }
   var esPanel = S.sesion.rol === 'OPP' && !S.cc;
   var filasPanel = Array.isArray(d.panel) ? d.panel : [];
-  var unidades = new Set(filasPanel.map(function (r) { return r.cc; }).filter(Boolean));
+  var centros = centrosPoi(filasPanel).cargados;
   var detalleAmbito = esPanel ? 'Panel general' : S.cc || S.sesion.cc || 'Centro de costo de la sesión';
-  if (esPanel && unidades.size) detalleAmbito += ' · ' + unidades.size + (unidades.size === 1 ? ' centro de costo' : ' centros de costo');
+  if (esPanel && centros) detalleAmbito += ' · ' + centros + (centros === 1 ? ' centro de costo' : ' centros de costo');
   var pasos = [
     ['01','20–25 de cada mes','SM2','Reprogramación física',
       'La unidad orgánica propone ajustes y Planeamiento revisa, observa o valida la solicitud.',
@@ -2031,7 +2047,7 @@ function pintarInicioPoi() {
     }).join('') + '</select><small>Cambia el monto mensual de programación; no modifica el corte oficial.</small></div>' +
     '<div><span>Fecha de referencia SM2</span><strong>' + hoy.day + '/' + hoy.month + '/' + hoy.year +
     '</strong><small>Ventana de referencia: días 20–25 (hora de Lima).</small></div>' +
-    '<div><span>Ámbito autorizado</span><strong>' + esc(detalleAmbito) + '</strong></div></div>' +
+    '<div><span>Ámbito autorizado</span><strong>' + esc(detalleAmbito) + '</strong>' + (esPanel ? '<small>Centros de costo con información cargada. UP y UPO se cuentan dentro de la OPP.</small>' : '') + '</div></div>' +
     '<div class="poi-inicio-accion"><div><span>Siguiente acción</span><strong>Revisa la programación del periodo.</strong></div>' +
     '<button type="button" data-inicio-ir="prog">Abrir programación <span aria-hidden="true">→</span></button></div>' +
     '<div class="poi-inicio-datos"><h3>Indicadores disponibles</h3>' +
@@ -2186,13 +2202,14 @@ function ccLista(l) {
   return l.slice(0, 8).map(nom).join(', ') + (l.length > 8 ? ' <span title="' + esc(l.slice(8).map(function (x) { return x.t; }).join(', ')) + '">y ' + (l.length - 8) + ' más</span>' : '');
 }
 function pintarPanel() {
-  var rows = S.data.panel || [], T = { aos: 0, car: 0, comp: 0, apm: 0, prog: 0, dem: 0, nmp: 0, ccCar: 0, aoi: 0, aoiC: 0, met: 0, metC: 0 };
-  rows.forEach(function (r) { T.aos += r.aos; T.car += r.cargadas; T.comp += r.completas; T.apm += +r.apm_a1; T.prog += +r.prog_a1; T.dem += +r.demanda_a1; T.nmp += r.nmp_pendientes; if (r.cargadas) T.ccCar++;
+  var rows = S.data.panel || [], T = { aos: 0, car: 0, comp: 0, apm: 0, prog: 0, dem: 0, nmp: 0, aoi: 0, aoiC: 0, met: 0, metC: 0 };
+  rows.forEach(function (r) { T.aos += r.aos; T.car += r.cargadas; T.comp += r.completas; T.apm += +r.apm_a1; T.prog += +r.prog_a1; T.dem += +r.demanda_a1; T.nmp += r.nmp_pendientes;
     // Actividades operativas (AOI) y sus metas con presupuesto en la Ley; una AOI puede tener varias metas
     T.aoi += +r.aois || 0; T.aoiC += +r.aois_carg || 0; T.met += +r.metas_ley || 0; T.metC += +r.metas_ley_carg || 0; });
   var pct = function (a, b) { return b ? Math.min(100, Math.floor(a / b * 1000) / 10) : 0; };
   var pctTxt = pctTecho;
-  var faltan = rows.filter(function (r) { return !r.cargadas; }).map(function (r) { return { t: r.cc + (r.metas_ley ? '' : ' (sin presupuesto ' + YS[0] + ')'), nom: r.uo }; });
+  var cen = centrosPoi(rows), faltan = cen.faltan.map(function (r) { return { t: r.cc, nom: r.uo }; }),
+    fuera = cen.fuera.map(function (r) { return { t: r.cc, nom: r.uo }; });
   var nmpE = S.data.nmp_enviadas || rows.filter(function (r) { return r.nmp_pendientes; }).map(function (r) { return { cc: r.cc, n: r.nmp_pendientes, pend: r.nmp_pendientes }; });
   var cer = S.data.cert_bandeja || [], cerS = 0, cerP = 0, cerV = 0, cg = {}, cerE, cerO = cer.filter(function (c) { return c.estado === 'OBSERVADO'; }).length;
   // Las observadas no suman: el área las corrige y envía con otro número, y contarían dos veces
@@ -2200,7 +2217,7 @@ function pintarPanel() {
   cer.forEach(function (c) { if (c.estado === 'APROBADO' || +c.total > 0) cerS = r2(cerS + (+c.total || 0)); if (c.estado === 'ENVIADO') cerP++; if (c.estado === 'POR DERIVAR') cerV++; (cg[c.cc] = cg[c.cc] || { cc: c.cc, n: 0 }).n++; });
   cerE = Object.keys(cg).sort().map(function (k) { return cg[k]; });
   $('kpis').innerHTML =
-    '<div class="kpi"><div class="l">Centros de costo con carga</div><div class="v">' + T.ccCar + ' de ' + rows.length + '</div><div class="bar"><i style="width:' + pct(T.ccCar, rows.length) + '%"></i></div>' + (faltan.length ? '<div class="s">' + (faltan.length === 1 ? 'Falta: ' : 'Faltan: ') + ccLista(faltan) + '</div>' : '') + '</div>' +
+    '<div class="kpi"><div class="l">Centros de costo con información cargada</div><div class="v">' + cen.cargados + ' de ' + cen.total + '</div><div class="bar"><i style="width:' + pct(cen.cargados, cen.total) + '%"></i></div>' + (faltan.length ? '<div class="s">' + (faltan.length === 1 ? 'Falta: ' : 'Faltan: ') + ccLista(faltan) + '</div>' : '') + (fuera.length ? '<div class="s">No se considera ' + ccLista(fuera) + ' (sin presupuesto ' + YS[0] + ')</div>' : '') + '</div>' +
     '<div class="kpi"><div class="l">Actividades operativas cargadas</div><div class="v">' + T.aoiC + ' de ' + T.aoi + '</div><div class="s">' + (T.metC < T.met ? T.metC + ' de ' + T.met : T.met) + ' metas (sec_func) cargadas · ' + T.comp + ' completas</div></div>' +
     '<div class="kpi k-prio"><div class="l">Programado ' + YS[0] + '</div><div class="v num">S/ ' + fmt(T.prog) + '</div><div class="s">' + pctTxt(T.prog, T.apm) + ' del techo (S/ ' + fmt(T.apm) + ')</div><div class="bar"><i style="width:' + pct(T.prog, T.apm) + '%"></i></div></div>' +
     '<div class="kpi"><div class="l">NMP por revisar</div><div class="v">' + T.nmp + '</div><div class="s">' + (T.nmp ? 'Por revisar: ' + ccLista(ccConteo(nmpE, 'pend')) + ' · ver pestaña Bandeja' : 'Sin pendientes') + '</div><div class="s">' + (nmpE.length ? 'Enviaron notas: ' + ccLista(ccConteo(nmpE, 'n')) : 'Ningún centro de costo ha enviado notas') + '</div></div>' +
