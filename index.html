@@ -1945,13 +1945,25 @@ function inicioIndicadores(d, rol, cc, anio, mes) {
   var opp = rol === 'OPP', global = opp && !cc;
   var panel = Array.isArray(d.panel) ? d.panel : null;
   var filas = panel && panel.filter(function (r) { return global || r.cc === cc; });
-  var aos = Array.isArray(d.aos) ? d.aos : null;
+  var aos = Array.isArray(d.aos) ? d.aos.filter(function (a) { return typeof sinPpto !== 'function' || !Array.isArray(d.partidas) || !Array.isArray(d.recursos) || !sinPpto(a); }) : null;
   var fichas = Array.isArray(d.aoi) ? d.aoi : null;
   var metas = global ? inicioSuma(filas, function (r) { return r.cargadas; }) : aos && aos.length;
   var actividades = global ? inicioSuma(filas, function (r) { return r.aois_carg; }) :
     fichas && new Set(fichas.map(function (f) { return f.codigo; }).filter(Boolean)).size;
-  var completas = global ? inicioSuma(filas, function (r) { return r.completas; }) :
-    aos && Array.isArray(d.partidas) ? aos.filter(function (a) { return estadoAo(a).ok; }).length : null;
+  var completas = global ? inicioSuma(filas, function (r) { return r.completas; }) : null, falta = {};
+  if (global) ['cmn', 'fisica', 'ficha', 'cuadre'].forEach(function (k) { falta[k] = inicioSuma(filas, function (r) { return r['falta_' + k]; }) || 0; });
+  else if (aos && Array.isArray(d.partidas)) {
+    completas = 0;
+    aos.forEach(function (a) {
+      var e = estadoAo(a);
+      if (e.ok) completas++;
+      [['cmn', e.cmn], ['fisica', e.fisica], ['ficha', e.ficha], ['cuadre', e.cuadra]].forEach(function (x) { if (!x[1]) falta[x[0]] = (falta[x[0]] || 0) + 1; });
+    });
+  }
+  // Un mismo SEC.FUN puede tener más de un pendiente
+  var pend = [['cmn', 'cuadre CMN'], ['fisica', 'meta física'], ['ficha', 'ficha'], ['cuadre', 'cuadre con el techo']]
+    .filter(function (x) { return falta[x[0]] > 0; }).map(function (x) { return x[1] + ' (' + fmt(falta[x[0]]) + ')'; }).join(', ');
+  var porCompletar = metas == null || completas === null ? null : Math.max(0, metas - completas);
   var mensual = null;
   if (global) {
     mensual = inicioSuma(d.prog_mensual, function (r) { return (r.m || [])[mes]; });
@@ -1973,7 +1985,8 @@ function inicioIndicadores(d, rol, cc, anio, mes) {
     ['Programación financiera · ' + INICIO_MESES[mes], mensual, 'PA3 del mes · no es ejecución', true],
     ['Actividades operativas cargadas', actividades, 'Fichas AOI · periodo consultado'],
     ['Nro. de SEC.FUN cargados', metas, 'Secuencias funcionales · periodo consultado'],
-    ['SEC.FUN con programación completa', completas, 'Con ficha, meta física y cuadre presupuestal/CMN conformes. No equivale a fichas de seguimiento validadas.', false, metas],
+    ['SEC.FUN por completar', porCompletar, porCompletar ? fmt(completas) + ' de los ' + fmt(metas) + ' SEC.FUN ya ' + (completas === 1 ? 'está completo.' : 'están completos.') + (pend ? ' Falta: ' + pend + '.' : '') :
+      metas ? 'Todos los SEC.FUN tienen la programación completa.' : 'Aún no hay SEC.FUN cargados.'],
     [opp ? 'NMP por revisar' : 'NMP en revisión', nmp, 'Bandeja de modificaciones · estado actual'],
     [opp ? 'Certificaciones por atender' : 'Certificaciones enviadas', cert, 'Bandeja de certificaciones · estado actual']
   ];
@@ -1999,7 +2012,7 @@ function pintarIndicadoresInicio() {
   $('inicio-indicadores').innerHTML = cards.map(function (c) {
     var disponible = c[1] !== null;
     return '<div class="poi-inicio-kpi' + (c[3] ? ' principal' : '') + '"><span>' + esc(c[0]) +
-      '</span><strong>' + (disponible ? (c[3] ? 'S/ ' + fmtS(c[1]) : fmt(c[1]) + (c[4] ? ' de ' + fmt(c[4]) : '')) : '—') +
+      '</span><strong>' + (disponible ? (c[3] ? 'S/ ' + fmtS(c[1]) : fmt(c[1])) : '—') +
       '</strong><small>' + esc(disponible ? c[2] : 'Sin datos para este ámbito') + '</small></div>';
   }).join('');
 }
