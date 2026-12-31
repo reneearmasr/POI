@@ -821,6 +821,41 @@ table.pm-t{font-size:12.5px}
 @media(prefers-reduced-motion:no-preference){.gp-luz{animation:gpluz 1.4s ease-in-out 3}@keyframes gpluz{50%{outline-offset:8px}}}
 @media(max-width:600px){.gp-pasos{right:12px;bottom:12px}}
 @media print{.gp-pasos{display:none}}
+/* Solicitar acceso y roles */
+#login .poi-login-panel:has(#fAcceso:not(.hidden)){align-items:start}
+#login #fAcceso{max-width:640px}
+#login #fAcceso h2{font-size:clamp(1.7rem,2.4vw,2.3rem)}
+#login .ac-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+#login .ac-g label{margin-top:12px}
+#login .ac-g .inp{width:100%;min-height:44px}
+#login .ac-g small{display:block;margin-top:4px;color:#435c75;font-size:.8rem}
+#login #fAcceso [aria-invalid=true]{border-color:#b3261e}
+#login .ac-acepta{display:flex;gap:9px;align-items:flex-start;font-weight:400;margin:16px 0}
+#login .ac-acepta input{flex:none;width:18px;height:18px;margin:2px 0 0}
+#login #acMsg:empty{display:none}
+#login #acMsg:not(:empty){padding:10px 12px;margin:0 0 12px;background:#fff3e3;color:#762e17;border:1px solid #efc59b;border-radius:8px}
+#login .ac-acts{display:flex;flex-wrap:wrap;gap:10px}
+#login .ac-acts .btn{min-height:46px}
+#login .ac-pedir{margin:16px 0 0;color:#415a73}
+#login #bAcceso{border:0;background:none;padding:4px 0;color:#1056a0;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.acc-l{list-style:none;margin:10px 0;padding:0;display:grid;gap:12px}
+.acc-f{border:1px solid #d3e1f5;border-radius:9px;background:#f8fbff;padding:14px}
+.acc-t{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.acc-f dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:9px 16px;margin:11px 0 0}
+.acc-f dt{font-size:.78rem;color:#4a6078}.acc-f dd{margin:1px 0 0;overflow-wrap:anywhere}
+.acc-d{display:flex;flex-wrap:wrap;gap:12px;align-items:end;border-top:1px solid #d3e1f5;margin-top:13px;padding-top:12px}
+.acc-d>label{font-size:.82rem;font-weight:600}.acc-d>label .inp{display:block;margin-top:4px;min-width:170px}
+.acc-d fieldset{flex:1 1 100%;order:3;border:1px solid #d3e1f5;border-radius:8px;display:flex;flex-wrap:wrap;gap:5px 14px;font-size:.88rem}
+.acc-d .acts{margin:0;order:4}
+.acc-ok{padding:10px 12px;border-radius:8px;background:#e6f5ec;color:#14532d}
+@media(max-width:560px){#login .ac-g{grid-template-columns:minmax(0,1fr)}}
+#app.consulta :is(.bSave,.bMetaN,.bCod,.bDelN,#bActN,#pNueva,.addT,.addT3,.r-addt,.r-addst){display:none!important}
+.dlg .panel.usr-p{max-width:1120px}
+.dlg #formRol{max-width:none;margin:12px 0 0;border:1px solid #c9daed}
+#formRol #rolSel{max-width:340px}
+#formRol fieldset{border:1px solid #c9daed;border-radius:8px;margin:10px 0;padding:8px 10px;display:flex;flex-wrap:wrap;gap:5px 14px;max-height:150px;overflow:auto;font-size:.88rem}
+#formRol fieldset.hidden{display:none}
+.usr-f{display:flex;flex-wrap:wrap;gap:8px}.usr-f #uQ{flex:3 1 230px}.usr-f #uRol{flex:1 1 190px}
 </style>
 </head>
 <body>
@@ -855,10 +890,10 @@ table.pm-t{font-size:12.5px}
     <form class="login-card" id="fLogin" aria-labelledby="loginAcceso">
       <p class="poi-login-kicker">Acceso al sistema</p>
       <h2 id="loginAcceso">Iniciar sesión</h2>
-      <p class="poi-login-lead">Ingresa con el usuario y la contraseña asignados por el administrador del sistema.</p>
+      <p class="poi-login-lead">Ingresa con tu usuario y contraseña.</p>
       <label for="lu">Usuario</label>
       <input class="inp" id="lu" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="luAyuda" required>
-      <small id="luAyuda">Escribe tu nombre de usuario completo.</small>
+      <small id="luAyuda">Si pediste tu acceso, es el correo que registraste.</small>
       <label for="lp">Contraseña</label>
       <input class="inp" id="lp" name="password" type="password" autocomplete="current-password" required>
       <button class="btn" id="bLogin" type="submit">Ingresar <span aria-hidden="true">→</span></button>
@@ -867,7 +902,31 @@ table.pm-t{font-size:12.5px}
         <summary>¿Necesitas ayuda para ingresar?</summary>
         <p>Si no recuerdas tu usuario o contraseña, solicita ayuda al administrador del portal.</p>
       </details>
+      <p class="ac-pedir">¿Aún no tienes cuenta? <button type="button" id="bAcceso">Solicitar acceso</button></p>
       <p class="poi-login-nota">El acceso a las unidades depende de los permisos de tu cuenta.</p>
+    </form>
+    <form class="login-card hidden" id="fAcceso" aria-labelledby="acTit" novalidate>
+      <p class="poi-login-kicker">Acceso al sistema</p>
+      <h2 id="acTit">Solicitar acceso</h2>
+      <div id="acCampos">
+      <div class="ac-g">
+        <div><label for="acNombres">Nombres</label><input class="inp" id="acNombres" type="text" maxlength="60" autocomplete="given-name" required></div>
+        <div><label for="acApellidos">Apellidos</label><input class="inp" id="acApellidos" type="text" maxlength="60" autocomplete="family-name" required></div>
+        <div><label for="acDni">DNI</label><input class="inp" id="acDni" type="text" inputmode="numeric" maxlength="9" autocomplete="off" required></div>
+        <div><label for="acCelular">Celular</label><input class="inp" id="acCelular" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel-national" required></div>
+        <div><label for="acCentro">Centro de costo</label><select class="inp" id="acCentro" required><option value="">Elige</option></select></div>
+        <div><label for="acCondicion">Condición laboral</label><select class="inp" id="acCondicion" required><option value="">Elige</option><option>CAS</option><option>D. Leg. 728</option><option>Locación de servicios</option><option>Practicante o Secigra</option><option>Otra</option></select></div>
+        <div><label for="acCorreo">Correo institucional (opcional)</label><input class="inp" id="acCorreo" type="email" maxlength="100" autocomplete="off" autocapitalize="none"><small>Si lo tienes, será tu usuario. Termina en @atu.gob.pe.</small></div>
+        <div><label for="acPersonal">Correo personal</label><input class="inp" id="acPersonal" type="email" maxlength="100" autocomplete="email" autocapitalize="none" required><small>Será tu usuario si no tienes correo institucional.</small></div>
+        <div style="grid-column:1/-1"><label for="acFuncion">Función en el POI</label><select class="inp" id="acFuncion" required><option value="">Elige</option></select></div>
+        <div><label for="acClave">Crea tu contraseña</label><input class="inp" id="acClave" type="password" maxlength="128" autocomplete="new-password" required><small>Mínimo 10 caracteres. La OPP no la verá.</small></div>
+        <div><label for="acRepite">Repite la contraseña</label><input class="inp" id="acRepite" type="password" maxlength="128" autocomplete="new-password" required></div>
+      </div>
+      <label class="ac-acepta"><input type="checkbox" id="acAcepta"> <span>Autorizo a la OPP a usar estos datos solo para dar y administrar mi acceso al POI (Ley N.° 29733).</span></label>
+      <div id="acMsg" role="alert"></div>
+      <div class="ac-acts"><button class="btn" id="acEnviar" type="submit">Enviar solicitud</button><button class="btn sec" id="acVolver" type="button">Volver al ingreso</button></div>
+      </div>
+      <div id="acListo" class="hidden" tabindex="-1" role="status"><p id="acListoTxt"></p><button class="btn" id="acListoVolver" type="button">Volver al ingreso</button></div>
     </form>
   </div>
 </section>
@@ -939,15 +998,16 @@ table.pm-t{font-size:12.5px}
     </div>
     <div id="tCmn" class="hidden"><div id="cmnBox"></div></div>
     <div id="tNmp" class="hidden">
-      <div class="subt" role="tablist"><button type="button" data-s="sNmp" class="on">Modificaciones presupuestarias (NMP)</button><button type="button" data-s="sCert">Certificaciones solicitadas</button></div>
+      <div class="subt" role="tablist"><button type="button" data-s="sNmp" class="on">Modificaciones presupuestarias (NMP)</button><button type="button" data-s="sCert">Certificaciones solicitadas</button><button type="button" data-s="sAcc" id="bAccTab" class="hidden">Solicitudes de acceso</button></div>
       <div id="sCert" class="hidden"><div id="certBox"></div></div>
+      <div id="sAcc" class="hidden"><div class="panel" id="accBox"></div></div>
       <div id="sNmp">
       <div class="panel hidden" id="pBandeja">
         <h2>Bandeja OPP · solicitudes por revisar</h2>
         <p class="sub">Todas las áreas. Al aprobar, el crédito y la anulación pasan al saldo de cada partida y los Anexos 02 y 03 actualizan el PA 2 y el PA 3 del área.</p>
         <div class="lst bnd" id="nBandeja"></div>
       </div>
-      <div class="panel">
+      <div class="panel" id="pNueva">
         <h2>Nueva solicitud de modificación presupuestaria</h2>
         <p class="sub" id="nSub">Programación del año 1. Elige las actividades, modifica sus recursos (Anexo 03) y, si cambia la meta, sus tareas (Anexo 02). El Anexo 01 se arma solo: por cada fuente, los créditos deben igualar a las anulaciones y ninguna anulación puede superar el saldo por certificar.</p>
         <div id="nBorr"></div>
@@ -1000,8 +1060,15 @@ table.pm-t{font-size:12.5px}
 <div class="dlg hidden" id="dlgUsr">
   <div class="panel usr-p">
     <div class="h-top"><div><h2>Usuarios del portal</h2><p class="sub" id="uSub"></p></div><button class="btn sec sm" id="bUsrX" type="button">Cerrar</button></div>
-    <input class="inp" id="uQ" placeholder="Buscar usuario, nombre o centro de costo">
-    <div class="tw" style="margin-top:10px"><table class="pnl"><thead><tr><th class="l">Usuario</th><th class="l">Nombre</th><th>Centro de costo</th><th>Rol</th><th>Estado</th><th>Creado</th><th></th></tr></thead><tbody id="uList"></tbody></table></div>
+    <div class="usr-f"><input class="inp" id="uQ" aria-label="Buscar usuario" placeholder="Buscar usuario, nombre o centro de costo"><select class="inp hidden" id="uRol" aria-label="Filtrar por rol"></select></div>
+    <form id="formRol" class="panel hidden">
+      <h3 id="rolTit"></h3><p class="hint" id="rolNota"></p>
+      <label for="rolSel">Rol</label><select class="inp" id="rolSel"></select>
+      <fieldset id="rolCcs"></fieldset>
+      <p><label><input type="checkbox" id="rolAct"> Cuenta activa</label></p>
+      <div class="acts"><button class="btn sm" id="bRolOk" type="submit">Guardar permisos</button><button class="btn sec sm" id="bRolX" type="button">Cancelar</button><span class="msg" id="rolMsg" role="status"></span></div>
+    </form>
+    <div class="tw" style="margin-top:10px"><table class="pnl"><thead><tr><th class="l">Usuario</th><th class="l">Nombre</th><th class="l">Centro de costo</th><th class="l">Rol</th><th>Estado</th><th>Creado</th><th></th></tr></thead><tbody id="uList"></tbody></table></div>
   </div>
 </div>
 <div class="loading hidden" id="load">Cargando…</div>
@@ -1431,7 +1498,7 @@ function descargarB4() {
 // ---------- Registro por centro de costo (rol Supervisor de la guía, anexo A-4) ----------
 var REG = { 'EN REGISTRO': ['info', 'En registro'], 'ENVIADO': ['warn', 'Enviado a OPP'], 'OBSERVADO': ['bad', 'Observado'], 'VALIDADO': ['ok', 'Validado'], 'CERRADO': ['neu', 'Cerrado'] };
 function chipReg(e) { var x = REG[e] || REG['EN REGISTRO']; return '<span class="chip ' + x[0] + '">' + x[1] + '</span>'; }
-function regEditable() { var e = (S.data.registro || {}).estado || 'EN REGISTRO'; return S.sesion.rol === 'OPP' || e === 'EN REGISTRO' || e === 'OBSERVADO'; }
+function regEditable() { if (consultaPoi()) return false; var e = (S.data.registro || {}).estado || 'EN REGISTRO'; return S.sesion.rol === 'OPP' || e === 'EN REGISTRO' || e === 'OBSERVADO'; }
 function registroHtml() {
   var g = S.data.registro; if (!g) return '';
   var opp = S.sesion.rol === 'OPP', e = g.estado, inc = aosVis().filter(function (a) { return !estadoAo(a).ok; }).length;
@@ -1443,7 +1510,7 @@ function registroHtml() {
     'CERRADO': (opp ? 'Registro cerrado. ' : 'El registro está cerrado. ') + (g.observacion ? '(' + g.observacion + ')' : '')
   }[e] || '';
   var bt = [];
-  if (!opp && (e === 'EN REGISTRO' || e === 'OBSERVADO')) bt.push('<button class="btn" type="button" data-rg="enviar">Enviar a OPP para validación</button>');
+  if (!opp && !consultaPoi() && (e === 'EN REGISTRO' || e === 'OBSERVADO')) bt.push('<button class="btn" type="button" data-rg="enviar">Enviar a OPP para validación</button>');
   if (opp) {
     if (e === 'ENVIADO') bt.push('<button class="btn" type="button" data-rg="validar">Validar</button>');
     if (e === 'ENVIADO' || e === 'VALIDADO') bt.push('<button class="btn sec" type="button" data-rg="observar">Observar</button>');
@@ -1987,16 +2054,16 @@ function importarBulk() {
   sig();
 }
 function soloLectura() {
-  var ro = S.periodo && S.periodo.estado === 'CERRADO', bn = $('roBan');
+  var con = consultaPoi(), ro = con || (S.periodo && S.periodo.estado === 'CERRADO'), bn = $('roBan');
   if (!bn) { bn = document.createElement('div'); bn.id = 'roBan'; bn.className = 'panel'; bn.style.cssText = 'background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:500'; $('app').querySelector('main').insertBefore(bn, $('app').querySelector('main').firstChild); }
   bn.classList.toggle('hidden', !ro);
-  bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
+  bn.textContent = con ? POIAcceso.ROL[rolPoi().rol].replace(' (consulta)', '') + ': solo consulta' + (S.data.sf_confirma ? ', y confirmas el sec_func de las metas nuevas' : '') + '.' : ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
   if (ro) document.querySelectorAll('.bSave, .bMetaN, .bCod, .bDelN, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
 var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep'], ['guia', 'tGuia']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
 document.querySelectorAll('.subt button').forEach(function (b) {
-  b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); $(x.dataset.s).classList.toggle('hidden', x !== b); }); };
+  b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); $(x.dataset.s).classList.toggle('hidden', x !== b); }); if (b.dataset.s === 'sAcc') pintarAcc(); };
 });
 function menuModulos(abre) { $('app').dataset.menuAbierto = String(abre); $('bMenuModulos').setAttribute('aria-expanded', String(abre)); }
 function cerrarMenuModulos() { if ($('app').dataset.menuAbierto === 'true') { menuModulos(false); $('poiContenido').focus({ preventScroll: true }); } }
@@ -2016,12 +2083,147 @@ document.querySelectorAll('nav button[data-t]').forEach(function (b) {
   };
 });
 
+/* Rol de la cuenta (71_roles_acceso.sql). La base decide los permisos; aquí solo se ordena la pantalla. Sin rol asignado, todo sigue como siempre. */
+function rolPoi() { return (S.data && S.data.roles) || {}; }
+function consultaPoi() { return rolPoi().consulta === true; }
+function pintarAcc() { if (rolPoi().revisa) POIAcceso.pintar($('accBox'), function () { return !!S.token && rolPoi().revisa === true; }); }
+/* Solicitud de acceso: registro de la persona (sin sesión) y revisión de la OPP. Los permisos se repiten en la base (acceso_revisar). */
+var POIAcceso = (function () {
+  'use strict';
+  var FUN = { UNIDAD: 'Registro la información de mi unidad', JEFE_UO: 'Jefatura de la unidad (consulta)', SEC_UP: 'Sectorista de UP', ASIS_UP: 'Asistente de UP (prepara la revisión)', JEFE_UP: 'Jefatura de UP', SEC_UPO: 'Sectorista de UPO', ASIS_UPO: 'Asistente de UPO (prepara la revisión)', JEFE_UPO: 'Jefatura de UPO', JEFE_OPP: 'Jefatura de la OPP' };
+  var ROL = Object.assign({}, FUN, { UNIDAD: 'Unidad (registra)', JEFE_UO: 'Jefatura de unidad (consulta)', ADMIN: 'Administrador principal', ADMIN2: 'Administrador 2 (suplente)' });
+  var EXTRA = { UP: ['SEC_UP', 'ASIS_UP', 'JEFE_UP'], UPO: ['SEC_UPO', 'ASIS_UPO', 'JEFE_UPO'], OPP: ['JEFE_OPP'] }, turno = 0, aviso = '', principal = false;
+  function sector(r) { return ['SEC_UP', 'SEC_UPO', 'ASIS_UP', 'ASIS_UPO'].includes(r); }
+  function revisa() { return rolPoi().revisa === true; }
+  function opciones(l, v) { return l.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); }
+
+  // ---------- Formulario en la pantalla de ingreso ----------
+  function funciones() {
+    var cc = $('acCentro').value, f = $('acFuncion'), v = f.value, l = ['UNIDAD', 'JEFE_UO'].concat(EXTRA[cc] || []);
+    f.innerHTML = '<option value="">Elige</option>' + opciones(l.map(function (k) { return [k, FUN[k]]; }), v);
+  }
+  function limpiarError() { $('acMsg').textContent = ''; $('fAcceso').querySelectorAll('[aria-invalid]').forEach(function (e) { e.removeAttribute('aria-invalid'); }); }
+  function error(id, t) { $('acMsg').textContent = t; if (id) { $(id).setAttribute('aria-invalid', 'true'); $(id).focus(); } return false; }
+  function mostrar(si) {
+    $('fLogin').classList.toggle('hidden', si); $('fAcceso').classList.toggle('hidden', !si);
+    $('acListo').classList.add('hidden'); $('acCampos').classList.remove('hidden'); limpiarError();
+    if (!si) { $('fAcceso').reset(); $('lu').focus(); return; }
+    funciones(); $('acNombres').focus();
+    if ($('acCentro').options.length > 1) return;
+    api('solicitarAcceso', { op: 'centros' }).then(function (j) {
+      if (!j.ok) return error('', j.error || 'No se pudo cargar la lista de centros de costo.');
+      $('acCentro').innerHTML = '<option value="">Elige</option>' + opciones(j.centros.map(function (c) { return [c, c]; }), '');
+    }).catch(function () { error('', 'Sin conexión con el servidor. Vuelve a abrir el formulario.'); });
+  }
+  function valido(b) {
+    if (b.nombres.length < 2) return error('acNombres', 'Escribe tus nombres.');
+    if (b.apellidos.length < 2) return error('acApellidos', 'Escribe tus apellidos.');
+    if (!/^\d{8,9}$/.test(b.dni)) return error('acDni', 'El DNI debe tener 8 dígitos (9 si es carné de extranjería).');
+    if (!b.centro) return error('acCentro', 'Elige tu centro de costo.');
+    if (!b.condicion) return error('acCondicion', 'Elige tu condición laboral.');
+    if (!b.funcion) return error('acFuncion', 'Elige tu función en el POI.');
+    if (b.correo && !/^[a-z0-9][a-z0-9._-]*@atu\.gob\.pe$/i.test(b.correo)) return error('acCorreo', 'El correo institucional debe terminar en @atu.gob.pe. Si no tienes, déjalo vacío.');
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(b.correo_personal) || b.correo_personal.toLowerCase() === b.correo.toLowerCase()) return error('acPersonal', 'Escribe un correo personal válido, distinto del institucional.');
+    if (!/^9\d{8}$/.test(b.celular)) return error('acCelular', 'El celular debe tener 9 dígitos y empezar con 9.');
+    if (b.clave.length < 10 || !b.clave.trim() || b.clave.indexOf(b.dni) >= 0) return error('acClave', 'La contraseña debe tener al menos 10 caracteres y no incluir tu DNI.');
+    if (b.clave !== $('acRepite').value) return error('acRepite', 'Las contraseñas no coinciden.');
+    if (!b.acepta) return error('acAcepta', 'Marca la casilla sobre el uso de tus datos.');
+    return true;
+  }
+  function enviar(ev) {
+    ev.preventDefault(); limpiarError();
+    var v = function (id) { return $(id).value.trim().replace(/\s+/g, ' '); }, boton = $('acEnviar');
+    if (boton.disabled) return;
+    var b = { nombres: v('acNombres'), apellidos: v('acApellidos'), dni: v('acDni'), centro: v('acCentro'), condicion: v('acCondicion'), funcion: v('acFuncion'), correo: v('acCorreo'), correo_personal: v('acPersonal'), celular: v('acCelular').replace(/\s/g, ''), clave: $('acClave').value, acepta: $('acAcepta').checked };
+    if (!valido(b)) return;
+    boton.disabled = true;
+    return api('solicitarAcceso', b).then(function (j) {
+      if (!j.ok) return error('', j.error || 'No se pudo enviar la solicitud.');
+      $('fAcceso').reset(); $('acCampos').classList.add('hidden'); $('acListo').classList.remove('hidden');
+      $('acListoTxt').textContent = 'Tu solicitud ' + j.numero + ' llegó a la OPP. Cuando la apruebe, ingresa con ' + (b.correo || b.correo_personal).toLowerCase() + ' y la contraseña que creaste. Si ingresas antes, verás el estado de tu solicitud.';
+      $('acListo').focus();
+    }).catch(function () { error('', 'Sin conexión con el servidor. Tu solicitud no se confirmó.'); }).then(function () { boton.disabled = false; });
+  }
+  function conectar() {
+    if (!$('fAcceso')) return;
+    $('bAcceso').onclick = function () { mostrar(true); };
+    $('acVolver').onclick = $('acListoVolver').onclick = function () { mostrar(false); };
+    $('acCentro').onchange = funciones; $('fAcceso').onsubmit = enviar;
+  }
+
+  // ---------- Revisión en la Bandeja ----------
+  function rolesDe(x) {
+    if (rolPoi().rol !== 'ADMIN') return ['UNIDAD', 'JEFE_UO'];
+    return ['UNIDAD', 'JEFE_UO', 'SEC_UP', 'SEC_UPO', 'ASIS_UP', 'ASIS_UPO', 'JEFE_UP', 'JEFE_UPO', 'JEFE_OPP'].concat(principal ? ['ADMIN2'] : []);
+  }
+  function dato(t, v) { return '<div><dt>' + t + '</dt><dd>' + esc(v || '—') + '</dd></div>'; }
+  function ambito(x) { return sector(x.rol) || ['UNIDAD', 'JEFE_UO'].includes(x.rol) ? (x.centros || []).join(', ') : 'Todas las unidades'; }
+  function ficha(x) {
+    var pend = x.estado === 'PENDIENTE', cs = rolPoi().centros || [];
+    return '<li class="acc-f" data-acc="' + esc(x.numero) + '"><div class="acc-t"><strong>' + esc(x.nombres + ' ' + x.apellidos) + '</strong><span class="hint">' + esc(x.numero) + ' · ' + esc(x.fecha) + '</span>' +
+      (pend ? '' : '<span class="chip ' + (x.estado === 'APROBADA' ? 'ok">Aprobada' : 'neu">No aprobada') + '</span>') + '</div>' +
+      '<dl>' + dato('DNI', x.dni) + dato('Centro de costo', x.cc) + dato('Condición laboral', x.condicion) + dato('Función que pide', FUN[x.funcion]) + dato('Correo institucional', x.correo === x.correo_personal ? 'No tiene' : x.correo) + dato('Correo personal', x.correo_personal) + dato('Celular', x.celular) + dato('Usuario para ingresar', x.correo) +
+      (pend ? '' : dato('Atendió', (x.por || '') + ' · ' + (x.resuelto || '')) + (x.estado === 'APROBADA' ? dato('Rol otorgado', ROL[x.rol]) + dato('Centros con acceso', ambito(x)) : dato('Motivo', x.motivo))) + '</dl>' +
+      (!pend ? '' : '<div class="acc-d"><label>Rol<select class="inp" data-acc-rol>' + opciones(rolesDe(x).map(function (r) { return [r, ROL[r]]; }), x.funcion) + '</select></label>' +
+        '<label data-acc-uno>Centro de costo<select class="inp" data-acc-cc>' + opciones(cs.map(function (c) { return [c, c]; }), x.cc) + '</select></label>' +
+        '<fieldset data-acc-varios class="hidden"><legend>Centros de costo que atiende</legend><button class="btn sec sm" type="button" data-acc-todos>Marcar todos</button>' + cs.map(function (c) { return '<label><input type="checkbox" value="' + esc(c) + '"> ' + esc(c) + '</label>'; }).join('') + '</fieldset>' +
+        '<div class="acts"><button class="btn sm" type="button" data-acc-ok>Aprobar</button><button class="btn sec sm" type="button" data-acc-no>No aprobar</button><span class="msg" role="status"></span></div></div>') + '</li>';
+  }
+  function enlazar(li, x, host, vigente, base) {
+    var rol = li.querySelector('[data-acc-rol]'), cc = li.querySelector('[data-acc-cc]'), msg = li.querySelector('.msg'), bs = li.querySelectorAll('.acts button');
+    var ajustar = function () { li.querySelector('[data-acc-uno]').classList.toggle('hidden', !['UNIDAD', 'JEFE_UO'].includes(rol.value)); li.querySelector('[data-acc-varios]').classList.toggle('hidden', !sector(rol.value)); };
+    var mandar = function (b, listo) {
+      bs.forEach(function (e) { e.disabled = true; }); msg.className = 'msg'; msg.textContent = 'Guardando…';
+      return api('accesoSolicitudes', Object.assign({ numero: x.numero }, b)).then(function (j) {
+        if (!vigente()) return;
+        if (!j.ok) { msg.className = 'msg bad'; msg.textContent = j.error || 'No se confirmó el cambio.'; bs.forEach(function (e) { e.disabled = false; }); return; }
+        aviso = listo; S.data.alertasPoi = null; return pintar(host, base);
+      }).catch(function () { if (vigente()) { msg.className = 'msg bad'; msg.textContent = 'No se confirmó el cambio. Actualiza antes de reintentar.'; bs.forEach(function (e) { e.disabled = false; }); } });
+    };
+    ajustar(); rol.onchange = ajustar;
+    li.querySelector('[data-acc-todos]').onclick = function () {
+      var c = Array.from(li.querySelectorAll('[data-acc-varios] input')), si = c.some(function (e) { return !e.checked; });
+      c.forEach(function (e) { e.checked = si; }); this.textContent = si ? 'Quitar todos' : 'Marcar todos';
+    };
+    bs[0].onclick = function () {
+      var varios = Array.from(li.querySelectorAll('[data-acc-varios] input:checked'), function (e) { return e.value; }), uno = ['UNIDAD', 'JEFE_UO'].includes(rol.value);
+      if (sector(rol.value) && !varios.length) { msg.className = 'msg bad'; msg.textContent = 'Marca los centros de costo que atiende.'; return; }
+      var donde = uno ? cc.value : sector(rol.value) ? varios.join(', ') : 'todas las unidades';
+      if (!confirm('¿Dar acceso a ' + x.nombres + ' ' + x.apellidos + '?\n\nRol: ' + ROL[rol.value] + '\nCentro de costo: ' + donde)) return;
+      return mandar({ op: 'aprobar', rol: rol.value, centro: uno ? cc.value : x.cc, centros: sector(rol.value) ? varios : [] }, 'Acceso activo para ' + x.nombres + ' ' + x.apellidos + '. El portal no envía correos: avísale que ya puede ingresar con ' + x.correo + '.');
+    };
+    bs[1].onclick = function () {
+      var m = prompt('Motivo para ' + x.nombres + ' ' + x.apellidos + ' (lo verá al intentar ingresar):', '');
+      if (m === null) return;
+      if (m.trim().length < 10) { msg.className = 'msg bad'; msg.textContent = 'Escribe el motivo (mínimo 10 caracteres).'; return; }
+      return mandar({ op: 'noAprobar', motivo: m.trim() }, 'La solicitud ' + x.numero + ' no fue aprobada.');
+    };
+  }
+  function pintar(host, vigente) {
+    var t = ++turno, ok = function () { return t === turno && vigente(); }, txt = aviso; aviso = '';
+    host.innerHTML = '<h2>Solicitudes de acceso al POI</h2><p class="hint">Confirma con la jefatura de la unidad que la persona trabaja ahí antes de aprobar.' + (rolPoi().rol === 'ADMIN' ? '' : ' Los accesos de UP, UPO y OPP los aprueba el administrador.') + '</p>' + (txt ? '<p class="acc-ok" role="status">' + esc(txt) + '</p>' : '') + '<div data-acc-l><p class="empty">Consultando solicitudes…</p></div>';
+    var l = host.querySelector('[data-acc-l]');
+    return api('accesoSolicitudes', { op: 'listar' }).then(function (j) {
+      if (!ok()) return;
+      if (!j.ok) { l.innerHTML = '<p class="empty">' + esc(j.error || 'No se pudieron consultar las solicitudes.') + '</p>'; return; }
+      principal = j.principal === true;
+      var p = j.solicitudes.filter(function (x) { return x.estado === 'PENDIENTE'; }), a = j.solicitudes.filter(function (x) { return x.estado !== 'PENDIENTE'; });
+      l.innerHTML = '<h3>Por atender (' + fmt(p.length) + ')</h3>' + (p.length ? '<ul class="acc-l">' + p.map(ficha).join('') + '</ul>' : '<p class="empty">No hay solicitudes pendientes.</p>') +
+        (a.length ? '<details><summary>Atendidas (' + fmt(a.length) + ')</summary><ul class="acc-l">' + a.map(ficha).join('') + '</ul></details>' : '');
+      p.forEach(function (x) { enlazar(l.querySelector('[data-acc="' + x.numero + '"]'), x, host, ok, vigente); });
+    }).catch(function () { if (ok()) l.innerHTML = '<p class="empty">Sin conexión. No se pudieron consultar las solicitudes.</p>'; });
+  }
+  return { conectar: conectar, revisa: revisa, pintar: pintar, ROL: ROL };
+})();
+POIAcceso.conectar();
+
 /* Alertas del día en Inicio. Reglas calculadas en la base (alertas_poi): solo lectura, sin IA y sin datos personales. */
 var POIAlertas = (function () {
   'use strict';
   var GRUPOS = [['sol', 'Solicitudes'], ['prg', 'Programación']];
   // clave: [grupo, título, qué significa, quién atiende, botón, destino, columna del monto]
   var R = {
+    acceso: ['sol', 'Solicitudes de acceso por atender', 'Personas que piden una cuenta para el POI.', 'OPP', 'Abrir solicitudes', 'sAcc'],
     cert_derivar: ['sol', 'Certificaciones por derivar a OPP', 'Todavía no salen de la oficina que las revisa.', 'OA, UA u OGRH', 'Abrir certificaciones', 'sCert', 'Monto'],
     cert_revisar: ['sol', 'Certificaciones por atender', 'Ya fueron derivadas y esperan respuesta.', 'OPP', 'Abrir certificaciones', 'sCert', 'Monto'],
     cert_obs: ['sol', 'Certificaciones observadas', 'Corregir y enviar de nuevo. El aviso dura 15 días.', 'Unidad solicitante', 'Abrir certificaciones', 'sCert', 'Monto'],
@@ -2043,7 +2245,7 @@ var POIAlertas = (function () {
     return ix;
   }
   function ir(d) {
-    if (d === 'sCert' || d === 'sNmp') { irTab('nmp'); var b = document.querySelector('[data-s="' + d + '"]'); if (b) b.click(); } else irTab(d);
+    if (d === 'sCert' || d === 'sNmp' || d === 'sAcc') { irTab('nmp'); var b = document.querySelector('[data-s="' + d + '"]'); if (b) b.click(); } else irTab(d);
   }
   function detalle(x) {
     var r = R[x.k], c = { m: !!r[6] && x.l.some(function (a) { return a.m != null; }), d: x.l.some(function (a) { return a.d != null; }), t: x.l.some(function (a) { return a.t; }) };
@@ -2322,6 +2524,13 @@ var GuiaPOI = (() => {
         ['Revisa los recursos, la cuantía y la justificación.',''],
         ['Usa «Aprobar» u «Observar».','[data-cn]']],
       ir:['nmp','sCert'], rel:['aquien','rnota']},
+    racceso: {t:'rev', q:'¿Cómo doy acceso a una persona?', k:'usuario cuenta solicitud registro aprobar rol permiso', solo:'a',
+      r:'La persona llena «Solicitar acceso» en la pantalla de ingreso y tú la apruebas en la Bandeja.',
+      p:[['En la Bandeja, entra a «Solicitudes de acceso».','[data-s="sAcc"]'],
+        ['Confirma con la jefatura de la unidad que la persona trabaja ahí.',''],
+        ['Revisa el rol y el centro de costo, y presiona «Aprobar».','[data-acc-ok]'],
+        ['Avísale: el portal no envía correos.','']],
+      n:'Los accesos de UP, UPO y OPP los aprueba el administrador. Para cambiar un permiso después, usa «Usuarios».', ir:['nmp','sAcc'], rel:['clave']},
 
     excel: {t:'xls', q:'¿Cómo descargo mi programación en Excel?', k:'bajar exportar pa formato reporte',
       r:'Cada actividad tiene su propio archivo con las hojas PA 1, PA 2 y PA 3.',
@@ -2374,9 +2583,9 @@ var GuiaPOI = (() => {
     return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
   }
   const unidad = () => S.sesion?.rol !== 'OPP';
-  const visible = it => !it.solo || (it.solo === 'u') === unidad() || (it.solo === 'u' && !unidad());
+  const visible = it => it.solo === 'a' ? rolPoi().revisa === true : !it.solo || (it.solo === 'u') === unidad() || (it.solo === 'u' && !unidad());
   const lista = tema => Object.entries(ITEMS).filter(([, it]) => visible(it) && (!tema || it.t === tema)).map(([id]) => id);
-  const temas = () => { const v = TEMAS.filter(([t]) => t === 'glo' || lista(t).length); return unidad() ? v : v.filter(t => t[0] === 'rev').concat(v.filter(t => t[0] !== 'rev')); };
+  const temas = () => { const v = TEMAS.filter(([t]) => t === 'glo' || lista(t).length); return unidad() && !rolPoi().revisa ? v : v.filter(t => t[0] === 'rev').concat(v.filter(t => t[0] !== 'rev')); };
   function puntos(q, it) {
     const ws = palabras(q).filter(w => !RUIDO.has(w) && w.length > 1).map(raiz); if (!ws.length) return 0;
     const campos = [[palabras(anio(it.q)).map(raiz), 5], [palabras(it.k).map(raiz), 4], [palabras([it.r, (it.p || []).map(x => x[0]).join(' '), (it.l || []).join(' '), it.n].join(' ')).map(raiz), 1]];
@@ -2692,7 +2901,12 @@ function cargar() {
     if (j.sesion.rol === 'OPP') {
       sel.classList.remove('hidden');
       sel.innerHTML = '<option value="">Todas las unidades</option>' + j.centros.map(function (c) { return '<option' + (c === S.cc ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
+    } else {
+      var misCc = rolPoi().centros || []; sel.classList.toggle('hidden', misCc.length < 2);
+      sel.innerHTML = misCc.map(function (c) { return '<option' + (c === S.cc ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
     }
+    $('app').classList.toggle('consulta', consultaPoi()); $('bAccTab').classList.toggle('hidden', !rolPoi().revisa);
+    if (!$('sAcc').classList.contains('hidden')) { if (rolPoi().revisa) pintarAcc(); else document.querySelector('[data-s="sNmp"]').click(); }
     ['bExp', 'bUsr'].forEach(function (k) { $(k).classList.toggle('hidden', j.sesion.rol !== 'OPP'); });
     pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); pintarAltas(); soloLectura();
     if (!$('tHist').classList.contains('hidden')) cargarHist(false);
@@ -5244,6 +5458,10 @@ function pintarCert() {
       (otras.length ? '<div class="panel"><h2>Solicitudes resueltas</h2><div class="lst">' + otras.map(function (c) { return certItemHtml(c, false); }).join('') + '</div></div>' : '');
     enlazarCertLista(box); return;
   }
+  if (consultaPoi()) {
+    box.innerHTML = '<div class="panel"><h2>Solicitudes de ' + esc(S.cc) + '</h2><div class="lst">' + ((S.data.cert || []).length ? S.data.cert.map(function (c) { return certItemHtml(c, false); }).join('') : '<p class="empty">Aún no hay solicitudes.</p>') + '</div></div>';
+    enlazarCertLista(box); return;
+  }
   certCargar(); locOrdenar();
   var recs = recsCert(), ro = S.periodo && S.periodo.estado === 'CERRADO';
   var opcs = function (sel) { return '<option value="">Recurso del PA 3…</option>' + recs.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === sel ? ' selected' : '') + '>' + esc(codRec(r) + ' · ' + r.nombre) + '</option>'; }).join(''); };
@@ -6156,27 +6374,63 @@ function pintarRep() {
   $('tRep').querySelectorAll('[data-r]').forEach(function (b) { var x = b.dataset.r.split('.'); b.onclick = function () { REP[x[0]][1][x[1]][3](b); }; });
 }
 
-// ---------- Cabecera: panel general y usuarios (OPP) ----------
+// ---------- Cabecera: usuarios y roles (OPP) ----------
+var ROL_UNO = ['UNIDAD', 'JEFE_UO'], ROL_VARIOS = ['SEC_UP', 'SEC_UPO', 'ASIS_UP', 'ASIS_UPO'];
+function rolNom(r) { return POIAcceso.ROL[r] || r; }
 function pintarUsuarios() {
-  var q = norm($('uQ').value), l = (S.usuarios || []).filter(function (u) { return !q || norm(u.usuario + ' ' + u.nombre + ' ' + u.cc + ' ' + u.organo).indexOf(q) >= 0; });
+  var con = S.usrRoles, q = norm($('uQ').value), fr = con ? $('uRol').value : '';
+  var l = (S.usuarios || []).filter(function (u) { return (!fr || u.rol === fr) && (!q || norm([u.usuario, u.nombre, u.cc, u.organo, (u.centros || []).join(' ')].join(' ')).indexOf(q) >= 0); });
   $('uSub').textContent = (S.usuarios || []).length + ' usuarios · ' + (S.usuarios || []).filter(function (u) { return u.activo; }).length + ' activos';
   $('uList').innerHTML = l.length ? l.map(function (u) {
-    return '<tr><td class="l mono">' + esc(u.usuario) + '</td><td class="l">' + esc(u.nombre) + '</td><td>' + esc(u.cc || '—') + '</td><td>' + esc(u.rol) + '</td>' +
+    var cs = con ? (ROL_UNO.concat(ROL_VARIOS).indexOf(u.rol) >= 0 ? (u.centros || []).join(', ') : u.rol === 'SIN ASIGNAR' ? '' : 'Todos') : u.cc;
+    return '<tr><td class="l mono">' + esc(u.usuario) + '</td><td class="l">' + esc(u.nombre) + '</td><td class="l">' + esc(cs || '—') + '</td><td class="l">' + esc(con ? rolNom(u.rol) : u.rol) + '</td>' +
       '<td>' + (u.activo ? '<span class="chip ok">Activo</span>' : '<span class="chip neu">Inactivo</span>') + '</td><td>' + esc(u.creado || '') + '</td>' +
-      '<td><button class="btn sec sm" type="button" data-u="' + esc(u.usuario) + '">Restablecer contraseña</button></td></tr>';
+      '<td>' + (con ? '<button class="btn sec sm" type="button" data-ur="' + esc(u.usuario) + '">Editar permisos</button> ' : '') + '<button class="btn sec sm" type="button" data-u="' + esc(u.usuario) + '">Restablecer contraseña</button></td></tr>';
   }).join('') : '<tr><td class="l" colspan="7" style="color:var(--mut)">Ningún usuario coincide.</td></tr>';
   $('uList').querySelectorAll('button[data-u]').forEach(function (b) {
     b.onclick = function () { $('dlgUsr').classList.add('hidden'); $('bClave').onclick(); $('rU').value = b.dataset.u; $('rN').focus(); };
   });
+  $('uList').querySelectorAll('button[data-ur]').forEach(function (b) { b.onclick = function () { editarRol(b.dataset.ur); }; });
+}
+function rolOpciones(l) { return l.map(function (r) { return '<option value="' + r + '">' + esc(rolNom(r)) + '</option>'; }).join(''); }
+function editarRol(cta) {
+  var u = (S.usuarios || []).find(function (x) { return x.usuario === cta; }); if (!u) return;
+  var l = Object.keys(POIAcceso.ROL).filter(function (r) { return rolPoi().principal || (r !== 'ADMIN' && r !== 'ADMIN2') || r === u.rol; });
+  $('formRol').dataset.u = cta; $('rolTit').textContent = 'Permisos de ' + (u.nombre || cta);
+  $('rolNota').textContent = 'Usuario: ' + cta + (u.persona ? '' : ' · cuenta de la unidad, puede usarla más de una persona') + '. Al guardar, deberá volver a ingresar.';
+  $('rolSel').innerHTML = rolOpciones(l); $('rolSel').value = l.indexOf(u.rol) >= 0 ? u.rol : 'UNIDAD';
+  $('rolCcs').innerHTML = '<legend>Centros de costo</legend>' + (S.usrCcs || []).map(function (c) { return '<label><input type="checkbox" value="' + esc(c) + '"' + ((u.centros || []).indexOf(c) >= 0 ? ' checked' : '') + '> ' + esc(c) + '</label>'; }).join('');
+  $('rolAct').checked = u.activo; $('rolMsg').textContent = ''; $('rolSel').onchange(); $('formRol').classList.remove('hidden'); $('rolSel').focus();
+}
+$('rolSel').onchange = function () { $('rolCcs').classList.toggle('hidden', ROL_UNO.concat(ROL_VARIOS).indexOf(this.value) < 0); };
+$('rolCcs').onchange = function (ev) { if (ROL_UNO.indexOf($('rolSel').value) >= 0 && ev.target.checked) this.querySelectorAll('input').forEach(function (x) { if (x !== ev.target) x.checked = false; }); };
+$('bRolX').onclick = function () { $('formRol').classList.add('hidden'); };
+$('formRol').onsubmit = function (ev) {
+  ev.preventDefault();
+  var r = $('rolSel').value, m = $('rolMsg'), cta = this.dataset.u, u = S.usuarios.find(function (x) { return x.usuario === cta; });
+  var cs = ROL_UNO.concat(ROL_VARIOS).indexOf(r) < 0 ? [] : Array.from($('rolCcs').querySelectorAll('input:checked'), function (x) { return x.value; });
+  m.className = 'msg bad';
+  if (ROL_UNO.indexOf(r) >= 0 && cs.length !== 1) { m.textContent = 'Marca un solo centro de costo.'; return; }
+  if (ROL_VARIOS.indexOf(r) >= 0 && !cs.length) { m.textContent = 'Marca los centros de costo que atiende.'; return; }
+  if (u.activo && !$('rolAct').checked && !confirm('¿Desactivar la cuenta ' + cta + '? Ya no podrá ingresar al portal.')) return;
+  $('bRolOk').disabled = true; m.className = 'msg'; m.textContent = 'Guardando…';
+  api('guardarRol', { usuario: cta, rol: r, centros: cs, activo: $('rolAct').checked }).then(function (j) {
+    if (!j.ok) { m.className = 'msg bad'; m.textContent = j.error || 'No se guardaron los permisos.'; return; }
+    $('formRol').classList.add('hidden'); return cargarUsuarios();
+  }).catch(function () { m.className = 'msg bad'; m.textContent = 'No se confirmó el guardado. Vuelve a abrir la lista antes de repetirlo.'; }).then(function () { $('bRolOk').disabled = false; });
+};
+function cargarUsuarios() {
+  return api('usuarios').then(function (j) {
+    if (!j.ok) { $('uSub').textContent = j.error || 'No se pudo cargar.'; return; }
+    S.usuarios = j.usuarios; S.usrRoles = j.roles === true; S.usrCcs = j.centros || [];
+    $('uRol').classList.toggle('hidden', !S.usrRoles); pintarUsuarios();
+  }).catch(function () { $('uSub').textContent = 'Sin conexión.'; });
 }
 $('bUsr').onclick = function () {
-  $('dlgUsr').classList.remove('hidden'); $('uQ').value = ''; $('uSub').textContent = 'Cargando…'; $('uList').innerHTML = '';
-  api('usuarios').then(function (j) {
-    if (!j.ok) { $('uSub').textContent = j.error || 'No se pudo cargar.'; return; }
-    S.usuarios = j.usuarios; pintarUsuarios();
-  }).catch(function () { $('uSub').textContent = 'Sin conexión.'; });
+  $('formRol').classList.add('hidden'); $('uRol').innerHTML = '<option value="">Todos los roles</option>' + rolOpciones(Object.keys(POIAcceso.ROL));
+  $('dlgUsr').classList.remove('hidden'); $('uQ').value = ''; $('uSub').textContent = 'Cargando…'; $('uList').innerHTML = ''; cargarUsuarios();
 };
-$('uQ').oninput = pintarUsuarios;
+$('uQ').oninput = $('uRol').onchange = pintarUsuarios;
 $('bUsrX').onclick = function () { $('dlgUsr').classList.add('hidden'); };
 
 // ---------- Contraseñas ----------
