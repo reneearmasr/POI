@@ -737,7 +737,7 @@ table.pm-t{font-size:12.5px}
 .poi-inicio-kpi:not(.principal){background:#f8fbff}
 .poi-inicio-kpi.principal small{color:#eaf4ff}
 #poiMenu #bHist[aria-pressed="true"]{color:#0c3564;background:#e8f3ff;border:0;font-weight:700;box-shadow:inset 3px 0 0 #00a3e0}
-.prog-cab{display:flex;align-items:flex-start;gap:16px;margin-bottom:12px}.prog-cab .hint{flex:1;margin:0}.prog-cab .btn{flex:none;margin:0}#actN h3{margin-top:0}#actN .hint{margin:4px 0 0}#actN .aoi-err{color:var(--bad)}.cod-prov{display:flex;gap:8px;align-items:center}.cod-prov .inp{flex:1}.cod-prov .btn{flex:none;margin:0}@media(max-width:700px){.prog-cab{flex-direction:column;gap:8px}}
+.prog-cab{display:flex;align-items:flex-start;gap:16px;margin-bottom:12px}.prog-cab .hint{flex:1;margin:0}.prog-cab .btn{flex:none;margin:0}#actN h3{margin-top:0}#actN .hint{margin:4px 0 0}#actN .aoi-err{color:var(--bad)}.ao-h .sf-p{font-style:normal;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap}.sf-c{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.sf-c label,.sf-c .hint{margin:0}.sf-c .inp{width:90px;flex:none}.cod-prov{display:flex;gap:8px;align-items:center}.cod-prov .inp{flex:1}.cod-prov .btn{flex:none;margin:0}@media(max-width:700px){.prog-cab{flex-direction:column;gap:8px}}
 </style>
 </head>
 <body>
@@ -2109,7 +2109,8 @@ function tareasDe(id) { return S.data.tareas.filter(function (t) { return t.id_a
 function recursosDe(id) { return S.data.recursos.filter(function (r) { return r.id_ao === id && !r.eliminar && !r.demanda; }); }
 function demandaDe(id) { return S.data.recursos.filter(function (r) { return r.id_ao === id && !r.eliminar && r.demanda; }); }
 function partidasDe(id) { return S.data.partidas.filter(function (p) { return p.id_ao === id; }); }
-// Meta nueva (sec_func temporal N001…) sin partidas en la Ley: sus recursos son no priorizados, pero se programan en el PA 3 como los demás
+// Meta nueva (sec_func por confirmar) sin partidas en la Ley: sus recursos son no priorizados, pero se programan en el PA 3 como los demás
+function sfPend(a) { return !!a && (S.data.sf_pend || []).indexOf(a.id_ao) >= 0; }
 function sinTecho(a) { return !!a && !partidasDe(a.id_ao).length; }
 function normSinTecho(rs) { rs.forEach(function (r) { if (r.demanda && sinTecho(aoDe(r.id_ao))) { r.demanda = false; r.nt = true; } }); return rs; }
 function cmpCod(a, b) { var x = String(a).split('.'), y = String(b).split('.'); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (x[i] === undefined) return -1; if (y[i] === undefined) return 1; if (d) return d; } return 0; }
@@ -2603,7 +2604,7 @@ function cadenaHtml(aos) {
   aos.forEach(function (a) {
     var c = cadenaDe(a), k = c.map(function (p) { return p[1] || '—'; }).join('-'); if (!c.some(function (p) { return p[1]; })) return;
     if (!ix[k]) g.push(ix[k] = { k: k, c: c, sf: [] });
-    ix[k].sf.push(/^\d+$/.test(a.sec_func || '') ? a.sec_func : /^N/.test(a.sec_func || '') ? a.sec_func + ' (temporal)' : 'sin asignar');
+    ix[k].sf.push(/^\d+$/.test(a.sec_func || '') ? a.sec_func + (sfPend(a) ? ' (por confirmar)' : '') : 'sin asignar');
   });
   return g.map(function (x) {
     return '<details class="cfp"><summary title="Ver el nombre de cada código">Cadena funcional programática: <span class="cfp-c">' + esc(x.k) + '</span> · Sec_func ' + esc(x.sf.join(', ')) + '</summary><p>' +
@@ -2616,7 +2617,7 @@ function htmlAoi(x, aos) {
   var txt = function (cls, v) { return '<textarea class="inp ' + cls + '">' + esc(v || '') + '</textarea>'; };
   return '<div class="aoi-g" id="aoi-' + esc(x.codigo) + '"><div class="aoi-h"><div><span class="eyeb">' + esc(x.codigo) + ' · ' + aos.length + (aos.length === 1 ? ' meta' : ' metas') + '</span><h2>' + esc(x.nombre) + '</h2>' +
     '<p class="sub">' + esc([x.cod_oei, x.cod_aei].filter(Boolean).join(' · ')) + (x.cod_inversion ? ' · Inversión ' + esc(x.cod_inversion) : '') + ' · Financiera ' + YS[0] + ': <b class="num">S/ ' + fmt(tn) + '</b> de S/ ' + fmt(techo) + ' de techo · Física: <b class="num">' + fmt2(tf) + '</b> ' + esc(x.unidad_medida || '') + '</p>' + cadenaHtml(aos) + '</div>' +
-    '<div class="acts" style="margin:0"><button class="btn sec sm bMetaN" type="button" title="Crear una meta (sec_func temporal) en esta AOI. Sus recursos se registran con S/ 0 y reciben crédito con una nota de modificación">+ Meta nueva</button><button class="btn sec sm bPaXls" type="button">Descargar PA (Excel)</button></div></div>' +
+    '<div class="acts" style="margin:0"><button class="btn sec sm bMetaN" type="button" title="Crear una meta en esta AOI. Su sec_func se asigna solo y lo confirma Presupuesto (OPP). Sus recursos se registran con S/ 0 y reciben crédito con una nota de modificación">+ Meta nueva</button><button class="btn sec sm bPaXls" type="button">Descargar PA (Excel)</button></div></div>' +
     '<details class="pa1 pa1d"' + (S.paAbierto[x.codigo + '|1'] ? ' open' : '') + '><summary>PA 1 · Ficha de la actividad operativa o inversión</summary><div class="pa1-b">' +
     '<div class="grid2"><div><label>Código AOI</label>' + (/^AOI-N/.test(x.codigo) ? '<div class="cod-prov">' + inp('x-cod', '', 'AOI00171700016') + '<button class="btn sec sm bCod" type="button">Asignar código</button></div><p class="hint">' + esc(x.codigo) + ' es provisional. Escribe aquí el código que asigne CEPLAN.</p>' : '<input class="inp" value="' + esc(x.codigo) + '" disabled>') + '</div><div><label>Actividad operativa o inversión</label>' + inp('x-nom', x.nombre) + '</div>' +
     '<div><label>Descripción de la intervención</label>' + txt('x-desc', x.descripcion) + '</div><div><label>Beneficiarios</label>' + txt('x-ben', x.beneficiarios) + '</div>' +
@@ -2708,7 +2709,7 @@ function cajaAo(id) {
 }
 // Encabezado de la meta: código, sec_func, nombre, monto y estado
 function cabMeta(a, cls, extra) {
-  return '<div class="ao-h' + (cls ? ' ' + cls : '') + '"><span class="id">' + a.id_ao + '</span><span class="sf">Sec_func ' + esc(a.sec_func) + '</span><span class="nm">' + esc(a.nombre_ao || a.finalidad) + '</span>' + (sinTecho(a) ? '<span class="m"><span class="chip warn" title="Meta nueva: no tiene partidas en la Ley ' + YS[0] + '; sus recursos son no priorizados">Sin techo</span></span>' : '<span class="m num">S/ ' + fmt(apmA(a, YS[0])) + '</span>') + '<span class="st">' + chipAo(a) + '</span>' + (extra || '') + '</div>';
+  return '<div class="ao-h' + (cls ? ' ' + cls : '') + '"><span class="id">' + a.id_ao + '</span><span class="sf">Sec_func ' + esc(a.sec_func) + (sfPend(a) ? '<em class="sf-p" title="Número asignado automáticamente. Falta que lo confirme Presupuesto (OPP)">por confirmar</em>' : '') + '</span><span class="nm">' + esc(a.nombre_ao || a.finalidad) + '</span>' + (sinTecho(a) ? '<span class="m"><span class="chip warn" title="Meta nueva: no tiene partidas en la Ley ' + YS[0] + '; sus recursos son no priorizados">Sin techo</span></span>' : '<span class="m num">S/ ' + fmt(apmA(a, YS[0])) + '</span>') + '<span class="st">' + chipAo(a) + '</span>' + (extra || '') + '</div>';
 }
 // Programación por meses de una meta (primer año): física y financiera
 function mesesMetaHtml(a) {
@@ -2722,7 +2723,8 @@ function htmlAo(a, conPa) {
   // conPa: meta sin AOI, con su PA 2 y PA 3 dentro. Si no, es el encabezado de la meta dentro del PA 2 de su AOI y abre su ficha
   return '<div class="ao' + (conPa ? '' : ' ao-en-pa') + '" id="ao-' + a.id_ao + '">' + cabMeta(a, '', conPa ? '' : '<span class="fx">Ficha de la meta</span>') +
     '<div class="ao-b hidden">' +
-    '<div class="ctx"><div><b>OEI</b>' + esc(a.oei) + '</div><div><b>AEI</b>' + esc(a.aei) + '</div><div><b>' + (a.tipo === 'Inversiones' ? 'Inversión' : 'Producto') + '</b>' + esc(a.producto) + (a.cui ? ' · <b style="display:inline">CUI</b> ' + esc(a.cui) : '') + '</div><div><b>Actividad / acción</b>' + esc(a.actividad_efp) + '</div><div><b>Finalidad</b>' + esc(a.finalidad) + '</div><div><b>Sec_func temporal</b>' + esc(a.sec_func) + '</div></div>' +
+    '<div class="ctx"><div><b>OEI</b>' + esc(a.oei) + '</div><div><b>AEI</b>' + esc(a.aei) + '</div><div><b>' + (a.tipo === 'Inversiones' ? 'Inversión' : 'Producto') + '</b>' + esc(a.producto) + (a.cui ? ' · <b style="display:inline">CUI</b> ' + esc(a.cui) : '') + '</div><div><b>Actividad / acción</b>' + esc(a.actividad_efp) + '</div><div><b>Finalidad</b>' + esc(a.finalidad) + '</div><div><b>Sec_func</b>' + esc(a.sec_func) + (sfPend(a) ? ' (por confirmar)' : '') + '</div></div>' +
+    (sfPend(a) ? '<div class="sf-c">' + (S.data.sf_confirma ? '<label for="sf-' + a.id_ao + '">Sec_func según el SIAF</label><input class="inp" id="sf-' + a.id_ao + '" inputmode="numeric" maxlength="4" value="' + esc(a.sec_func) + '"><button class="btn sec sm bSf" type="button">Confirmar sec_func</button><span class="msg" role="status"></span>' : '<p class="hint">El sec_func ' + esc(a.sec_func) + ' se asignó automáticamente. Falta que lo confirme Presupuesto (OPP).</p>') + '</div>' : '') +
     (conPa ? cadenaHtml([a]) : '') + peiAoHtml(a) +
     '<h3>' + (a.aoi ? 'Meta (sec_func ' + esc(a.sec_func) + ')' : 'PA 1 · Ficha de la actividad operativa') + '</h3>' +
     '<label>Nombre de la meta en el PA 2</label><input class="inp f-nombre" value="' + esc(a.nombre_ao) + '">' +
@@ -2907,7 +2909,7 @@ function pintarActN() {
       '<div><label for="anAei">Acción estratégica institucional (AEI)</label><select class="inp" id="anAei" required><option value="">Elige la AEI…</option>' + ops + '</select></div>' +
       '<div><label for="anCad">Cadena funcional programática</label><select class="inp" id="anCad"><option value="">Por definir</option>' + cad.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('') + '</select><p class="hint">Se copia de las actividades de ' + esc(S.cc) + '. Si ninguna corresponde, déjala por definir.</p></div>' +
       '<div><label for="anCod">Código AOI de CEPLAN (si ya lo tiene)</label><input class="inp" id="anCod" maxlength="30" placeholder="AOI00171700016"><p class="hint">Sin código se usa uno provisional, que luego se reemplaza en el PA 1.</p></div></div>' +
-      '<p class="hint">Se crea con una meta de sec_func temporal y sin crédito en la Ley ' + YS[0] + '. Después completa su PA 1, agrega sus tareas y recursos con S/ 0 y solicita su crédito con una nota de modificación.</p>' +
+      '<p class="hint">Se crea con una meta sin crédito en la Ley ' + YS[0] + '. Su sec_func es automático: el siguiente al último del año, y queda por confirmar por Presupuesto (OPP). Después completa su PA 1, agrega sus tareas y recursos con S/ 0 y solicita su crédito con una nota de modificación.</p>' +
       '<div class="acts"><button class="btn" type="submit">Crear actividad</button><button class="btn sec" type="button" id="anNo">Cancelar</button><span class="msg" role="status"></span></div></form>';
     c.classList.remove('hidden'); b.setAttribute('aria-expanded', 'true'); $('anNom').focus();
     $('anNo').onclick = function () { pintarActN(); b.focus(); };
@@ -2934,13 +2936,13 @@ function codigoAoi(x, nuevo, btn) {
   }).catch(function () { btn.disabled = false; alert('Sin conexión: no se asignó el código.'); });
 }
 function codRecAo(sf, r) { return (sf ? sf + '.' : '') + (r.tarea || '?') + '.' + (r.num || '?'); }
-// Meta nueva (sec_func temporal) en una AOI, sin techo: sus recursos quedan como no priorizados (30_meta_nueva.sql)
+// Meta nueva (sec_func automático, por confirmar) en una AOI, sin techo: sus recursos quedan como no priorizados (30_meta_nueva.sql)
 function crearMeta(x, btn) {
   var nom = prompt('Nombre de la meta nueva (sec_func) en la AOI ' + x.codigo + ':', ''); if (nom == null) return; nom = nom.trim();
   if (!nom) { alert('Escribe el nombre de la meta.'); return; }
   var um = prompt('Unidad de medida de la meta:', x.unidad_medida || ''); if (um == null) return; um = um.trim();
   if (!um) { alert('Escribe la unidad de medida.'); return; }
-  if (!confirm('Se creará la meta «' + nom + '» con un sec_func temporal (N001, N002…).\n\nNo tiene crédito en la Ley ' + YS[0] + ': sus recursos se registran con S/ 0 y reciben crédito con una nota de modificación.\n\n¿Crear la meta?')) return;
+  if (!confirm('Se creará la meta «' + nom + '» con el sec_func siguiente al último del año. Queda por confirmar por Presupuesto (OPP).\n\nNo tiene crédito en la Ley ' + YS[0] + ': sus recursos se registran con S/ 0 y reciben crédito con una nota de modificación.\n\n¿Crear la meta?')) return;
   btn.disabled = true;
   api('crearMeta', { aoi: x.codigo, nombre: nom, unidad_medida: um }).then(function (j) {
     btn.disabled = false;
@@ -3047,8 +3049,20 @@ function enlazarTablas(a) {
     };
   });
 }
+function confirmarSf(a, inp, btn) {
+  var v = inp.value.trim(), m = btn.parentNode.querySelector('.msg');
+  if (!/^\d{1,4}$/.test(v) || !+v) { m.className = 'msg bad'; m.textContent = 'Escribe el número, por ejemplo 0202.'; return; }
+  v = v.padStart(4, '0');
+  if (!confirm('Se confirmará el sec_func ' + v + ' para «' + (a.nombre_ao || a.id_ao) + '».' + (v !== a.sec_func ? '\n\nReemplaza al ' + a.sec_func + ' en la meta, sus tareas, recursos y solicitudes.' : '') + '\n\nVerifica que coincida con el SIAF. Después ya no se podrá cambiar aquí.')) return;
+  btn.disabled = true; m.className = 'msg'; m.textContent = 'Confirmando…';
+  api('confirmarSecFunc', { id_ao: a.id_ao, sec_func: v }).then(function (j) {
+    if (!j.ok) { btn.disabled = false; m.className = 'msg bad'; m.textContent = j.error || 'No se pudo confirmar.'; return; }
+    cargar();
+  }).catch(function () { btn.disabled = false; m.className = 'msg bad'; m.textContent = 'Sin conexión: revisa si se confirmó antes de repetir.'; });
+}
 function enlazarAo(a) {
-  var box = cajaAo(a.id_ao), id = a.id_ao;
+  var box = cajaAo(a.id_ao), id = a.id_ao, bs = box.querySelector('.bSf');
+  if (bs) bs.onclick = function () { confirmarSf(a, box.querySelector('.sf-c .inp'), bs); };
   box.querySelector('.ao-h').onclick = function () { var b = box.querySelector('.ao-b'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) pintarAo(a); };
   box.querySelectorAll('.yrs button').forEach(function (b) { b.onclick = function () { S.anio[id] = b.dataset.y; pintarAo(a); }; });
   box.querySelector('.addT').onclick = function () {
