@@ -737,7 +737,7 @@ table.pm-t{font-size:12.5px}
 .poi-inicio-kpi:not(.principal){background:#f8fbff}
 .poi-inicio-kpi.principal small{color:#eaf4ff}
 #poiMenu #bHist[aria-pressed="true"]{color:#0c3564;background:#e8f3ff;border:0;font-weight:700;box-shadow:inset 3px 0 0 #00a3e0}
-.prog-cab{display:flex;align-items:flex-start;gap:16px;margin-bottom:12px}.prog-cab .hint{flex:1;margin:0}.prog-cab .btn{flex:none;margin:0}#actN h3{margin-top:0}#actN .hint{margin:4px 0 0}#actN .aoi-err{color:var(--bad)}.ao-h .sf-p{font-style:normal;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap}.sf-c{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.sf-c label,.sf-c .hint{margin:0}.sf-c .inp{width:90px;flex:none}.cod-prov{display:flex;gap:8px;align-items:center}.cod-prov .inp{flex:1}.cod-prov .btn{flex:none;margin:0}@media(max-width:700px){.prog-cab{flex-direction:column;gap:8px}}
+.prog-cab{display:flex;align-items:flex-start;gap:16px;margin-bottom:12px}.prog-cab .hint{flex:1;margin:0}.prog-cab .btn{flex:none;margin:0}#actN h3{margin-top:0}#actN .hint{margin:4px 0 0}#actN .aoi-err{color:var(--bad)}.ao-h .sf-p{font-style:normal;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap}.sf-c{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.sf-c label,.sf-c .hint{margin:0}.sf-c .inp{width:90px;flex:none}.btn.bDelN{color:var(--bad);border-color:var(--bad)}.cod-prov{display:flex;gap:8px;align-items:center}.cod-prov .inp{flex:1}.cod-prov .btn{flex:none;margin:0}@media(max-width:700px){.prog-cab{flex-direction:column;gap:8px}}
 </style>
 </head>
 <body>
@@ -972,7 +972,7 @@ $('fLogin').addEventListener('submit', function (ev) {
 $('bOut').onclick = function () { if (notaSucia() && !confirm('Tienes una nota de modificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; if (certSucia() && !confirm('Tienes una solicitud de certificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; salir(''); };
 $('selCc').onchange = function () { S.cc = this.value; cargar(); };
 $('selPer').onchange = function () { S.per = +this.value; S.anio = {}; cargar(); };
-var HACC = { guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación' };
+var HACC = { crearActividad: 'Creó una actividad operativa', crearMeta: 'Creó una meta', codigoAOI: 'Asignó un código AOI', confirmarSecFunc: 'Confirmó un sec_func', eliminarNueva: 'Eliminó una actividad o meta nueva', guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación' };
 var HCOLS = ['Fecha', 'Usuario', 'Acción', 'Origen', 'Centro de costo', 'Actividad', 'Sección', 'Registro', 'Descripción', 'Operación', 'Dato', 'Antes', 'Después'];
 S.hl = []; S.hOpen = {};
 function hFiltros() { return { usuario: $('hU').value, desde: $('hD').value, hasta: $('hH').value, q: $('hQ').value.trim() }; }
@@ -1383,7 +1383,7 @@ function enlazarRegistro() {
       }).catch(function () { b.disabled = false; });
     };
   });
-  if (!regEditable()) document.querySelectorAll('#aoList .bSave, #aoList .addT, #aoList .addT3, #aoList .r-addt, #aoList .r-addst, #aoList .bMetaN, #aoList .bCod, #bActN').forEach(function (b) { b.disabled = true; b.title = 'Registro ' + REG[S.data.registro.estado][1].toLowerCase() + ': no se puede modificar'; });
+  if (!regEditable()) document.querySelectorAll('#aoList .bSave, #aoList .addT, #aoList .addT3, #aoList .r-addt, #aoList .r-addst, #aoList .bMetaN, #aoList .bCod, #aoList .bDelN, #bActN').forEach(function (b) { b.disabled = true; b.title = 'Registro ' + REG[S.data.registro.estado][1].toLowerCase() + ': no se puede modificar'; });
 }
 
 // ---------- Revisión de calidad y prelación (panel OPP) ----------
@@ -1906,7 +1906,7 @@ function soloLectura() {
   if (!bn) { bn = document.createElement('div'); bn.id = 'roBan'; bn.className = 'panel'; bn.style.cssText = 'background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:500'; $('app').querySelector('main').insertBefore(bn, $('app').querySelector('main').firstChild); }
   bn.classList.toggle('hidden', !ro);
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
-  if (ro) document.querySelectorAll('.bSave, .bMetaN, .bCod, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
+  if (ro) document.querySelectorAll('.bSave, .bMetaN, .bCod, .bDelN, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
 var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
@@ -2111,6 +2111,8 @@ function demandaDe(id) { return S.data.recursos.filter(function (r) { return r.i
 function partidasDe(id) { return S.data.partidas.filter(function (p) { return p.id_ao === id; }); }
 // Meta nueva (sec_func por confirmar) sin partidas en la Ley: sus recursos son no priorizados, pero se programan en el PA 3 como los demás
 function sfPend(a) { return !!a && (S.data.sf_pend || []).indexOf(a.id_ao) >= 0; }
+// Creada en el portal y sin confirmar; con el sec_func confirmado solo la elimina Presupuesto
+function esNueva(a) { return /^NUEVA-/.test(a.cu_efp || '') && (sfPend(a) || !!S.data.sf_confirma); }
 function sinTecho(a) { return !!a && !partidasDe(a.id_ao).length; }
 function normSinTecho(rs) { rs.forEach(function (r) { if (r.demanda && sinTecho(aoDe(r.id_ao))) { r.demanda = false; r.nt = true; } }); return rs; }
 function cmpCod(a, b) { var x = String(a).split('.'), y = String(b).split('.'); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (x[i] === undefined) return -1; if (y[i] === undefined) return 1; if (d) return d; } return 0; }
@@ -2617,7 +2619,7 @@ function htmlAoi(x, aos) {
   var txt = function (cls, v) { return '<textarea class="inp ' + cls + '">' + esc(v || '') + '</textarea>'; };
   return '<div class="aoi-g" id="aoi-' + esc(x.codigo) + '"><div class="aoi-h"><div><span class="eyeb">' + esc(x.codigo) + ' · ' + aos.length + (aos.length === 1 ? ' meta' : ' metas') + '</span><h2>' + esc(x.nombre) + '</h2>' +
     '<p class="sub">' + esc([x.cod_oei, x.cod_aei].filter(Boolean).join(' · ')) + (x.cod_inversion ? ' · Inversión ' + esc(x.cod_inversion) : '') + ' · Financiera ' + YS[0] + ': <b class="num">S/ ' + fmt(tn) + '</b> de S/ ' + fmt(techo) + ' de techo · Física: <b class="num">' + fmt2(tf) + '</b> ' + esc(x.unidad_medida || '') + '</p>' + cadenaHtml(aos) + '</div>' +
-    '<div class="acts" style="margin:0"><button class="btn sec sm bMetaN" type="button" title="Crear una meta en esta AOI. Su sec_func se asigna solo y lo confirma Presupuesto (OPP). Sus recursos se registran con S/ 0 y reciben crédito con una nota de modificación">+ Meta nueva</button><button class="btn sec sm bPaXls" type="button">Descargar PA (Excel)</button></div></div>' +
+    '<div class="acts" style="margin:0"><button class="btn sec sm bMetaN" type="button" title="Crear una meta en esta AOI. Su sec_func se asigna solo y lo confirma Presupuesto (OPP). Sus recursos se registran con S/ 0 y reciben crédito con una nota de modificación">+ Meta nueva</button>' + (aos.length && aos.every(esNueva) ? '<button class="btn sec sm bDelN" type="button" data-del-aoi title="Eliminar esta actividad, creada en el portal">Eliminar actividad</button>' : '') + '<button class="btn sec sm bPaXls" type="button">Descargar PA (Excel)</button></div></div>' +
     '<details class="pa1 pa1d"' + (S.paAbierto[x.codigo + '|1'] ? ' open' : '') + '><summary>PA 1 · Ficha de la actividad operativa o inversión</summary><div class="pa1-b">' +
     '<div class="grid2"><div><label>Código AOI</label>' + (/^AOI-N/.test(x.codigo) ? '<div class="cod-prov">' + inp('x-cod', '', 'AOI00171700016') + '<button class="btn sec sm bCod" type="button">Asignar código</button></div><p class="hint">' + esc(x.codigo) + ' es provisional. Escribe aquí el código que asigne CEPLAN.</p>' : '<input class="inp" value="' + esc(x.codigo) + '" disabled>') + '</div><div><label>Actividad operativa o inversión</label>' + inp('x-nom', x.nombre) + '</div>' +
     '<div><label>Descripción de la intervención</label>' + txt('x-desc', x.descripcion) + '</div><div><label>Beneficiarios</label>' + txt('x-ben', x.beneficiarios) + '</div>' +
@@ -2659,6 +2661,7 @@ function enlazarAoi(x) {
   });
   box.querySelectorAll('.yrs-aoi button').forEach(function (b) { b.onclick = function () { aos.forEach(function (a) { S.anio[a.id_ao] = b.dataset.y; pintarAo(a); }); }; });
   box.querySelector('.bMetaN').onclick = function () { crearMeta(x, this); };
+  var bd = box.querySelector('[data-del-aoi]'); if (bd) bd.onclick = function () { eliminarNueva({ aoi: x.codigo }, 'la actividad «' + x.nombre + '»', aos, bd); };
   if (box.querySelector('.bCod')) box.querySelector('.bCod').onclick = function () { codigoAoi(x, box.querySelector('.x-cod').value, this); };
   box.querySelector('.bPaXls').onclick = function () { var b = this; b.disabled = true; cargarExcelJS(function () { xlsPA(x.codigo).then(function () { b.disabled = false; }, function (e) { b.disabled = false; alert('No se pudo generar el Excel: ' + (e && e.message || e)); }); }); };
   box.querySelector('.bAoi').onclick = function () {
@@ -2724,6 +2727,7 @@ function htmlAo(a, conPa) {
   return '<div class="ao' + (conPa ? '' : ' ao-en-pa') + '" id="ao-' + a.id_ao + '">' + cabMeta(a, '', conPa ? '' : '<span class="fx">Ficha de la meta</span>') +
     '<div class="ao-b hidden">' +
     '<div class="ctx"><div><b>OEI</b>' + esc(a.oei) + '</div><div><b>AEI</b>' + esc(a.aei) + '</div><div><b>' + (a.tipo === 'Inversiones' ? 'Inversión' : 'Producto') + '</b>' + esc(a.producto) + (a.cui ? ' · <b style="display:inline">CUI</b> ' + esc(a.cui) : '') + '</div><div><b>Actividad / acción</b>' + esc(a.actividad_efp) + '</div><div><b>Finalidad</b>' + esc(a.finalidad) + '</div><div><b>Sec_func</b>' + esc(a.sec_func) + (sfPend(a) ? ' (por confirmar)' : '') + '</div></div>' +
+    (a.aoi && esNueva(a) && aosDeAoi(a.aoi).length > 1 ? '<button class="btn sec sm bDelN" type="button" data-del-ao title="Eliminar esta meta, creada en el portal">Eliminar meta</button>' : '') +
     (sfPend(a) ? '<div class="sf-c">' + (S.data.sf_confirma ? '<label for="sf-' + a.id_ao + '">Sec_func según el SIAF</label><input class="inp" id="sf-' + a.id_ao + '" inputmode="numeric" maxlength="4" value="' + esc(a.sec_func) + '"><button class="btn sec sm bSf" type="button">Confirmar sec_func</button><span class="msg" role="status"></span>' : '<p class="hint">El sec_func ' + esc(a.sec_func) + ' se asignó automáticamente. Falta que lo confirme Presupuesto (OPP).</p>') + '</div>' : '') +
     (conPa ? cadenaHtml([a]) : '') + peiAoHtml(a) +
     '<h3>' + (a.aoi ? 'Meta (sec_func ' + esc(a.sec_func) + ')' : 'PA 1 · Ficha de la actividad operativa') + '</h3>' +
@@ -3049,6 +3053,16 @@ function enlazarTablas(a) {
     };
   });
 }
+// Elimina lo creado por error. La base lo impide si viene de la Ley o ya tiene notas, certificaciones, seguimiento o versión cerrada
+function eliminarNueva(que, nom, aos, btn) {
+  var n = function (f) { return aos.reduce(function (s, a) { return s + f(a.id_ao).length; }, 0); }, nt = n(tareasDe), nr = n(recursosDe);
+  if (!confirm('Se eliminará ' + nom + (nt || nr ? ' con ' + nt + (nt === 1 ? ' tarea o acción' : ' tareas y acciones') + ' y ' + nr + (nr === 1 ? ' recurso' : ' recursos') : '') + '.\n\nNo se puede deshacer. ¿Eliminar?')) return;
+  btn.disabled = true;
+  api('eliminarNueva', que).then(function (j) {
+    if (!j.ok) { btn.disabled = false; alert(j.error || 'No se pudo eliminar.'); return; }
+    cargar();
+  }).catch(function () { btn.disabled = false; alert('Sin conexión: revisa si se eliminó antes de repetir.'); });
+}
 function confirmarSf(a, inp, btn) {
   var v = inp.value.trim(), m = btn.parentNode.querySelector('.msg');
   if (!/^\d{1,4}$/.test(v) || !+v) { m.className = 'msg bad'; m.textContent = 'Escribe el número, por ejemplo 0202.'; return; }
@@ -3061,7 +3075,8 @@ function confirmarSf(a, inp, btn) {
   }).catch(function () { btn.disabled = false; m.className = 'msg bad'; m.textContent = 'Sin conexión: revisa si se confirmó antes de repetir.'; });
 }
 function enlazarAo(a) {
-  var box = cajaAo(a.id_ao), id = a.id_ao, bs = box.querySelector('.bSf');
+  var box = cajaAo(a.id_ao), id = a.id_ao, bs = box.querySelector('.bSf'), bd = box.querySelector('[data-del-ao]');
+  if (bd) bd.onclick = function () { eliminarNueva({ id_ao: id }, 'la meta «' + (a.nombre_ao || id) + '»', [a], bd); };
   if (bs) bs.onclick = function () { confirmarSf(a, box.querySelector('.sf-c .inp'), bs); };
   box.querySelector('.ao-h').onclick = function () { var b = box.querySelector('.ao-b'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) pintarAo(a); };
   box.querySelectorAll('.yrs button').forEach(function (b) { b.onclick = function () { S.anio[id] = b.dataset.y; pintarAo(a); }; });
