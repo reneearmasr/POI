@@ -738,6 +738,89 @@ table.pm-t{font-size:12.5px}
 .poi-inicio-kpi.principal small{color:#eaf4ff}
 #poiMenu #bHist[aria-pressed="true"]{color:#0c3564;background:#e8f3ff;border:0;font-weight:700;box-shadow:inset 3px 0 0 #00a3e0}
 .prog-cab{display:flex;align-items:flex-start;gap:16px;margin-bottom:12px}.prog-cab .hint{flex:1;margin:0}.prog-cab .btn{flex:none;margin:0}#actN h3{margin-top:0}#actN .hint{margin:4px 0 0}#actN .aoi-err{color:var(--bad)}.ao-h .sf-p{font-style:normal;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap}.sf-c{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.sf-c label,.sf-c .hint{margin:0}.sf-c .inp{width:90px;flex:none}.btn.bDelN{color:var(--bad);border-color:var(--bad)}.cod-prov{display:flex;gap:8px;align-items:center}.cod-prov .inp{flex:1}.cod-prov .btn{flex:none;margin:0}@media(max-width:700px){.prog-cab{flex-direction:column;gap:8px}}
+/* Inicio reorganizado y alertas del día */
+#tInicio .poi-inicio-tope .poi-inicio-contexto{grid-template-columns:minmax(0,1fr) 220px;margin:10px 0 0;align-items:start}
+#tInicio .poi-inicio-tope .poi-inicio-contexto strong{margin:0 0 3px}
+#tInicio .poi-inicio-tope .poi-inicio-contexto small{margin:0}
+#tInicio .poi-inicio-datos{margin:0 0 10px}
+.poi-inicio-flujo summary{cursor:pointer;font-size:15px;font-weight:650;color:var(--ini-ink)}
+.poi-inicio-flujo summary small{display:block;margin:3px 0 0 17px;font-size:12px;font-weight:400;color:var(--ini-sub)}
+.al-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 0;align-items:start}
+.al-c{border:1px solid var(--ini-line);border-radius:10px;padding:10px;background:#f8fbff;min-width:0}
+#tInicio .al-c h3{display:flex;justify-content:space-between;margin:0 2px 6px;font-size:14px}
+#tInicio .al-c .al-v{font-size:12px;margin:0 2px 6px}
+#tInicio .al-c .al-v{color:#1b6b43}
+#tInicio .al-r{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;min-height:40px;margin:0 0 5px;padding:7px 9px;border:1px solid var(--ini-line);border-radius:8px;background:#fff;color:var(--ini-ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+#tInicio .al-r:last-child{margin-bottom:0}
+#tInicio .al-r:hover{border-color:var(--ini-azul);text-decoration:none}
+#tInicio .al-r.on{border-color:var(--ini-azul);background:var(--ini-soft)}
+.al-r i{width:9px;height:9px;border-radius:50%;background:#e0a100}
+.al-r.f i{background:#c0341d}
+.al-r small{display:block;font-size:11px;color:#a32c18}
+.al-r b{font-size:16px;font-variant-numeric:tabular-nums}
+.al-det{margin:12px 0 0;border:1px solid var(--ini-azul);border-radius:10px;padding:12px}
+.al-det-c{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+#tInicio .al-det h4{margin:0 0 3px;font-size:15px;color:var(--ini-ink)}
+.al-tw{overflow-x:auto}
+#tInicio .al-tw table{width:100%;font-size:12.5px;border-collapse:collapse}
+#tInicio .al-tw th,#tInicio .al-tw td{padding:6px 8px;border-bottom:1px solid var(--ini-line);text-align:left;vertical-align:top}
+#tInicio .al-tw .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tInicio .al-mas{margin-top:8px;padding:6px 0;border:0;background:none;color:var(--ini-azul);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+@media(max-width:960px){.al-g{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){#tInicio .poi-inicio-tope .poi-inicio-contexto{grid-template-columns:minmax(0,1fr)}.al-det-c{flex-direction:column}}
+/* Guía de ayuda y su acompañante de pasos */
+.gp h2{margin:0 0 10px}
+.gp h3{margin:20px 0 8px;font-size:16px}
+.gp h3:focus{outline:none}
+.gp .gp-lab{font-size:18px;font-weight:650;color:var(--ink);margin:18px 0 8px}
+.gp-b .inp{max-width:46rem;padding:13px 15px;font-size:16px;border-width:2px;border-radius:10px}
+.gp-t{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.gp-t button,.gp-ti button{display:flex;flex-direction:column;gap:3px;text-align:left;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.gp-t b,.gp-ti b{font-size:15px}
+.gp-t span,.gp-ti span{color:var(--mut);font-size:13px}
+.gp-t small{margin-top:auto;padding-top:6px;color:var(--acc);font-weight:600;font-size:12px}
+.gp-t button:hover,.gp-q:hover{border-color:var(--acc);background:var(--acc2)}
+.gp-ti{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;max-width:62rem}
+.gp-ti button{background:var(--warnbg);border-color:transparent}
+.gp-ti button:hover{border-color:var(--warn)}
+.gp-ti b{color:var(--warn)}
+.gp-ti span{color:var(--ink2)}
+.gp-l{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-width:46rem}
+.gp-q{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 14px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-weight:550}
+.gp-q i{color:var(--acc);font-style:normal;font-size:20px;line-height:1}
+.gp-mig{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:13px;color:var(--mut)}
+.gp-mig button{border:0;background:none;color:var(--acc);padding:4px 0;font-weight:600}
+.gp-d{max-width:46rem}
+.gp-d h3{font-size:20px;margin:8px 0 6px}
+.gp-r{font-size:16px;margin:0 0 14px}
+.gp-ul{margin:0 0 14px;padding-left:20px}
+.gp-ul li{margin:6px 0}
+.gp-ol{list-style:none;counter-reset:p;margin:0 0 14px;padding:0}
+.gp-ol li{counter-increment:p;position:relative;padding:4px 0 14px 42px;min-height:42px}
+.gp-ol li::before{content:counter(p);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--acc2);color:var(--acc);font-weight:700;display:grid;place-items:center}
+.gp-ol li:not(:last-child)::after{content:"";position:absolute;left:13px;top:31px;bottom:3px;width:2px;background:var(--line)}
+.gp-n{background:var(--acc2);border-radius:9px;padding:11px 14px;margin:0 0 14px}
+.gp-no{margin-top:16px;max-width:46rem;padding:16px;border:1px dashed var(--campo,var(--line));border-radius:10px}
+.gp-no p{margin:4px 0 0;color:var(--ink2)}
+.gp-gl{margin:14px 0 0;display:grid;gap:8px;max-width:46rem}
+.gp-g{padding:10px 14px;border:1px solid var(--line);border-radius:9px}
+.gp-g dt{font-weight:700}
+.gp-g dd{margin:2px 0 0;color:var(--ink2)}
+.gp-pasos{position:fixed;right:20px;bottom:20px;z-index:60;width:min(360px,calc(100vw - 24px));background:#fff;border:1px solid var(--acc);border-radius:12px;padding:14px 16px;box-shadow:0 10px 32px rgba(15,31,61,.28)}
+.gp-ph{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.gp-ph b{font-size:14px}
+.gp-ph button{border:0;background:none;color:var(--mut);font-size:22px;line-height:1;padding:0 4px}
+.gp-pb{display:flex;gap:4px;margin:10px 0}
+.gp-pb i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.gp-pb i.on{background:var(--acc)}
+.gp-pasos p{margin:0 0 10px}
+.gp-pasos small{display:block;color:var(--mut);font-size:12px}
+.gp-pasos .gp-pn{font-size:13px;color:var(--ink2);background:var(--acc2);border-radius:8px;padding:8px 10px}
+.gp-pasos .acts{margin:0;gap:6px}
+.gp-luz{outline:3px solid #F59E0B!important;outline-offset:3px;border-radius:6px}
+@media(prefers-reduced-motion:no-preference){.gp-luz{animation:gpluz 1.4s ease-in-out 3}@keyframes gpluz{50%{outline-offset:8px}}}
+@media(max-width:600px){.gp-pasos{right:12px;bottom:12px}}
+@media print{.gp-pasos{display:none}}
 </style>
 </head>
 <body>
@@ -823,6 +906,7 @@ table.pm-t{font-size:12.5px}
       </div>
       <div class="poi-menu-grupo" role="group" aria-labelledby="poiMenuSoporte">
         <p id="poiMenuSoporte" class="poi-menu-titulo">Soporte y administración</p>
+        <button type="button" data-t="guia">Guía de ayuda</button>
         <button id="bExp" class="hidden" type="button">Descargar Excel</button>
         <button id="bHist" type="button" aria-pressed="false">Historial</button>
         <button id="bClave" type="button">Contraseñas</button>
@@ -892,6 +976,7 @@ table.pm-t{font-size:12.5px}
     <div id="tPlan" class="hidden"><div id="planBox"></div></div>
     <div id="tSeg" class="hidden"><div class="panel"><h2>Ejecución del POI</h2><p class="empty">Todavía no hay ejecución del SIAF. Se mostrará con el primer corte de 2027.</p></div></div>
     <div id="tRep" class="hidden"></div>
+    <div id="tGuia" class="hidden"></div>
     <div id="tSgm" class="hidden"><div class="panel"><h2>Seguimiento del POI</h2><p class="sub">Formatos de seguimiento de la ejecución física y financiera de las actividades operativas e inversiones.</p><p class="empty">Apartado en preparación: la UP enviará los formatos de seguimiento a fines de enero de 2027.</p></div></div>
   </main>
   </div>
@@ -1908,7 +1993,7 @@ function soloLectura() {
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
   if (ro) document.querySelectorAll('.bSave, .bMetaN, .bCod, .bDelN, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
-var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep']];
+var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep'], ['guia', 'tGuia']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
 document.querySelectorAll('.subt button').forEach(function (b) {
   b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); $(x.dataset.s).classList.toggle('hidden', x !== b); }); };
@@ -1926,9 +2011,506 @@ document.querySelectorAll('nav button[data-t]').forEach(function (b) {
     if (b.dataset.t === 'pei') pintarPei();
     if (b.dataset.t === 'plan') pintarPlan();
     if (b.dataset.t === 'rep') pintarRep();
+    if (b.dataset.t === 'guia' && S.data) GuiaPOI.montar($('tGuia'));
     $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false'); cerrarMenuModulos();
   };
 });
+
+/* Alertas del día en Inicio. Reglas calculadas en la base (alertas_poi): solo lectura, sin IA y sin datos personales. */
+var POIAlertas = (function () {
+  'use strict';
+  var GRUPOS = [['sol', 'Solicitudes'], ['prg', 'Programación']];
+  // clave: [grupo, título, qué significa, quién atiende, botón, destino, columna del monto]
+  var R = {
+    cert_derivar: ['sol', 'Certificaciones por derivar a OPP', 'Todavía no salen de la oficina que las revisa.', 'OA, UA u OGRH', 'Abrir certificaciones', 'sCert', 'Monto'],
+    cert_revisar: ['sol', 'Certificaciones por atender', 'Ya fueron derivadas y esperan respuesta.', 'OPP', 'Abrir certificaciones', 'sCert', 'Monto'],
+    cert_obs: ['sol', 'Certificaciones observadas', 'Corregir y enviar de nuevo. El aviso dura 15 días.', 'Unidad solicitante', 'Abrir certificaciones', 'sCert', 'Monto'],
+    nmp_revisar: ['sol', 'Notas de modificación por revisar', 'Esperan la revisión de Presupuesto.', 'OPP', 'Abrir notas', 'sNmp', 'Crédito'],
+    nmp_obs: ['sol', 'Notas de modificación observadas', 'Corregir y enviar de nuevo. El aviso dura 15 días.', 'Unidad solicitante', 'Abrir notas', 'sNmp', 'Crédito'],
+    pa3_dif: ['prg', 'PA 3 no cuadra con el techo', 'La programación de recursos difiere del techo en más de S/ 1 por partida.', 'Unidad', 'Abrir programación', 'prog', 'Diferencia'],
+    cmn_dif: ['prg', 'PA 3 no cuadra con el CMN', 'Diferencia sin una nota de modificación que la explique.', 'Unidad con Abastecimiento', 'Abrir CMN', 'cmn'],
+    sin_aoi: ['prg', 'Actividades sin código AOI', 'Falta vincular la actividad con su AOI del CEPLAN.', 'UPO', 'Abrir programación', 'prog'],
+    sf_conf: ['prg', 'Sec_func por confirmar', 'Se asignó automáticamente al crear la meta. Falta confirmarlo con el SIAF en la ficha de la meta.', 'OPP', 'Abrir programación', 'prog'],
+    sin_meta: ['prg', 'Actividades sin meta física', 'El PA 2 no tiene meta para el año.', 'Unidad', 'Abrir programación', 'prog'],
+    sin_ficha: ['prg', 'Fichas PA 1 incompletas', 'Falta la descripción, el indicador o el medio de verificación.', 'Unidad', 'Abrir programación', 'prog']
+  };
+  var abierta = null, todas = false, turno = 0;
+  function n(x, uno, varios) { return fmt(x) + ' ' + (x === 1 ? uno : varios); }
+  function soles(v) { return v == null ? '—' : 'S/ ' + fmtS(v); }
+  function reglas(l) {
+    var ix = {};
+    l.forEach(function (a) { if (!R[a.k]) return; var x = ix[a.k] = ix[a.k] || { k: a.k, l: [], f: 0 }; x.l.push(a); if (a.f) x.f++; });
+    return ix;
+  }
+  function ir(d) {
+    if (d === 'sCert' || d === 'sNmp') { irTab('nmp'); var b = document.querySelector('[data-s="' + d + '"]'); if (b) b.click(); } else irTab(d);
+  }
+  function detalle(x) {
+    var r = R[x.k], c = { m: !!r[6] && x.l.some(function (a) { return a.m != null; }), d: x.l.some(function (a) { return a.d != null; }), t: x.l.some(function (a) { return a.t; }) };
+    var v = todas ? x.l : x.l.slice(0, 8);
+    return '<div class="al-det" id="alDet"><div class="al-det-c"><div><h4>' + esc(r[1]) + '</h4><p>' + esc(r[2]) + ' <b>Atiende: ' + esc(r[3]) + '.</b></p></div>' +
+      '<button class="btn sm" type="button" data-al-ir="' + r[5] + '">' + esc(r[4]) + '</button></div>' +
+      '<div class="al-tw"><table><thead><tr><th>Unidad</th><th>' + (r[0] === 'sol' ? 'Número' : 'Sec. func.') + '</th>' + (c.t ? '<th>Detalle</th>' : '') + (c.m ? '<th class="num">' + esc(r[6]) + '</th>' : '') + (c.d ? '<th class="num">Días</th>' : '') + '</tr></thead><tbody>' +
+      v.map(function (a) {
+        return '<tr><td>' + esc(a.cc || '—') + '</td><td>' + esc(a.id || '') + '</td>' + (c.t ? '<td>' + esc(a.t || '') + '</td>' : '') + (c.m ? '<td class="num">' + soles(a.m) + '</td>' : '') +
+          (c.d ? '<td class="num">' + (a.d == null ? '—' : fmt(a.d)) + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      (x.l.length > 8 ? '<button class="al-mas" type="button" data-al-mas>' + (todas ? 'Ver menos' : 'Ver las ' + fmt(x.l.length)) + '</button>' : '') + '</div>';
+  }
+  function dibuja(root, j) {
+    var ix = reglas(j.alertas || []), tot = 0, urg = 0;
+    Object.keys(ix).forEach(function (k) { tot += ix[k].l.length; urg += ix[k].f; });
+    if (abierta && !ix[abierta]) abierta = null;
+    var gx = abierta && R[abierta][0];
+    root.innerHTML = '<div class="poi-inicio-cab"><div><h2 id="alTit">Alertas de hoy</h2><p>' + (tot ? n(tot, 'alerta', 'alertas') + (urg ? ' · <b>' + fmt(urg) + ' por atender primero</b>' : '') + '. Elige una para ver el detalle.' : 'No hay nada pendiente con estas reglas.') + '</p></div>' +
+      '<span class="poi-inicio-chip">' + esc(j.hoy || '') + '</span></div>' +
+      '<div class="al-g">' + GRUPOS.map(function (g) {
+        var ks = Object.keys(R).filter(function (k) { return R[k][0] === g[0] && ix[k]; }).sort(function (a, b) { return (ix[b].f > 0) - (ix[a].f > 0); });
+        return '<section class="al-c" data-al-g="' + g[0] + '"><h3>' + g[1] + '<span>' + fmt(ks.reduce(function (s, k) { return s + ix[k].l.length; }, 0)) + '</span></h3>' +
+          (ks.length ? ks.map(function (k) {
+            var x = ix[k], on = k === abierta;
+            return '<button type="button" class="al-r' + (x.f ? ' f' : '') + (on ? ' on' : '') + '" data-al="' + k + '" aria-expanded="' + on + '"' + (on ? ' aria-controls="alDet"' : '') + '><i aria-hidden="true"></i><span>' + esc(R[k][1]) + (x.f ? '<small>' + (x.f === x.l.length ? 'Atender primero' : fmt(x.f) + ' por atender primero') + '</small>' : '') + '</span><b>' + fmt(x.l.length) + '</b></button>';
+          }).join('') : '<p class="al-v">' + '✓ Sin alertas' + '</p>') + '</section>' ;
+      }).join('') + '</div>' + (gx ? detalle(ix[abierta]) : '') +
+      '<p class="poi-inicio-nota">Se atiende primero lo que lleva 5 días calendario o más de espera. Las alertas se calculan al ingresar o al recargar la página.</p>';
+    root.querySelectorAll('[data-al]').forEach(function (b) {
+      b.onclick = function () { var k = b.dataset.al; abierta = abierta === k ? null : k; todas = false; dibuja(root, j); var q = root.querySelector('[data-al="' + k + '"]'); if (q) q.focus({ preventScroll: true }); var e = $('alDet'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); };
+    });
+    root.querySelectorAll('[data-al-ir]').forEach(function (b) { b.onclick = function () { ir(b.dataset.alIr); }; });
+    var m = root.querySelector('[data-al-mas]'); if (m) m.onclick = function () { todas = !todas; dibuja(root, j); var q = root.querySelector('[data-al-mas]'); if (q) q.focus({ preventScroll: true }); };
+  }
+  function falla(root, msg) {
+    root.innerHTML = '<div class="poi-inicio-cab"><div><h2 id="alTit">Alertas de hoy</h2><p role="alert">' + esc(msg) + '</p></div><button class="btn sec sm" type="button" data-al-re>Reintentar</button></div>';
+    root.querySelector('[data-al-re]').onclick = function () { pintar(root); };
+  }
+  function pintar(root) {
+    var t = ++turno, d = S.data, tok = S.token;
+    if (d.alertasPoi) return dibuja(root, d.alertasPoi);
+    root.innerHTML = '<h2 id="alTit">Alertas de hoy</h2><p role="status">Revisando pendientes…</p>';
+    api('alertasPoi').then(function (j) {
+      if (t !== turno || d !== S.data || tok !== S.token || !root.isConnected) return;
+      if (!j.ok) return falla(root, j.error || 'No se pudieron consultar las alertas.');
+      d.alertasPoi = j; dibuja(root, j);
+    }).catch(function () { if (t === turno && root.isConnected) falla(root, 'Sin conexión. No se pudieron consultar las alertas.'); });
+  }
+  return { pintar: pintar, reglas: R };
+})();
+/* Guía de ayuda del portal. Respuestas escritas a mano: no usa IA, no consulta la API y no guarda datos.
+   Cada pregunta: t tema · q pregunta · k palabras clave · r respuesta corta · p pasos [texto, control que se señala]
+   · n nota · ir módulo (y grupo de Mis Solicitudes) · rel relacionadas · solo 'u' (unidad) o 'r' (revisión). {Y} = primer año. */
+var GuiaPOI = (() => {
+  'use strict';
+  const TEMAS = [
+    ['prog', 'Programación', 'Actividades, metas, tareas y recursos'],
+    ['reg', 'Mi registro', 'Completar, enviar y corregir'],
+    ['nmp', 'Notas de modificación', 'Crédito, anulación y restricciones'],
+    ['cert', 'Certificaciones', 'Solicitudes, locadores y ajustes'],
+    ['err', 'Mensajes y errores', 'Qué significan y cómo resolverlos'],
+    ['rev', 'Revisar y atender', 'Para la OPP'],
+    ['xls', 'Descargas y cuenta', 'Excel, historial y contraseña'],
+    ['glo', 'Glosario', 'Siglas y términos del POI']
+  ];
+  const ITEMS = {
+    actividad: {t:'prog', q:'¿Cómo creo una actividad operativa?', k:'nueva agregar registrar aoi', solo:'u',
+      r:'La creas con su primera meta y sin crédito. El sec_func se asigna solo.',
+      p:[['En Programación, presiona «+ Actividad nueva».','#bActN'],
+        ['Completa los datos y elige la cadena funcional programática. Si ninguna corresponde, déjala «Por definir».','#anCad'],
+        ['Si CEPLAN ya te dio el código AOI, escríbelo. Si no, se usa uno provisional.','#anCod'],
+        ['Presiona «Crear actividad».','#actN button[type=submit]'],
+        ['Completa su PA 1 y agrega sus tareas (PA 2) y recursos (PA 3).','']],
+      n:'Los recursos nuevos se guardan con S/ 0. Reciben crédito con una nota de modificación.', ir:['prog'], rel:['meta','secfunc','eliminar','codigo']},
+    meta: {t:'prog', q:'¿Cómo agrego una meta a una actividad que ya existe?', k:'nueva crear secuencia sec_func', solo:'u',
+      r:'Cada meta es un sec_func dentro de la misma actividad operativa.',
+      p:[['En Programación, ubica la actividad y presiona «+ Meta nueva».','.bMetaN'],
+        ['Escribe el nombre de la meta y su unidad de medida.',''],
+        ['Confirma. El sec_func se asigna solo y queda por confirmar por Presupuesto (OPP).','']],
+      ir:['prog'], rel:['actividad','secfunc','tarea']},
+    tarea: {t:'prog', q:'¿Cómo agrego tareas y acciones en el PA 2?', k:'nueva crear subtarea meta fisica', solo:'u',
+      r:'Las tareas se agregan desde el PA 2 de la actividad y las acciones, desde el PA 3.',
+      p:[['En Programación, abre la actividad y despliega «PA 2 · Programación física de las metas».','details.pa2d > summary'],
+        ['Presiona «+ Tarea».','.addT'],
+        ['Escribe el nombre, la unidad de medida y las metas de cada mes.','.pm2'],
+        ['Marca «Repr.» si la tarea mide la meta de la actividad, y «Acum.» si los meses se suman.','.pm2'],
+        ['Si la tarea tiene acciones, despliega el PA 3 y presiona «+ acción» en la fila de la tarea.','.r-addt[data-st]'],
+        ['Presiona «Guardar meta».','.bSave']],
+      n:'Si tu registro ya fue enviado o validado, usa «Agregar tarea (PA 2)», dentro de la meta: entra de inmediato, sin aprobación de OPP.', ir:['prog'], rel:['recurso','sinmeta','actividad']},
+    recurso: {t:'prog', q:'¿Cómo agrego un recurso nuevo?', k:'crear pa3 pa 3 bien servicio clasificador insumo', solo:'u',
+      r:'Se agrega en el PA 3 con S/ 0. El crédito llega después, con una nota de modificación.',
+      p:[['En Programación, abre la actividad y despliega «PA 3 · Programación financiera de las metas».','details.pa3d > summary'],
+        ['En la tarea que corresponde, presiona «+ recurso».','.r-addt'],
+        ['Escribe el nombre, la unidad y elige el clasificador. La fuente se completa sola.','.r-par'],
+        ['Presiona «Guardar actividad» o «Guardar meta». El recurso queda con S/ 0 en {Y}.','.bSave'],
+        ['Solicita su crédito con una nota de modificación.',''],
+        ['Con la nota aprobada, solicita su certificación.','']],
+      ir:['prog'], rel:['bloqueado','nota','certificar']},
+    bloqueado: {t:'prog', q:'¿Por qué no puedo cambiar los montos de {Y}?', k:'bloqueado bloqueados editar modificar importe pa3 candado',
+      r:'Los montos de {Y} ya responden a la Ley de Presupuesto. Solo cambian con una nota de modificación aprobada.',
+      p:[['Si el recurso no existe, agrégalo primero en el PA 3 con S/ 0.','details.pa3d > summary'],
+        ['Registra una nota de modificación con el crédito y la anulación que necesitas.',''],
+        ['Cuando OPP la apruebe, los montos se actualizan solos.','']],
+      n:'Los dos años siguientes sí se programan en el PA 3, dentro del techo de cada partida.', ir:['prog'], rel:['nota','recurso']},
+    codigo: {t:'prog', q:'¿Cómo reemplazo el código provisional de la actividad?', k:'aoi ceplan aoi-n asignar cambiar', solo:'u',
+      r:'Cuando CEPLAN asigne el código definitivo, lo registras en la ficha PA 1.',
+      p:[['En Programación, abre la actividad con código provisional (AOI-N…) y su ficha PA 1.',''],
+        ['Escribe el código de CEPLAN, con la forma AOI00171700016.','.x-cod'],
+        ['Presiona «Asignar código» y confirma.','.bCod']],
+      n:'Después ya no se puede cambiar en esa pantalla. Revísalo antes de confirmar.', ir:['prog'], rel:['actividad']},
+    eliminar: {t:'prog', q:'¿Cómo elimino una actividad o meta creada por error?', k:'borrar quitar cancelar anular deshacer', solo:'u',
+      r:'Usa el botón rojo. Solo aparece en lo que se creó desde el portal.',
+      p:[['En Programación, ubica la actividad que creaste.',''],
+        ['Presiona «Eliminar actividad». Si la actividad tiene varias metas nuevas, también verás «Eliminar meta» dentro de cada meta.','.bDelN'],
+        ['Lee el aviso y confirma.','']],
+      n:'Se borran también sus tareas y recursos, y no se puede deshacer. Tu área puede hacerlo mientras el registro esté abierto y Presupuesto no haya confirmado el sec_func.', ir:['prog'], rel:['noelimina','actividad']},
+    noelimina: {t:'prog', q:'¿Por qué no aparece el botón para eliminar?', k:'borrar rojo no sale falta quitar actividad meta',
+      r:'Porque la actividad no cumple alguna de estas condiciones.',
+      l:['Se creó desde el portal. Lo que viene de la Ley o del POI cargado no se elimina.','Su sec_func sigue por confirmar.','El registro de tu área está abierto. Si está cerrado o en revisión, el botón sale deshabilitado.'],
+      n:'Aunque el botón aparezca, no se elimina si ya tiene una nota, una certificación, un borrador o un vínculo con el Plan de Gestión.', ir:['prog'], rel:['eliminar','noeditar']},
+    secfunc: {t:'prog', q:'¿Qué significa sec_func «por confirmar»?', k:'numero automatico confirmar siaf meta quien',
+      r:'El portal asignó el número que sigue al último del año. Falta que Presupuesto (OPP) lo verifique en el SIAF.',
+      l:['Tú no tienes que hacer nada para confirmarlo.','Mientras tanto puedes completar la ficha, las tareas y los recursos.','Si el número cambia al confirmarse, se actualiza en la meta, sus tareas, recursos y solicitudes.'],
+      ir:['prog'], rel:['meta','eliminar']},
+    paquees: {t:'prog', q:'¿Qué se registra en el PA 1, PA 2 y PA 3?', k:'formato formatos diferencia ficha fisica financiera',
+      r:'Son las tres partes de la programación de cada actividad.',
+      l:['PA 1: la ficha. Descripción, indicador, medio de verificación, beneficiarios y ubigeo.','PA 2: la programación física. Secuencias, tareas y acciones con sus metas por mes.','PA 3: la programación financiera. Los recursos de cada tarea, con su clasificador, fuente y monto por mes.'],
+      ir:['prog'], rel:['tarea','recurso','incompleta']},
+
+    enviar: {t:'reg', q:'¿Cómo envío mi programación a OPP?', k:'remitir validar validacion terminar registro', solo:'u',
+      r:'Se envía el registro completo de tu centro de costo, no actividad por actividad.',
+      p:[['En Programación, revisa que tus actividades digan «Completa».',''],
+        ['Baja al final de la página y busca «Registro del centro de costo».','#regBox'],
+        ['Presiona «Enviar a OPP para validación» y confirma.','[data-rg="enviar"]']],
+      n:'Después de enviar ya no podrás modificar tu programación, salvo que OPP la observe o la habilite.', ir:['prog'], rel:['incompleta','noeditar','observado']},
+    incompleta: {t:'reg', q:'¿Por qué mi actividad figura incompleta?', k:'falta pendiente completa completar no esta amarillo',
+      r:'La etiqueta de cada actividad indica qué falta. Solo se mide {Y}.',
+      l:['«PA 1»: falta la descripción, el indicador o el medio de verificación.','«PA 2 (sin meta)»: ninguna tarea representativa de primer nivel tiene meta en {Y}.','«PA 3»: lo programado no cuadra con el techo de alguna partida (se acepta hasta S/ 1 de diferencia).','«cuadre CMN»: lo programado no coincide con el CMN del SIGA.'],
+      n:'Los dos años siguientes en cero no la dejan incompleta.', ir:['prog'], rel:['sinmeta','cuadre','cmn']},
+    noeditar: {t:'reg', q:'¿Por qué ya no puedo editar mi programación?', k:'bloqueado cerrado deshabilitado modificar enviado validado gris botones',
+      r:'Depende del estado de tu registro, que ves al final de Programación.',
+      l:['En registro u Observado: sí puedes editar.','Enviado o Validado: no se cambia lo ya registrado, pero puedes agregar tareas y recursos nuevos con «Agregar tarea (PA 2)» y «Agregar recurso (PA 3)».','Cerrado: pide a OPP que lo habilite.'],
+      n:'Para cambiar montos o metas que ya existen se usa una nota de modificación.', ir:['prog'], rel:['observado','enviar','bloqueado']},
+    observado: {t:'reg', q:'¿Qué hago si OPP observó mi programación?', k:'observacion corregir subsanar devolver reenviar', solo:'u',
+      r:'El registro se vuelve a abrir para que corrijas.',
+      p:[['En Programación, baja hasta «Registro del centro de costo» y lee la observación.','#regBox'],
+        ['Corrige lo indicado y guarda cada actividad.',''],
+        ['Presiona otra vez «Enviar a OPP para validación».','[data-rg="enviar"]']],
+      ir:['prog'], rel:['incompleta','enviar']},
+
+    nota: {t:'nmp', q:'¿Cómo hago una nota de modificación presupuestaria?', k:'nmp solicitud reprogramar meta fisica credito anulacion habilitar trasladar mover presupuesto monto cambiar falta aumentar', solo:'u',
+      r:'Eliges las actividades, cambias los montos de sus recursos y el portal arma el Anexo 01.',
+      p:[['En la Bandeja, entra a «Modificaciones presupuestarias (NMP)» y elige la actividad y el sec_func.','#nSelAct'],
+        ['Presiona «+ Agregar actividad». Repite con cada actividad que participa.','#bAddRow'],
+        ['En el Anexo 03, escribe el monto actualizado de cada mes. Si es mayor que el vigente es crédito; si es menor, anulación.','#nAos'],
+        ['Si cambia la meta física, actualiza sus tareas en el Anexo 02.','#nAos'],
+        ['Revisa el Anexo 01: en cada fuente, los créditos deben igualar a las anulaciones.','#nA01'],
+        ['Escribe la justificación del crédito y de la anulación.','#sC'],
+        ['Presiona «Enviar a OPP».','#bSendNmp']],
+      n:'«Guardar avance» conserva el borrador, pero no lo envía ni cambia tu programación.', ir:['nmp','sNmp'], rel:['restringidos','credito','firma','norecurso']},
+    credito: {t:'nmp', q:'¿Cuál es la diferencia entre crédito y anulación?', k:'habilitar habilitada habilitadora neto aumentar disminuir',
+      r:'Son los dos lados de una misma modificación.',
+      l:['Crédito: la partida es habilitada, recibe presupuesto.','Anulación: la partida habilita a otra, cede presupuesto.','En cada fuente de financiamiento, el total de créditos debe ser igual al total de anulaciones.'],
+      ir:['nmp','sNmp'], rel:['nota','saldo','diferencia']},
+    restringidos: {t:'nmp', q:'¿Qué clasificadores están restringidos?', k:'restringida restringidas ley 32750 prohibido limite cas remuneraciones consultoria partida',
+      r:'El portal los marca con «Restringida» antes de que los modifiques. Estas son las reglas que aplica:',
+      f:() => typeof LIM_LEY !== 'undefined' && String(S.per) === '2027' ? LIM_LEY.map(x => x[2]) : ['Consulta con la OPP antes de modificar las partidas marcadas como restringidas.'],
+      n:'Si corresponde una excepción de la Ley, el formulario te deja elegirla. Susténtala en la justificación.', ir:['nmp','sNmp'], rel:['nota','credito']},
+    norecurso: {t:'nmp', q:'¿Por qué no encuentro mi recurso en la nota?', k:'falta no aparece no sale nuevo agregar',
+      r:'La nota solo muestra recursos que ya existen en el PA 3.',
+      p:[['En Programación, agrega el recurso en el PA 3 de la actividad.','details.pa3d > summary'],
+        ['Guárdalo con S/ 0.','.bSave'],
+        ['Vuelve a la nota: aparecerá listo para recibir crédito.','']],
+      ir:['prog'], rel:['recurso','nota']},
+    firma: {t:'nmp', q:'Aprobaron mi nota, ¿qué sigue?', k:'aprobada firma pdf sgd jefe despues descargar', solo:'u',
+      r:'Falta la firma y el envío formal.',
+      p:[['En la Bandeja, ubica la nota aprobada.','#nList'],
+        ['Presiona «Descargar nota para firma (PDF)».','[data-pdf]'],
+        ['Hazla firmar por el jefe de tu unidad.',''],
+        ['Remítela a la OPP por el SGD.','']],
+      ir:['nmp','sNmp'], rel:['certificar','nota']},
+    notaobs: {t:'nmp', q:'¿Cómo corrijo una nota observada?', k:'observada observacion subsanar reenviar', solo:'u',
+      r:'Se corrige la misma nota, sin empezar otra.',
+      p:[['En la Bandeja, ubica la nota observada y lee el motivo.','#nList'],
+        ['Presiona «Corregir».','[data-nc]'],
+        ['Haz los cambios y vuelve a enviarla.','#bSendNmp']],
+      ir:['nmp','sNmp'], rel:['nota','diferencia']},
+
+    certificar: {t:'cert', q:'¿Cómo solicito una certificación?', k:'ccp certificado credito presupuestario pedir solicitud', solo:'u',
+      r:'Eliges los recursos del PA 3 y completas la cuantía de cada uno.',
+      p:[['En la Bandeja, entra a «Certificaciones solicitadas» y elige la actividad, el sec_func y la tarea.','#ctAct'],
+        ['Marca los recursos y presiona «Agregar a la solicitud».','#bCtPon'],
+        ['Escribe el asunto y la justificación.','#ctAs'],
+        ['Completa el detalle y la cuantía de cada línea.','#ctDetTit'],
+        ['Presiona «Enviar a…». El botón indica quién la revisa primero.','#bCertGo']],
+      n:'La cuantía no puede superar el saldo por certificar del recurso. El sustento (TdR, pedido SIGA y otros) se adjunta por el SGD.', ir:['nmp','sCert'], rel:['aquien','locadores','ampliar']},
+    aquien: {t:'cert', q:'¿A quién llega primero mi solicitud de certificación?', k:'quien revisa oa ua ogrh opp deriva circuito flujo demora plazo',
+      r:'Primero la revisa OA u OGRH, según el gasto, y luego pasa a OPP.',
+      l:['OA (o UA): bienes, servicios y activos.','OGRH: personal, pensiones, CAS y practicantes.','OPP: la recibe cuando OA u OGRH la deriva. La UP la atiende en un máximo de 2 días hábiles desde que la recibe por el SGD.'],
+      n:'Mientras está en trámite, el monto ya descuenta tu saldo. Si la observan, el saldo se libera.', ir:['nmp','sCert'], rel:['certificar','certobs']},
+    locadores: {t:'cert', q:'¿Cómo registro a los locadores?', k:'locador servicios personas dni importar excel lista plantilla armadas', solo:'u',
+      r:'En la solicitud de certificación, cada persona tiene su propia ficha. Puedes escribirlas o importarlas desde tu Excel.',
+      p:[['Agrega el recurso de locadores a la solicitud de certificación.','#ctAct'],
+        ['En ese recurso, presiona «Ingresar locadores».','[data-lz-ab]'],
+        ['Indica cuántos son y presiona «Crear filas», o usa «Importar mi Excel».','[data-lz-cr]'],
+        ['Si importas, revisa qué columna corresponde a cada campo antes de aceptar.','[data-lz-im]'],
+        ['Usa «Aplicar a todos» para copiar los datos comunes.','[data-lz-ap]']],
+      n:'Cuantía = armadas × pago por armada.', ir:['nmp','sCert'], rel:['certificar']},
+    certobs: {t:'cert', q:'¿Cómo corrijo una certificación observada?', k:'observada observacion subsanar reenviar rechazada', solo:'u',
+      r:'Se corrige la misma solicitud. Al observarla, el saldo quedó libre.',
+      p:[['En la Bandeja, entra a «Certificaciones solicitadas» y baja hasta la lista de solicitudes.',''],
+        ['Lee la observación y presiona «Corregir».','[data-cr]'],
+        ['Haz los cambios y envíala de nuevo.','#bCertGo']],
+      ir:['nmp','sCert'], rel:['aquien','certificar']},
+    ampliar: {t:'cert', q:'¿Cómo amplío o rebajo una certificación aprobada?', k:'ampliacion rebaja reducir aumentar anular modificar', solo:'u',
+      r:'Se pide sobre la certificación aprobada y sigue el mismo circuito.',
+      p:[['En la Bandeja, entra a «Certificaciones solicitadas» y ubica la que está aprobada.',''],
+        ['Presiona «Ampliar» o «Rebajar».','[data-aa]'],
+        ['Escribe cuánto cambia en cada línea y envía.','#ajBox']],
+      n:'La ampliación no puede superar el saldo por certificar. En una rebaja, el saldo se libera cuando OPP la aprueba.', ir:['nmp','sCert'], rel:['certificar','aquien']},
+
+
+    diferencia: {t:'err', q:'«Diferencia S/…» en el Anexo 01', k:'no cuadra creditos anulaciones fuente nota igual',
+      r:'En esa fuente, los créditos no igualan a las anulaciones.',
+      l:['Revisa la fuente que indica el cuadro: cada una debe cuadrar por separado.','Ajusta los montos del Anexo 03 hasta que diga «Cuadra».'],
+      ir:['nmp','sNmp'], rel:['credito','nota']},
+    saldo: {t:'err', q:'«Supera el saldo disponible»', k:'anulacion excede certificado tramite monto saldo',
+      r:'Quieres anular más de lo que la partida tiene libre.',
+      l:['Saldo disponible = PIM − certificado − lo que está en trámite (certificaciones y otras notas).','Reduce la anulación o usa otra partida.','Si parte del certificado ya no se usará, solicita primero su rebaja.'],
+      ir:['nmp','sNmp'], rel:['ampliar','nota']},
+    entero: {t:'err', q:'«Debe ser monto entero»', k:'decimales centimos redondear nota',
+      r:'El crédito o la anulación de cada partida va sin céntimos. Ajusta los meses para que el total de la partida sea un número entero.',
+      ir:['nmp','sNmp'], rel:['nota']},
+    sinmeta: {t:'err', q:'«Falta PA 2 (sin meta {Y})»', k:'meta fisica cero representativa incompleta',
+      r:'El portal no encuentra una meta física en {Y} para la actividad.',
+      l:['Revisa en el PA 2 que al menos una tarea de primer nivel tenga metas en {Y}.','Esa tarea debe contribuir a la meta de la actividad.'],
+      ir:['prog'], rel:['tarea','incompleta']},
+    cuadre: {t:'err', q:'«Falta PA 3»: no cuadra con el techo', k:'ley apm techo programado diferencia partida cuadre',
+      r:'Lo programado en alguna partida no coincide con su techo en {Y}: la Ley de Presupuesto más las notas aprobadas.',
+      p:[['En Programación, abre la meta que tiene el aviso y su PA 3.',''],
+        ['Mira el cuadro «Cuadre con el techo» y ubica la partida con diferencia.','.cq'],
+        ['Los montos de {Y} no se editan ahí. Consulta con tu sectorista de Presupuesto si corresponde una nota de modificación.','']],
+      ir:['prog'], rel:['incompleta','bloqueado']},
+    cmn: {t:'err', q:'«Falta cuadre CMN»', k:'cuadro necesidades siga abastecimiento multianual no coincide',
+      r:'Lo programado en bienes, servicios o activos no coincide con el CMN cargado del SIGA.',
+      p:[['Entra a CMN y revisa las partidas con diferencia.','#cmnBox'],
+        ['Coordina con Abastecimiento si el dato por corregir está en el SIGA.','']],
+      n:'Si la diferencia viene solo de una nota aprobada, verás «CMN por actualizar»: es un aviso y no deja incompleta la actividad.', ir:['cmn'], rel:['incompleta']},
+    conflicto: {t:'err', q:'Aparece «Sin conexión» o no se confirma el guardado', k:'internet red error conexion no guarda duplicado',
+      r:'No repitas el envío de inmediato: puede haberse registrado.',
+      l:['Revisa tu conexión y recarga la página con F5.','Verifica en la lista o en Historial si el cambio quedó registrado.','Si no está, repite la operación.'],
+      rel:['historial']},
+
+    rprog: {t:'rev', q:'¿Cómo valido u observo la programación de un área?', k:'registro opp aprobar validar observar habilitar cerrar', solo:'r',
+      r:'Lo hace el administrador del portal (OPP), por centro de costo.',
+      p:[['En Programación, elige el centro de costo en la cabecera.','#selCc'],
+        ['Baja hasta «Registro del centro de costo».','#regBox'],
+        ['Usa «Validar» u «Observar». Si observas, escribe qué debe corregir.','[data-rg="validar"], [data-rg="observar"]']],
+      n:'«Habilitar edición» vuelve a abrir el registro de un área ya enviada, validada o cerrada.', ir:['prog'], rel:['rsf','rnota']},
+    rsf: {t:'rev', q:'¿Cómo confirmo el sec_func de una meta nueva?', k:'confirmar siaf numero presupuesto up sectorista', solo:'r',
+      r:'Lo confirma la OPP, después de verificarlo en el SIAF.',
+      p:[['En Programación, elige el centro y abre la meta que dice «por confirmar».','.sf-p'],
+        ['Escribe el sec_func según el SIAF. Si coincide, déjalo igual.','.sf-c'],
+        ['Presiona «Confirmar sec_func».','.bSf']],
+      n:'Después ya no se puede cambiar en esa pantalla.', ir:['prog'], rel:['secfunc']},
+    rnota: {t:'rev', q:'¿Cómo atiendo una nota de modificación?', k:'nmp aprobar observar impacto bandeja', solo:'r',
+      r:'Desde la Bandeja, en «Bandeja OPP · solicitudes por revisar».',
+      p:[['En la Bandeja, entra a «Modificaciones presupuestarias (NMP)».','[data-s="sNmp"]'],
+        ['Ubica la nota y revisa sus avisos y sus anexos.','#nBandeja'],
+        ['Aprueba u observa, indicando el motivo.','']],
+      n:'Al aprobar, el crédito y la anulación pasan al saldo de cada partida y se actualizan el PA 2 y el PA 3 del área.', ir:['nmp','sNmp'], rel:['restringidos','rcert']},
+    rcert: {t:'rev', q:'¿Cómo atiendo una certificación?', k:'ccp aprobar derivar observar anexo 04', solo:'r',
+      r:'OPP la recibe cuando OA u OGRH la deriva.',
+      p:[['En la Bandeja, entra a «Certificaciones solicitadas».','[data-s="sCert"]'],
+        ['Revisa los recursos, la cuantía y la justificación.',''],
+        ['Usa «Aprobar» u «Observar».','[data-cn]']],
+      ir:['nmp','sCert'], rel:['aquien','rnota']},
+
+    excel: {t:'xls', q:'¿Cómo descargo mi programación en Excel?', k:'bajar exportar pa formato reporte',
+      r:'Cada actividad tiene su propio archivo con las hojas PA 1, PA 2 y PA 3.',
+      p:[['En Programación, ubica la actividad.',''],['Presiona «Descargar PA (Excel)».','.bPaXls']],
+      ir:['prog'], rel:['importar','historial']},
+    importar: {t:'xls', q:'¿Puedo subir mi Excel con el PA?', k:'importar cargar subir formato archivo carpeta',
+      r:'La carga de los formatos PA la hace OPP. Envíale tu archivo con las hojas PA 1, PA 2 y PA 3.',
+      l:['Cada archivo corresponde a una actividad operativa.','La carga reemplaza la programación de {Y} de esa actividad; los otros dos años se conservan.','Tú sí puedes importar el Excel de certificaciones y la lista de locadores.'],
+      rel:['excel','locadores']},
+    historial: {t:'xls', q:'¿Dónde veo quién cambió un dato?', k:'historial cambios usuario fecha auditoria antes',
+      r:'En Historial. Puedes filtrar por usuario, fechas o texto, y descargarlo en Excel.',
+      p:[['En el menú, presiona «Historial».','#bHist'],['Filtra por usuario o fecha, o busca la actividad o el recurso.','#hQ']],
+      rel:['excel']},
+    clave: {t:'xls', q:'¿Cómo cambio mi contraseña?', k:'password acceso usuario clave olvidar',
+      r:'La cambias tú, con tu contraseña actual.',
+      p:[['En el menú, presiona «Contraseñas».','#bClave'],['Escribe la actual y dos veces la nueva, de al menos 8 caracteres.','']],
+      n:'Si la olvidaste, pide al administrador del portal que la restablezca.', rel:[]}
+  };
+  const GLOSARIO = [
+    ['AOI','Actividad operativa institucional: lo que hace la unidad para entregar un bien o servicio. Su código lo asigna CEPLAN.'],
+    ['OEI y AEI','Objetivo y acción estratégica institucional del PEI. Cada actividad operativa contribuye a una AEI.'],
+    ['Sec_func','Secuencia funcional: el número que identifica cada meta presupuestaria en el SIAF.'],
+    ['PIA','Presupuesto institucional de apertura: el aprobado al inicio del año.'],
+    ['PIM','Presupuesto institucional modificado: el PIA más las modificaciones presupuestarias aprobadas.'],
+    ['Techo','Monto máximo que se puede programar en una partida.'],
+    ['APM','Asignación Presupuestaria Multianual: el techo que comunica el MEF para los tres años.'],
+    ['Clasificador','Código que indica en qué se gasta (por ejemplo, 2.3 bienes y servicios).'],
+    ['Fuente de financiamiento','Origen del dinero. En el portal aparece como FF.'],
+    ['Crédito','Aumento del presupuesto de una partida, que es habilitada por otra.'],
+    ['Anulación','Reducción del presupuesto de una partida, que habilita a otra.'],
+    ['Certificación (CCP)','Garantiza que hay crédito presupuestario disponible y libre para comprometer un gasto.'],
+    ['Saldo por certificar','Lo programado menos lo ya certificado y lo que está en trámite.'],
+    ['CMN','Cuadro Multianual de Necesidades: los bienes, servicios y obras que la entidad requiere, registrados en el SIGA.'],
+    ['SM1, SM2, SM3 y SM4','Formatos de seguimiento. SM1: avance físico. SM2: reprogramación física. SM3: ejecución financiera. SM4: sustento del avance.'],
+    ['Representativa (Repr.)','Tarea cuya meta mide la meta física de la actividad.'],
+    ['Acumulable','La meta anual es la suma de los meses. Si no es acumulable, se toma el mayor valor mensual.']
+  ];
+  // Otras formas de decir lo mismo
+  const SINON = {borrar:'eliminar',quitar:'eliminar',suprimir:'eliminar',subir:'importar',cargar:'importar',bajar:'descargar',exportar:'descargar',crear:'agregar',registrar:'agregar',añadir:'agregar',anadir:'agregar',nuevo:'nueva',nuevos:'nueva',nuevas:'nueva',
+    password:'contrasena',clave:'contrasena',plata:'presupuesto',dinero:'presupuesto',nmp:'nota',modificar:'cambiar',cambio:'cambiar',editar:'cambiar',ccp:'certificacion',certificado:'certificacion',certificar:'certificacion',remitir:'enviar',mandar:'enviar',
+    corregir:'subsanar',levantar:'subsanar',bloqueada:'bloqueado',bloqueados:'bloqueado',partida:'clasificador',personal:'locador',sectorista:'revisa',avanzar:'avance',subactividad:'tarea'};
+  const RUIDO = new Set('que como cual es el la los las un una de del en por para mi mis me se y o a al con no puedo hago hacer quiero necesito debo donde porque esta estan hay si ya su sus lo le cuando tengo poder ver saber ayuda favor'.split(' '));
+  const norm = x => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const raiz = w => (w = SINON[w] || w).length > 5 ? w.replace(/(ciones|cion|siones|sion|es|s|as|os)$/, '') : w.length > 4 ? w.replace(/s$/, '') : w;
+  const palabras = x => (norm(x).match(/[a-z0-9_]+/g) || []);
+  const anio = x => String(x).replace(/\{Y\}/g, typeof S !== 'undefined' && S.per ? S.per : 'el primer año');
+  function parecidas(a, b) { // una letra de diferencia
+    if (Math.abs(a.length - b.length) > 1 || a.length < 5) return false;
+    let i = 0; while (i < a.length && a[i] === b[i]) i++;
+    return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+  }
+  const unidad = () => S.sesion?.rol !== 'OPP';
+  const visible = it => !it.solo || (it.solo === 'u') === unidad() || (it.solo === 'u' && !unidad());
+  const lista = tema => Object.entries(ITEMS).filter(([, it]) => visible(it) && (!tema || it.t === tema)).map(([id]) => id);
+  const temas = () => { const v = TEMAS.filter(([t]) => t === 'glo' || lista(t).length); return unidad() ? v : v.filter(t => t[0] === 'rev').concat(v.filter(t => t[0] !== 'rev')); };
+  function puntos(q, it) {
+    const ws = palabras(q).filter(w => !RUIDO.has(w) && w.length > 1).map(raiz); if (!ws.length) return 0;
+    const campos = [[palabras(anio(it.q)).map(raiz), 5], [palabras(it.k).map(raiz), 4], [palabras([it.r, (it.p || []).map(x => x[0]).join(' '), (it.l || []).join(' '), it.n].join(' ')).map(raiz), 1]];
+    let s = 0, dan = 0;
+    ws.forEach(w => { let m = 0; campos.forEach(([c, v]) => c.forEach(x => { const f = x === w ? 1 : x.startsWith(w) && w.length > 2 ? .8 : v > 1 && parecidas(w, x) ? .6 : 0; m = Math.max(m, f * v); })); if (m) dan++; s += m; });
+    return dan / ws.length < .5 || s < 3 ? 0 : s * dan / ws.length;
+  }
+  function buscar(q) {
+    const r = lista().map(id => [id, puntos(q, ITEMS[id])]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+    return r.filter(x => x[1] >= r[0][1] * .4).slice(0, 7).map(x => x[0]);
+  }
+  function terminos(q) { const ws = palabras(q).filter(w => !RUIDO.has(w) && w.length > 1); return ws.length ? GLOSARIO.filter(g => { const t = palabras(g[0]); return ws.some(w => t.includes(w)); }).slice(0, 3) : []; }
+
+  // Lo que conviene atender según lo que el portal ya cargó para este centro
+  function paraTi() {
+    const d = S.data || {}, o = [], cuenta = (l, e) => (l || []).filter(x => String(x.estado || '').toUpperCase().startsWith(e)).length;
+    const aos = d.aos || [], pend = (d.sf_pend || []).filter(id => aos.some(a => a.id_ao === id)).length;
+    if (!unidad()) { if (pend && d.sf_confirma) o.push([pend === 1 ? 'Hay 1 sec_func por confirmar' : 'Hay ' + pend + ' sec_func por confirmar', 'rsf']); return o; }
+    const reg = d.registro?.estado || 'EN REGISTRO', n = cuenta(d.nmp, 'OBSERV'), c = cuenta(d.cert, 'OBSERV');
+    if (reg === 'OBSERVADO') o.push(['OPP observó tu programación', 'observado']);
+    if (n) o.push([n === 1 ? 'Tienes 1 nota observada' : 'Tienes ' + n + ' notas observadas', 'notaobs']);
+    if (c) o.push([c === 1 ? 'Tienes 1 certificación observada' : 'Tienes ' + c + ' certificaciones observadas', 'certobs']);
+    if (['ENVIADO', 'VALIDADO', 'CERRADO'].includes(reg)) o.push(['Tu registro está ' + reg.toLowerCase(), 'noeditar']);
+    else if (typeof estadoAo === 'function') { const i = (typeof aosVis === 'function' ? aosVis() : aos).filter(a => { try { return !estadoAo(a).ok; } catch { return false; } }).length; if (i) o.push([i === 1 ? 'Tienes 1 actividad incompleta' : 'Tienes ' + i + ' actividades incompletas', 'incompleta']); }
+    if (pend) o.push([pend === 1 ? 'Tienes 1 sec_func por confirmar' : 'Tienes ' + pend + ' sec_func por confirmar', 'secfunc']);
+    return o;
+  }
+
+  // ---------- Pantalla ----------
+  let est = {token: null, q: '', tema: '', item: ''}, caja;
+  const e = x => esc(anio(x));
+  const btnQ = id => '<li><button type="button" class="gp-q" data-gp-item="' + id + '"><span>' + e(ITEMS[id].q) + '</span><i aria-hidden="true">›</i></button></li>';
+  const glos = g => '<div class="gp-g"><dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + '</dd></div>';
+  function montar(host) {
+    if (est.token !== S.token) est = {token: S.token, q: '', tema: '', item: ''};
+    caja = document.createElement('section'); caja.className = 'panel gp'; caja.setAttribute('aria-labelledby', 'gpTit');
+    caja.innerHTML = '<h2 id="gpTit">Guía de ayuda</h2>' +
+      '<div id="gpGuia"><label class="gp-lab" for="gpQ">¿En qué te ayudo?</label><div class="gp-b"><input id="gpQ" class="inp" type="search" autocomplete="off" maxlength="120" placeholder="Escribe con tus palabras: borrar actividad, pedir certificación…"></div><div id="gpCuerpo"></div><p id="gpVivo" class="vh" role="status"></p></div>';
+    host.replaceChildren(caja);
+    caja.addEventListener('click', clic);
+    const q = caja.querySelector('#gpQ'); q.value = est.q;
+    q.oninput = () => { est.q = q.value; est.item = ''; est.tema = ''; pintar(); };
+    q.onkeydown = ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); const b = caja.querySelector('#gpCuerpo [data-gp-item]'); if (est.q.trim() && !est.item && b) b.click(); }
+      if (ev.key === 'Escape' && est.q) { ev.preventDefault(); inicio(); }
+    };
+    pintar();
+  }
+  function inicio() { est.q = est.tema = est.item = ''; const q = caja.querySelector('#gpQ'); q.value = ''; pintar(); q.focus(); }
+  function clic(ev) {
+    const b = ev.target.closest('button'); if (!b || !caja.contains(b)) return;
+    const d = b.dataset;
+    if (d.gpTema) { est.tema = d.gpTema; est.item = ''; pintar(true); }
+    else if (d.gpItem) { est.item = d.gpItem; pintar(true); }
+    else if ('gpAtras' in d) { if (est.item) est.item = ''; else return inicio(); pintar(true); }
+    else if ('gpInicio' in d) inicio();
+    else if (d.gpGuiar) Pasos.abrir(d.gpGuiar);
+    else if (d.gpIr) ir(ITEMS[d.gpIr].ir);
+  }
+  function pintar(foco) {
+    const c = caja.querySelector('#gpCuerpo'), vivo = caja.querySelector('#gpVivo'), q = est.q.trim(); let h = '', aviso = '';
+    if (est.item && ITEMS[est.item]) h = detalle(est.item);
+    else if (est.tema) {
+      const t = TEMAS.find(x => x[0] === est.tema);
+      h = '<div class="gp-mig"><button type="button" data-gp-inicio>← Todos los temas</button></div><h3 tabindex="-1" data-gp-foco>' + esc(t[1]) + '</h3>' +
+        (est.tema === 'glo' ? '<dl class="gp-gl">' + GLOSARIO.map(glos).join('') + '</dl>' : '<ul class="gp-l">' + lista(est.tema).map(btnQ).join('') + '</ul>');
+    } else if (q) {
+      const r = buscar(q), g = terminos(q);
+      aviso = r.length ? r.length + (r.length === 1 ? ' respuesta' : ' respuestas') : 'Sin respuestas';
+      h = (g.length ? '<dl class="gp-gl">' + g.map(glos).join('') + '</dl>' : '') +
+        (r.length ? '<h3>Respuestas</h3><ul class="gp-l">' + r.map(btnQ).join('') + '</ul>' : g.length ? '' :
+          '<div class="gp-no"><b>No tengo una respuesta para eso.</b><p>Prueba con otras palabras, elige un tema o consulta con la OPP.</p><div class="acts"><button type="button" class="btn sec sm" data-gp-inicio>Ver los temas</button></div></div>');
+    } else {
+      const p = paraTi();
+      h = (p.length ? '<h3>Para ti, ahora</h3><div class="gp-ti">' + p.map(x => '<button type="button" data-gp-item="' + x[1] + '"><b>' + esc(x[0]) + '</b><span>' + e(ITEMS[x[1]].q) + '</span></button>').join('') + '</div>' : '') +
+        '<h3>Temas</h3><div class="gp-t">' + temas().map(([t, n, s]) => '<button type="button" data-gp-tema="' + t + '"><b>' + esc(n) + '</b><span>' + esc(s) + '</span><small>' + (t === 'glo' ? GLOSARIO.length + ' términos' : lista(t).length + (lista(t).length === 1 ? ' pregunta' : ' preguntas')) + '</small></button>').join('') + '</div>';
+    }
+    c.innerHTML = h; vivo.textContent = aviso;
+    if (foco) c.querySelector('[data-gp-foco]')?.focus({preventScroll: true});
+  }
+  function detalle(id) {
+    const it = ITEMS[id], l = it.f ? it.f() : it.l, t = TEMAS.find(x => x[0] === it.t), rel = (it.rel || []).filter(x => ITEMS[x] && visible(ITEMS[x]));
+    return '<div class="gp-mig"><button type="button" data-gp-atras>← ' + (est.q.trim() ? 'Resultados' : est.tema ? esc(TEMAS.find(x => x[0] === est.tema)[1]) : 'Todos los temas') + '</button><span>' + esc(t[1]) + '</span></div>' +
+      '<article class="gp-d"><h3 tabindex="-1" data-gp-foco>' + e(it.q) + '</h3><p class="gp-r">' + e(it.r) + '</p>' +
+      (l ? '<ul class="gp-ul">' + l.map(x => '<li>' + e(x) + '</li>').join('') + '</ul>' : '') +
+      (it.p ? '<ol class="gp-ol">' + it.p.map(x => '<li>' + e(x[0]) + '</li>').join('') + '</ol>' : '') +
+      (it.n ? '<p class="gp-n"><b>Ten en cuenta:</b> ' + e(it.n) + '</p>' : '') +
+      '<div class="acts">' + (it.p ? '<button type="button" class="btn" data-gp-guiar="' + id + '">Guiarme paso a paso</button>' : '') + (it.ir ? '<button type="button" class="btn sec" data-gp-ir="' + id + '">Ir a ' + esc(modulo(it.ir)) + '</button>' : '') + '</div></article>' +
+      (rel.length ? '<h3>También te puede servir</h3><ul class="gp-l">' + rel.map(btnQ).join('') + '</ul>' : '');
+  }
+  const modulo = r => document.querySelector('nav button[data-t="' + r[0] + '"]')?.textContent.trim() || 'el módulo';
+  function ir(r) { if (!r) return; irTab(r[0]); if (r[1]) document.querySelector('[data-s="' + r[1] + '"]')?.click(); }
+
+  // ---------- Acompañante: los pasos siguen a la vista mientras se trabaja en el módulo ----------
+  const Pasos = (() => {
+    let id = '', n = 0, el, token, luz, reloj, ult;
+    const enVista = x => x.getClientRects().length > 0;
+    // Si el control se repite (una vez por actividad), vale el más próximo a lo último que tocó la persona
+    const cerca = l => { for (let p = ult; p && l.length > 1; p = p.parentElement) { const x = l.find(b => p.contains(b)); if (x) return x; } return l[0] || null; };
+    document.addEventListener('click', ev => { if (el && !el.contains(ev.target)) ult = ev.target; }, true);
+    function apagar() { luz?.classList.remove('gp-luz'); luz = null; }
+    function senalar(mover) {
+      const sel = ITEMS[id]?.p[n]?.[1], x = sel ? cerca([...document.querySelectorAll(sel)].filter(b => enVista(b) && !el.contains(b))) : null;
+      if (x !== luz) { apagar(); luz = x || null; luz?.classList.add('gp-luz'); }
+      if (luz && mover) luz.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+      const b = el.querySelector('[data-pa="ver"]'); if (b) b.classList.toggle('hidden', !luz);
+    }
+    function pintar(mover) {
+      const it = ITEMS[id], T = it.p.length;
+      el.innerHTML = '<div class="gp-ph"><b>' + e(it.q) + '</b><button type="button" data-pa="cerrar" aria-label="Cerrar la guía" title="Cerrar">×</button></div>' +
+        '<div class="gp-pb" role="img" aria-label="Paso ' + (n + 1) + ' de ' + T + '">' + it.p.map((x, i) => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') + '</div>' +
+        '<p aria-live="polite"><small>Paso ' + (n + 1) + ' de ' + T + '</small>' + e(it.p[n][0]) + '</p>' + (n === T - 1 && it.n ? '<p class="gp-pn">' + e(it.n) + '</p>' : '') +
+        '<div class="acts"><button type="button" class="btn sec sm" data-pa="ant"' + (n ? '' : ' disabled') + '>Anterior</button><button type="button" class="btn sm" data-pa="sig">' + (n === T - 1 ? 'Terminar' : 'Siguiente') + '</button><button type="button" class="btn sec sm hidden" data-pa="ver">Mostrar dónde</button></div>';
+      senalar(mover);
+    }
+    function cerrar() { apagar(); clearInterval(reloj); el?.remove(); el = null; id = ''; }
+    function abrir(x) {
+      cerrar(); id = x; n = 0; ult = null; token = S.token; ir(ITEMS[x].ir);
+      el = document.createElement('aside'); el.className = 'gp-pasos'; el.setAttribute('aria-label', 'Guía paso a paso'); document.body.append(el);
+      el.onclick = ev => {
+        const a = ev.target.closest('[data-pa]')?.dataset.pa, foco = a; if (!a) return;
+        if (a === 'cerrar' || (a === 'sig' && n === ITEMS[id].p.length - 1)) return cerrar();
+        if (a === 'ver') return senalar(true);
+        n += a === 'sig' ? 1 : -1; pintar(true);
+        const b = el.querySelector('[data-pa="' + foco + '"]'); (b && !b.disabled ? b : el.querySelector('[data-pa="sig"]')).focus({preventScroll: true});
+      };
+      pintar(true); el.querySelector('[data-pa="sig"]').focus({preventScroll: true});
+      // El módulo se redibuja al trabajar en él: se vuelve a buscar el control, sin mover la página
+      reloj = setInterval(() => { if (S.token !== token) return cerrar(); senalar(false); }, 700);
+    }
+    return {abrir, cerrar};
+  })();
+  return {montar, buscar, ITEMS, GLOSARIO, TEMAS, lista, terminos, paraTi, cerrarPasos: Pasos.cerrar};
+})();
 
 // ---------- Inicio (misma presentación del POI de prueba): solo consulta, con los datos que ya llegan ----------
 function inicioNumero(v) {
@@ -2023,7 +2605,7 @@ var INICIO_MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
 function pintarInicioPoi() {
   var root = $('tInicio'), d = S.data, anio = Number(YS[0]);
   var lima = new Intl.DateTimeFormat('es-PE', {timeZone:'America/Lima',
-    day:'2-digit', month:'2-digit', year:'numeric'});
+    month:'2-digit', year:'numeric'});
   var hoy = lima.formatToParts(new Date()).reduce(function (o, p) {
     o[p.type] = p.value;
     return o;
@@ -2051,33 +2633,30 @@ function pintarInicioPoi() {
       'Reporte de seguimiento publicado','Referencia: semestral 31 de julio; anual 31 de marzo del año siguiente.',
       'Abrir reportes','rep']
   ];
-  root.innerHTML = '<section class="poi-inicio-panel" aria-labelledby="inicio-titulo">' +
-    '<div class="poi-inicio-cab"><div><h2 id="inicio-titulo">Tu seguimiento del mes</h2>' +
-    '<p>Plan Operativo Institucional ' + YS[0] + '–' + YS[2] + '</p></div><span class="poi-inicio-chip">Plazos SM1/SM4 por definir</span></div>' +
-    '<div class="poi-inicio-contexto"><div><label for="inicio-periodo">Periodo de seguimiento</label>' +
+  // Orden: ámbito y mes, resumen, alertas del día y, plegado, el calendario de referencia.
+  root.innerHTML = '<section class="poi-inicio-panel poi-inicio-tope" aria-labelledby="inicio-titulo">' +
+    '<div class="poi-inicio-cab"><div><h2 id="inicio-titulo">Inicio</h2>' +
+    '<p>Lo pendiente de hoy y el resumen de tu ámbito.</p></div><span class="poi-inicio-chip">POI ' + YS[0] + '–' + YS[2] + '</span></div>' +
+    '<div class="poi-inicio-contexto"><div><span>Ámbito consultado</span><strong>' + esc(detalleAmbito) + '</strong>' +
+    (esPanel ? '<small>Centros de costo con información cargada. UP y UPO se cuentan dentro de la OPP.</small>' : '') +
+    '</div><div><label for="inicio-periodo">Mes</label>' +
     '<select class="inp" id="inicio-periodo">' + INICIO_MESES.map(function (m, i) {
       return '<option value="' + i + '"' + (i === S.inicioMes ? ' selected' : '') + '>' + m + ' ' + anio + '</option>';
-    }).join('') + '</select><small>Cambia el monto mensual de programación; no modifica el corte oficial.</small></div>' +
-    '<div><span>Fecha de referencia SM2</span><strong>' + hoy.day + '/' + hoy.month + '/' + hoy.year +
-    '</strong><small>Ventana de referencia: días 20–25 (hora de Lima).</small></div>' +
-    '<div><span>Ámbito autorizado</span><strong>' + esc(detalleAmbito) + '</strong>' + (esPanel ? '<small>Centros de costo con información cargada. UP y UPO se cuentan dentro de la OPP.</small>' : '') + '</div></div>' +
-    '<div class="poi-inicio-accion"><div><span>Siguiente acción</span><strong>Revisa la programación del periodo.</strong></div>' +
-    '<button type="button" data-inicio-ir="prog">Abrir programación <span aria-hidden="true">→</span></button></div>' +
-    '<div class="poi-inicio-datos"><h3>Indicadores disponibles</h3>' +
-    '<p>El mes cambia el monto PA3. Las demás tarjetas resumen el ámbito seleccionado.</p></div>' +
-    '<div class="poi-inicio-kpis" id="inicio-indicadores" aria-live="polite"></div>' +
-    '<p class="poi-inicio-nota"><b>Cobertura y estados del seguimiento:</b> aún no disponibles. ' +
-    'El módulo de seguimiento aún no registra fichas mensuales; los datos de Programación y Bandeja no sustituyen esos indicadores.</p></section>' +
-    '<section class="poi-inicio-panel poi-inicio-flujo" aria-labelledby="inicio-flujo"><div class="poi-inicio-cab">' +
-    '<div><h2 id="inicio-flujo">Flujo de seguimiento del POI</h2>' +
-    '<p>De la actualización de metas a la publicación del reporte institucional.</p></div><span class="poi-inicio-chip gris">Calendario de referencia</span></div>' +
-    '<ol class="poi-inicio-pasos">' + pasos.map(function (p) {
+    }).join('') + '</select></div></div></section>' +
+    '<section class="poi-inicio-panel" aria-labelledby="inicio-resumen"><div class="poi-inicio-datos"><h2 id="inicio-resumen">Resumen</h2>' +
+    '<p>El mes elegido solo cambia el monto PA3. Las tarjetas no miden la cobertura del seguimiento.</p></div>' +
+    '<div class="poi-inicio-kpis" id="inicio-indicadores" aria-live="polite"></div></section>' +
+    '<section class="poi-inicio-panel" id="inicio-alertas" aria-labelledby="alTit"></section>' +
+    '<section class="poi-inicio-panel poi-inicio-flujo"><details><summary><span id="inicio-flujo">Flujo de seguimiento del POI</span>' +
+    '<small>Calendario de referencia: reprogramación, seguimiento mensual y publicación</small></summary>' +
+    '<ol class="poi-inicio-pasos" aria-labelledby="inicio-flujo">' + pasos.map(function (p) {
       return '<li><div class="poi-inicio-paso-cab"><b>' + p[0] + '</b><div><strong>' + p[1] +
         '</strong><small>' + p[2] + '</small></div></div><h3>' + p[3] + '</h3><p>' + p[4] +
         '</p><div class="poi-inicio-resultado"><span>Resultado esperado</span><strong>' + p[5] + '</strong><p>' + p[6] +
         '</p></div><button type="button" data-inicio-ir="' + p[8] + '">' + p[7] +
         '<span aria-hidden="true">→</span></button></li>';
-    }).join('') + '</ol></section>';
+    }).join('') + '</ol></details></section>';
+  POIAlertas.pintar($('inicio-alertas'));
   pintarIndicadoresInicio();
   $('inicio-periodo').onchange = function () {
     S.inicioMes = Number(this.value);
@@ -2122,6 +2701,7 @@ function cargar() {
     if (!$('tPei').classList.contains('hidden')) pintarPei();
     if (!$('tPlan').classList.contains('hidden')) pintarPlan();
     if (!$('tRep').classList.contains('hidden')) pintarRep();
+    if (!$('tGuia').classList.contains('hidden')) GuiaPOI.montar($('tGuia'));
   }).catch(function () { loading(false); });
 }
 
