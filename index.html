@@ -737,6 +737,7 @@ table.pm-t{font-size:12.5px}
 .poi-inicio-kpi:not(.principal){background:#f8fbff}
 .poi-inicio-kpi.principal small{color:#eaf4ff}
 #poiMenu #bHist[aria-pressed="true"]{color:#0c3564;background:#e8f3ff;border:0;font-weight:700;box-shadow:inset 3px 0 0 #00a3e0}
+.prog-cab{display:flex;align-items:flex-start;gap:16px;margin-bottom:12px}.prog-cab .hint{flex:1;margin:0}.prog-cab .btn{flex:none;margin:0}#actN h3{margin-top:0}#actN .hint{margin:4px 0 0}#actN .aoi-err{color:var(--bad)}.cod-prov{display:flex;gap:8px;align-items:center}.cod-prov .inp{flex:1}.cod-prov .btn{flex:none;margin:0}@media(max-width:700px){.prog-cab{flex-direction:column;gap:8px}}
 </style>
 </head>
 <body>
@@ -832,7 +833,8 @@ table.pm-t{font-size:12.5px}
     <div id="tInicio" aria-labelledby="inicio-titulo"></div>
     <div id="tProg" class="hidden">
       <div class="kpis" id="kpis"></div>
-      <p class="hint">Programación multianual (tres años): ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). El techo de 2027 es la Ley de Presupuesto 2027 aprobada (sec_func + rubro + clasificador); 2028 y 2029 se ajustan a la APM. Los montos de 2027 no se editan aquí: lo nuevo se registra con S/ 0, recibe crédito con una nota de modificación y luego se solicita su certificación. Los montos de 2028 y 2029 sí se programan aquí.</p>
+      <div class="prog-cab"><p class="hint">Programación multianual (tres años): ficha de la actividad (PA 1), metas físicas por tarea (PA 2) y recursos por partida (PA 3). El techo de 2027 es la Ley de Presupuesto 2027 aprobada (sec_func + rubro + clasificador); 2028 y 2029 se ajustan a la APM. Los montos de 2027 no se editan aquí: lo nuevo se registra con S/ 0, recibe crédito con una nota de modificación y luego se solicita su certificación. Los montos de 2028 y 2029 sí se programan aquí.</p><button class="btn sec sm hidden" id="bActN" type="button" title="Crear una actividad operativa (AOI) con su primera meta, sin crédito" aria-expanded="false" aria-controls="actN">+ Actividad nueva</button></div>
+      <div id="actN" class="hidden"></div>
       <div id="bulkBox" class="hidden"></div>
       <div id="aoList"></div>
       <div id="regBox"></div>
@@ -1381,7 +1383,7 @@ function enlazarRegistro() {
       }).catch(function () { b.disabled = false; });
     };
   });
-  if (!regEditable()) document.querySelectorAll('#aoList .bSave, #aoList .addT, #aoList .addT3, #aoList .r-addt, #aoList .r-addst, #aoList .bMetaN').forEach(function (b) { b.disabled = true; b.title = 'Registro ' + REG[S.data.registro.estado][1].toLowerCase() + ': no se puede modificar'; });
+  if (!regEditable()) document.querySelectorAll('#aoList .bSave, #aoList .addT, #aoList .addT3, #aoList .r-addt, #aoList .r-addst, #aoList .bMetaN, #aoList .bCod, #bActN').forEach(function (b) { b.disabled = true; b.title = 'Registro ' + REG[S.data.registro.estado][1].toLowerCase() + ': no se puede modificar'; });
 }
 
 // ---------- Revisión de calidad y prelación (panel OPP) ----------
@@ -1904,7 +1906,7 @@ function soloLectura() {
   if (!bn) { bn = document.createElement('div'); bn.id = 'roBan'; bn.className = 'panel'; bn.style.cssText = 'background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:500'; $('app').querySelector('main').insertBefore(bn, $('app').querySelector('main').firstChild); }
   bn.classList.toggle('hidden', !ro);
   bn.textContent = ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
-  if (ro) document.querySelectorAll('.bSave, .bMetaN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
+  if (ro) document.querySelectorAll('.bSave, .bMetaN, .bCod, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
 var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
@@ -2550,6 +2552,7 @@ function pintarProg() {
   // Con un centro de costo elegido, «Importar formatos PA» y «Registro del centro de costo» van al final, después de las AOI
   $('tProg').insertBefore($('bulkBox'), S.cc ? $('regBox') : $('aoList'));
   $('regBox').innerHTML = '';
+  pintarActN();
   $('bulkBox').classList.toggle('hidden', S.sesion.rol !== 'OPP');
   if (S.sesion.rol === 'OPP') pintarBulk();
   if (S.sesion.rol === 'OPP' && !S.cc) { pintarPanel(); return; }
@@ -2615,7 +2618,7 @@ function htmlAoi(x, aos) {
     '<p class="sub">' + esc([x.cod_oei, x.cod_aei].filter(Boolean).join(' · ')) + (x.cod_inversion ? ' · Inversión ' + esc(x.cod_inversion) : '') + ' · Financiera ' + YS[0] + ': <b class="num">S/ ' + fmt(tn) + '</b> de S/ ' + fmt(techo) + ' de techo · Física: <b class="num">' + fmt2(tf) + '</b> ' + esc(x.unidad_medida || '') + '</p>' + cadenaHtml(aos) + '</div>' +
     '<div class="acts" style="margin:0"><button class="btn sec sm bMetaN" type="button" title="Crear una meta (sec_func temporal) en esta AOI. Sus recursos se registran con S/ 0 y reciben crédito con una nota de modificación">+ Meta nueva</button><button class="btn sec sm bPaXls" type="button">Descargar PA (Excel)</button></div></div>' +
     '<details class="pa1 pa1d"' + (S.paAbierto[x.codigo + '|1'] ? ' open' : '') + '><summary>PA 1 · Ficha de la actividad operativa o inversión</summary><div class="pa1-b">' +
-    '<div class="grid2"><div><label>Código AOI</label><input class="inp" value="' + esc(x.codigo) + '" disabled></div><div><label>Actividad operativa o inversión</label>' + inp('x-nom', x.nombre) + '</div>' +
+    '<div class="grid2"><div><label>Código AOI</label>' + (/^AOI-N/.test(x.codigo) ? '<div class="cod-prov">' + inp('x-cod', '', 'AOI00171700016') + '<button class="btn sec sm bCod" type="button">Asignar código</button></div><p class="hint">' + esc(x.codigo) + ' es provisional. Escribe aquí el código que asigne CEPLAN.</p>' : '<input class="inp" value="' + esc(x.codigo) + '" disabled>') + '</div><div><label>Actividad operativa o inversión</label>' + inp('x-nom', x.nombre) + '</div>' +
     '<div><label>Descripción de la intervención</label>' + txt('x-desc', x.descripcion) + '</div><div><label>Beneficiarios</label>' + txt('x-ben', x.beneficiarios) + '</div>' +
     '<div><label>Indicador</label>' + txt('x-ind', x.indicador) + '</div><div><label>Medio de verificación</label>' + txt('x-med', x.medio_verificacion) + '</div>' +
     '<div><label>Unidad de medida de la AO</label>' + inp('x-um', x.unidad_medida) + '</div>' +
@@ -2655,6 +2658,7 @@ function enlazarAoi(x) {
   });
   box.querySelectorAll('.yrs-aoi button').forEach(function (b) { b.onclick = function () { aos.forEach(function (a) { S.anio[a.id_ao] = b.dataset.y; pintarAo(a); }); }; });
   box.querySelector('.bMetaN').onclick = function () { crearMeta(x, this); };
+  if (box.querySelector('.bCod')) box.querySelector('.bCod').onclick = function () { codigoAoi(x, box.querySelector('.x-cod').value, this); };
   box.querySelector('.bPaXls').onclick = function () { var b = this; b.disabled = true; cargarExcelJS(function () { xlsPA(x.codigo).then(function () { b.disabled = false; }, function (e) { b.disabled = false; alert('No se pudo generar el Excel: ' + (e && e.message || e)); }); }); };
   box.querySelector('.bAoi').onclick = function () {
     var v = function (c) { return box.querySelector('.' + c).value; }, msg = this.parentNode.querySelector('.msg'), b = this;
@@ -2883,6 +2887,51 @@ function abierto(r, y) {
 function listaClas() {
   var d = $('dlClas'); if (!d) { d = document.createElement('datalist'); d.id = 'dlClas'; document.body.appendChild(d); }
   var ya = {}; d.innerHTML = S.data.partidas.filter(function (p) { return ya[p.clasificador] ? false : (ya[p.clasificador] = true); }).map(function (p) { return '<option value="' + esc(p.clasificador) + '">' + esc(p.concepto || '') + '</option>'; }).join('');
+}
+// Actividad operativa nueva: crea su ficha (AOI) y su primera meta, sin crédito. Sin código de CEPLAN queda uno provisional (AOI-N001)
+function pintarActN() {
+  var b = $('bActN'), c = $('actN'), aos = S.data.aos || [], pei = S.data.pei || [];
+  b.classList.toggle('hidden', !S.cc); b.disabled = !regEditable(); b.setAttribute('aria-expanded', 'false');
+  b.title = b.disabled ? 'El registro no está abierto para modificar' : 'Crear una actividad operativa (AOI) con su primera meta, sin crédito';
+  c.classList.add('hidden'); c.innerHTML = '';
+  b.onclick = function () {
+    if (!c.classList.contains('hidden')) { pintarActN(); return; }
+    var cad = [], ya = {};
+    aos.forEach(function (a) { var k = cadenaDe(a).slice(0, 6), t = k.map(function (p) { return p[1] || '—'; }).join('-'); if (ya[t] || !k.some(function (p) { return p[1]; })) return; ya[t] = 1; cad.push([a.id_ao, t + (k[1][2] ? ' · ' + k[1][2] : '') + (k[2][2] ? ' · ' + k[2][2] : '')]); });
+    var ops = pei.filter(function (e) { return e.tipo === 'OEI'; }).map(function (o) {
+      return '<optgroup label="' + esc(o.codigo + ' ' + o.descripcion) + '">' + pei.filter(function (e) { return e.tipo === 'AEI' && e.oei === o.codigo; }).map(function (e) { return '<option value="' + esc(e.codigo) + '">' + esc(e.codigo + ' ' + e.descripcion) + '</option>'; }).join('') + '</optgroup>';
+    }).join('');
+    c.innerHTML = '<form class="panel"><h3>Actividad operativa nueva · ' + esc(S.cc) + '</h3><div class="grid2">' +
+      '<div><label for="anNom">Nombre de la actividad operativa</label><input class="inp" id="anNom" maxlength="500" required></div>' +
+      '<div><label for="anUm">Unidad de medida</label><input class="inp" id="anUm" maxlength="100" required></div>' +
+      '<div><label for="anAei">Acción estratégica institucional (AEI)</label><select class="inp" id="anAei" required><option value="">Elige la AEI…</option>' + ops + '</select></div>' +
+      '<div><label for="anCad">Cadena funcional programática</label><select class="inp" id="anCad"><option value="">Por definir</option>' + cad.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('') + '</select><p class="hint">Se copia de las actividades de ' + esc(S.cc) + '. Si ninguna corresponde, déjala por definir.</p></div>' +
+      '<div><label for="anCod">Código AOI de CEPLAN (si ya lo tiene)</label><input class="inp" id="anCod" maxlength="30" placeholder="AOI00171700016"><p class="hint">Sin código se usa uno provisional, que luego se reemplaza en el PA 1.</p></div></div>' +
+      '<p class="hint">Se crea con una meta de sec_func temporal y sin crédito en la Ley ' + YS[0] + '. Después completa su PA 1, agrega sus tareas y recursos con S/ 0 y solicita su crédito con una nota de modificación.</p>' +
+      '<div class="acts"><button class="btn" type="submit">Crear actividad</button><button class="btn sec" type="button" id="anNo">Cancelar</button><span class="msg" role="status"></span></div></form>';
+    c.classList.remove('hidden'); b.setAttribute('aria-expanded', 'true'); $('anNom').focus();
+    $('anNo').onclick = function () { pintarActN(); b.focus(); };
+    c.querySelector('form').onsubmit = function (ev) {
+      ev.preventDefault();
+      var g = c.querySelector('[type=submit]'), m = c.querySelector('.msg');
+      g.disabled = true; m.className = 'msg'; m.textContent = 'Creando…';
+      api('crearActividad', { nombre: $('anNom').value.trim(), unidad_medida: $('anUm').value.trim(), aei: $('anAei').value, base: $('anCad').value, codigo: $('anCod').value.trim() }).then(function (j) {
+        if (!j.ok) { g.disabled = false; m.className = 'msg bad'; m.textContent = j.error || 'No se pudo crear la actividad.'; return; }
+        S.paAbierto[j.codigo + '|1'] = true; S.flashAoi = j.codigo; cargar();
+      }).catch(function () { g.disabled = false; m.className = 'msg bad'; m.textContent = 'Sin conexión: revisa si la actividad se creó antes de repetir.'; });
+    };
+  };
+}
+function codigoAoi(x, nuevo, btn) {
+  nuevo = String(nuevo || '').trim().toUpperCase();
+  if (!/^AOI\d{6,}$/.test(nuevo)) { alert('Escribe el código de CEPLAN con la forma AOI00171700016.'); return; }
+  if (!confirm('El código provisional ' + x.codigo + ' se reemplazará por ' + nuevo + '. Después ya no se podrá cambiar aquí.\n\n¿Asignar el código?')) return;
+  btn.disabled = true;
+  api('codigoAOI', { codigo: x.codigo, nuevo: nuevo }).then(function (j) {
+    btn.disabled = false;
+    if (!j.ok) { alert(j.error || 'No se pudo asignar el código.'); return; }
+    S.paAbierto[nuevo + '|1'] = true; S.flashAoi = nuevo; cargar();
+  }).catch(function () { btn.disabled = false; alert('Sin conexión: no se asignó el código.'); });
 }
 function codRecAo(sf, r) { return (sf ? sf + '.' : '') + (r.tarea || '?') + '.' + (r.num || '?'); }
 // Meta nueva (sec_func temporal) en una AOI, sin techo: sus recursos quedan como no priorizados (30_meta_nueva.sql)
