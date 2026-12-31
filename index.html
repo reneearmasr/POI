@@ -2763,7 +2763,7 @@ function pintarAo(a) {
       '<td class="c"><input type="checkbox" class="t-rep"' + (t.repr ? ' checked' : '') + ' aria-label="Representativa"></td><td class="c"><input type="checkbox" class="t-acu"' + (t.acum ? ' checked' : '') + ' aria-label="Acumulativa"></td>' +
       '<td><input class="sx t-um" value="' + esc(t.um) + '" placeholder="Unidad"></td>' +
       v.map(function (x, m) { return '<td><input class="mi t-m" data-m="' + m + '" value="' + (x ? fmt2(x) : '') + '"' + (hs && !t.propio ? ' readonly tabindex="-1"' : '') + ' inputmode="decimal" aria-label="' + MES[m] + '"></td>'; }).join('') +
-      '<td class="num">' + fmt2(totT(t, y)) + '</td><td class="nw">' + (hs ? '<button class="mini t-prop" type="button" title="' + (t.propio ? 'Volver a sumar las subtareas' : 'Escribir la meta de esta tarea en lugar de sumar las subtareas') + '">' + (t.propio ? 'Σ sumar' : '✎ propio') + '</button> ' : '') + '<button class="mini t-sub" type="button" title="Agregar subtarea">+ sub</button> <button class="del t-del" type="button" title="Quitar">×</button></td></tr>';
+      '<td class="num">' + fmt2(totT(t, y)) + '</td><td class="nw">' + (hs ? '<button class="mini t-prop" type="button" title="' + (t.propio ? 'Volver a sumar las subtareas' : 'Escribir la meta de esta tarea en lugar de sumar las subtareas') + '">' + (t.propio ? 'Σ sumar' : '✎ propio') + '</button> ' : '') + (lv === 0 ? '<button class="mini t-sub" type="button" title="Agregar una acción a esta tarea">+ acción</button> ' : '') + '<button class="del t-del" type="button" title="Quitar">×</button></td></tr>';
   }).join('');
   var pm = y === YS[0] && a.pa_propio && a.pa_m;
   box.querySelector('.pa-meta').innerHTML = pm ? '<p class="hint">La fila de la meta ' + esc(a.sec_func) + ' (' + YS[0] + ') viene del formato PA 2 y se mueve con sus tareas representativas. Para reemplazarla, vuelve a importar el PA del área.</p>' : '';
@@ -2800,8 +2800,8 @@ function pintarAo(a) {
       '<td class="nw">' + (abierto(r, y) ? '<button class="mini r-fill" type="button" title="Repartir en 12 meses lo que falta del techo APM de la partida">÷12</button> ' : '') + '<select class="r-tar mv" title="Mover el recurso a otra tarea (toma el siguiente número de esa tarea)" aria-label="Mover a otra tarea">' + opcTar3(r.tarea) + '</select> <button class="del r-del" type="button" title="Quitar">×</button></td></tr>';
   };
   var filaT = function (cod, nom, lv, lista) {
-    return '<tr class="tg"><td class="l mono">' + esc(cod ? sf + '.' + cod : '') + '</td><td class="l" colspan="6"><div style="padding-left:' + (lv * 14) + 'px">' + esc(nom) + '</div></td>' +
-      celdasSuma(sumMes(lista)) + '<td colspan="2"></td><td class="nw">' + (cod ? '<button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar una subtarea a esta tarea" data-st="1">+ subtarea</button> <button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar un recurso a esta tarea">+ recurso</button>' : '') + '</td></tr>';
+    return '<tr class="tg"><td class="l mono">' + esc(cod ? sf + '.' + cod : '') + '</td><td class="l" colspan="6"><div data-tn="' + esc(cod) + '" style="padding-left:' + (lv * 14) + 'px">' + esc(nom || 'Sin nombre: escríbelo en el PA 2') + '</div></td>' +
+      celdasSuma(sumMes(lista)) + '<td colspan="2"></td><td class="nw">' + (cod ? (cod.indexOf('.') < 0 ? '<button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar una acción a esta tarea" data-st="1">+ acción</button> ' : '') + '<button class="mini r-addt" type="button" data-t="' + esc(cod) + '" title="Agregar un recurso a esta tarea">+ recurso</button>' : '') + '</td></tr>';
   };
   numerarRecs(id);
   var porNum = function (x, z) { return (x.num || 0) - (z.num || 0); };
@@ -2810,7 +2810,7 @@ function pintarAo(a) {
   // Como el formato PA 3: solo las tareas con recursos (las subtareas del PA 2 sin recursos se ocultan; se pueden mostrar)
   var conRec = function (t) { return rs.some(function (r) { return r.tarea === t.codigo || String(r.tarea).indexOf(t.codigo + '.') === 0; }); };
   S.pa3Vac = S.pa3Vac || {};
-  var vacias = ts3.filter(function (t) { return t.codigo.indexOf('.') > 0 && !conRec(t) && t.id; });
+  var vacias = ts3.filter(function (t) { return t.codigo.indexOf('.') > 0 && !conRec(t) && t.id && !(S.pa3Nue || {})[id + '|' + t.codigo]; });
   var ts3v = S.pa3Vac[id] ? ts3 : ts3.filter(function (t) { return vacias.indexOf(t) < 0; });
   h3 += ts3v.map(function (t) {
     var lv = t.codigo.split('.').length - 1, propios = rs.filter(function (r) { return r.tarea === t.codigo; }).sort(porNum);
@@ -2948,15 +2948,22 @@ function crearMeta(x, btn) {
     S.paAbierto[x.codigo + '|2'] = true; S.paAbierto[x.codigo + '|3'] = true; cargar();
   }).catch(function () { btn.disabled = false; alert('Sin conexión: no se creó la meta.'); });
 }
-// Nueva tarea (padre vacío) o subtarea de «padre» en la meta: el código sigue la numeración (1, 2… o 1.1, 1.2…)
+// Lo creado en el PA 2 aparece también en el PA 3, aunque todavía no tenga recursos; el cursor queda en su nombre
+function tareaNueva(a, cod) {
+  S.pa3Nue = S.pa3Nue || {}; S.pa3Nue[a.id_ao + '|' + cod] = true; pintarAo(a);
+  var t = tareasDe(a.id_ao).find(function (x) { return x.codigo === cod; }), e = t && cajaAo(a.id_ao).querySelector('.pm2 tr[data-k="' + t.k + '"] .t-nom'); if (e) e.focus();
+}
+// Nueva tarea (padre vacío) o acción de la tarea «padre»: el código sigue la numeración (1, 2… o 1.1, 1.2…). No hay más niveles
 function nuevaTarea(a, pad) {
+  if (pad && pad.indexOf('.') >= 0) return;
   var id = a.id_ao, pre = pad ? pad + '.' : '';
-  var nom = prompt((pad ? 'Nombre de la subtarea de ' + (a.sec_func || '') + '.' + pad : 'Nombre de la nueva tarea de la meta ' + (a.sec_func || '')) + ':', '');
-  if (nom == null) return; nom = nom.trim(); if (!nom) { alert('Escribe el nombre de la tarea.'); return; }
+  var nom = prompt((pad ? 'Nombre de la acción de la tarea ' + (a.sec_func || '') + '.' + pad : 'Nombre de la nueva tarea de la meta ' + (a.sec_func || '')) + ':', '');
+  if (nom == null) return; nom = nom.trim(); if (!nom) { alert('Escribe el nombre.'); return; }
   var n = tareasDe(id).filter(function (t) { return pad ? padre(t.codigo) === pad : t.codigo.indexOf('.') < 0; }).reduce(function (mx, t) { return Math.max(mx, +String(t.codigo).split('.').pop() || 0); }, 0) + 1;
   // la primera tarea de una meta sin tareas representativas queda como representativa (meta física)
   var rep = !pad && !tareasDe(id).some(function (t) { return t.repr && t.codigo.indexOf('.') < 0; });
   S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: pre + n, nombre: nom, repr: rep, acum: true, um: a.unidad_medida, y: nuevoY() });
+  S.pa3Nue = S.pa3Nue || {}; S.pa3Nue[id + '|' + pre + n] = true;
   pintarAo(a);
 }
 function nuevoRec(a, cod) {
@@ -2967,7 +2974,10 @@ function enlazarTablas(a) {
   box.querySelectorAll('.r-addt').forEach(function (b) { b.onclick = function () { if (b.dataset.st) nuevaTarea(a, b.dataset.t); else nuevoRec(a, b.dataset.t); }; });
   box.querySelectorAll('.pm2 tbody tr[data-k]').forEach(function (tr) {
     var t = S.data.tareas.find(function (x) { return String(x.k) === tr.dataset.k; });
-    tr.querySelector('.t-nom').oninput = function () { t.nombre = this.value; };
+    tr.querySelector('.t-nom').oninput = function () {
+      t.nombre = this.value;
+      var e = box.querySelector('.pm3 [data-tn="' + t.codigo + '"]'); if (e) e.textContent = t.nombre.trim() || 'Sin nombre: escríbelo en el PA 2'; // mismo nombre en el PA 3
+    };
     tr.querySelector('.t-um').oninput = function () { t.um = this.value; };
     tr.querySelector('.t-rep').onchange = function () { t.repr = this.checked; resumen(a); };
     tr.querySelector('.t-acu').onchange = function () { t.acum = this.checked; pintarAo(a); };
@@ -2987,10 +2997,10 @@ function enlazarTablas(a) {
       if (!t.propio) { YS.forEach(function (yy) { t.y[yy] = valT(t, yy).slice(); }); t.propio = true; } else t.propio = false;
       pintarAo(a);
     };
-    tr.querySelector('.t-sub').onclick = function () {
+    if (tr.querySelector('.t-sub')) tr.querySelector('.t-sub').onclick = function () {
       var hs = hijosDe(id, t.codigo), n = hs.reduce(function (mx, h) { return Math.max(mx, +h.codigo.split('.').pop()); }, 0) + 1;
       S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: t.codigo + '.' + n, nombre: '', repr: t.repr, acum: t.acum, um: t.um, y: nuevoY() });
-      pintarAo(a);
+      tareaNueva(a, t.codigo + '.' + n);
     };
     tr.querySelector('.t-del').onclick = function () {
       var arr = tareasDe(id).filter(function (x) { return x === t || x.codigo.indexOf(t.codigo + '.') === 0; });
@@ -3043,7 +3053,7 @@ function enlazarAo(a) {
   box.querySelectorAll('.yrs button').forEach(function (b) { b.onclick = function () { S.anio[id] = b.dataset.y; pintarAo(a); }; });
   box.querySelector('.addT').onclick = function () {
     var n = tareasDe(id).filter(function (t) { return t.codigo.indexOf('.') < 0; }).reduce(function (mx, t) { return Math.max(mx, +t.codigo); }, 0) + 1;
-    S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: String(n), nombre: '', repr: false, acum: true, um: a.unidad_medida, y: nuevoY() }); pintarAo(a);
+    S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: String(n), nombre: '', repr: false, acum: true, um: a.unidad_medida, y: nuevoY() }); tareaNueva(a, String(n));
   };
   box.querySelector('.addT3').onclick = function () { nuevaTarea(a, ''); };
   box.querySelectorAll('.bSave').forEach(function (b) { b.onclick = function () { guardarAo(a, 'Portal', null, b); }; });
