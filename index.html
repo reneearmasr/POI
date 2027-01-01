@@ -821,6 +821,13 @@ table.pm-t{font-size:12.5px}
 @media(prefers-reduced-motion:no-preference){.gp-luz{animation:gpluz 1.4s ease-in-out 3}@keyframes gpluz{50%{outline-offset:8px}}}
 @media(max-width:600px){.gp-pasos{right:12px;bottom:12px}}
 @media print{.gp-pasos{display:none}}
+/* Ficha de contribución al Plan de Gestión y al PEI */
+.ctr-b{margin-top:5px}.ctr-t{margin:12px 14px 4px}.ctr-pei{padding-bottom:4px}.ctr-pei>.hint,.ctr-pei>.msg{margin:4px 14px}
+.ctr-l{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin:0 14px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}.ctr-l>span{flex:1 1 260px;min-width:0}.ctr-l .uo{display:block}.ctr-l .ctr-b{margin:0}
+.ctr-v{display:flex;flex-wrap:wrap;gap:8px;margin:8px 14px}.ctr-v select{flex:1 1 220px;width:auto;min-width:0;font-size:12px;padding:5px}
+.dlg .panel.ctr-p{max-width:760px}.ctr-p section{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}.ctr-p section h3{margin:10px 0 2px}
+.ctr-f{margin:12px 0}.ctr-h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:4px}.ctr-h label,.ctr-h b{margin:0;font-size:13px;font-weight:600;color:var(--ink)}.ctr-h .mini{margin-left:auto}.ctr-f p{margin:3px 0 0}.ctr-x{white-space:pre-wrap;overflow-wrap:anywhere}
+.pg-b select.inp{width:auto;margin-left:0;font-size:12px;padding:6px}
 /* Altas múltiples del PA 2 */
 .lote{border:1px solid #b9cdee;background:#f7faff;border-radius:9px;padding:10px 12px;margin-top:10px}
 .lote h4{margin:0 0 8px}.lote .tw{background:#fff;max-height:60vh;overflow:auto}.lote .l-ok{margin:0 0 8px}
@@ -1148,7 +1155,7 @@ $('fLogin').addEventListener('submit', function (ev) {
 $('bOut').onclick = function () { if (notaSucia() && !confirm('Tienes una nota de modificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; if (certSucia() && !confirm('Tienes una solicitud de certificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; salir(''); };
 $('selCc').onchange = function () { S.cc = this.value; cargar(); };
 $('selPer').onchange = function () { S.per = +this.value; S.anio = {}; cargar(); };
-var HACC = { crearActividad: 'Creó una actividad operativa', crearMeta: 'Creó una meta', codigoAOI: 'Asignó un código AOI', confirmarSecFunc: 'Confirmó un sec_func', eliminarNueva: 'Eliminó una actividad o meta nueva', guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación' };
+var HACC = { crearActividad: 'Creó una actividad operativa', crearMeta: 'Creó una meta', codigoAOI: 'Asignó un código AOI', confirmarSecFunc: 'Confirmó un sec_func', eliminarNueva: 'Eliminó una actividad o meta nueva', guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación', contribucion: 'Actualizó una ficha de contribución' };
 var HCOLS = ['Fecha', 'Usuario', 'Acción', 'Origen', 'Centro de costo', 'Actividad', 'Sección', 'Registro', 'Descripción', 'Operación', 'Dato', 'Antes', 'Después'];
 S.hl = []; S.hOpen = {};
 function hFiltros() { return { usuario: $('hU').value, desde: $('hD').value, hasta: $('hH').value, q: $('hQ').value.trim() }; }
@@ -1637,7 +1644,7 @@ function peiAoHtml(a) {
   return '<details class="pei-ao"><summary><b>Contribución al PEI 2024–2030</b><span class="hint">' + esc(a.cod_aei || '') + (ae ? ' · prioridad ' + ae.prioridad + ' de su OEI en la ruta estratégica' : '') + (oe ? ' · ' + esc(a.cod_oei) + ' prioridad ' + oe.prioridad : '') + ' · ver logros esperados</span></summary>' +
     (ae ? '<p class="pei-t"><b>' + esc(ae.codigo) + '</b> ' + esc(ae.descripcion) + ' <span class="hint">Responsable: ' + esc(ae.responsable || '') + '</span></p>' + logrosHtml(ae.indicadores || []) : '') +
     (oe ? '<p class="pei-t"><b>' + esc(oe.codigo) + '</b> ' + esc(oe.descripcion) + '</p>' + logrosHtml(oe.indicadores || []) : '') +
-    '<p class="hint">La meta física y el costeo de esta actividad deben contribuir a estos logros. Fuente: PEI 2024–2030 Actualizado de la ATU, anexo B-3.</p></details>';
+    '<p class="hint">La meta física y el costeo de esta actividad deben contribuir a estos logros. Fuente: PEI 2024–2030 Actualizado de la ATU, anexo B-3.</p>' + POIContrib.peiCaja(a) + '</details>';
 }
 // Actividades operativas de cada AEI: su indicador y sus metas, en las mismas columnas de años que los logros del PEI
 var PEI_AB = {};
@@ -2477,6 +2484,12 @@ var GuiaPOI = (() => {
         ['Presiona «Eliminar actividad». Si la actividad tiene varias metas nuevas, también verás «Eliminar meta» dentro de cada meta.','.bDelN'],
         ['Lee el aviso y confirma.','']],
       n:'Se borran también sus tareas y recursos, y no se puede deshacer. Tu área puede hacerlo mientras el registro esté abierto y Presupuesto no haya confirmado el sec_func.', ir:['prog'], rel:['noelimina','actividad']},
+    contrib: {t:'prog', q:'¿Cómo lleno la ficha de contribución al Plan de Gestión y al PEI?', k:'mecanismo producto medio verificacion componente variable tipo indicador vinculo upo validar',
+      r:'Cada acción vinculada con una intervención del Plan de Gestión o con un indicador del PEI tiene una ficha de cinco campos.',
+      p:[['En Plan de Gestión, busca tu acción y presiona «Ficha de contribución».','[data-ctr]'],
+        ['Tu unidad escribe el mecanismo, el producto, el medio de verificación y el componente. UPO escribe el tipo y la variable.',''],
+        ['Presiona «Guardar». UPO valida cada campo.','']],
+      n:'La ficha no cambia metas ni montos. Si cambias un campo ya validado, vuelve a «Por validar». UPO vincula las acciones con los indicadores del PEI en la ficha de cada meta.', ir:['plan'], rel:['tarea','noeditar']},
     noelimina: {t:'prog', q:'¿Por qué no aparece el botón para eliminar?', k:'borrar rojo no sale falta quitar actividad meta',
       r:'Porque la actividad no cumple alguna de estas condiciones.',
       l:['Se creó desde el portal. Lo que viene de la Ley o del POI cargado no se elimina.','Su sec_func sigue por confirmar.','El registro de tu área está abierto. Si está cerrado o en revisión, el botón sale deshabilitado.'],
@@ -6576,11 +6589,138 @@ function pintarPei() {
   $('peiBox').innerHTML = h || '<div class="panel"><h2>PEI 2024–2030</h2><p class="empty">No hay datos del PEI para este periodo.</p></div>';
 }
 
+// ---------- Contribución al Plan de Gestión y al PEI (75_contribucion_pg_pei.sql) ----------
+// Cada acción vinculada tiene una ficha de cinco campos: la unidad la describe y UPO la completa y valida. No cambia metas ni montos.
+var POIContrib = (function () {
+  var D = null; // ficha abierta: { ao, cod, el, volver }
+  var datos = function () { return S.data && S.data.contribucion || null; };
+  var todas = function () { return (datos() || {}).fichas || []; };
+  var de = function (ao, cod) { return todas().filter(function (f) { return f.id_ao === ao && (!cod || f.codigo === cod); }); };
+  var llave = function (f) { return [f.grupo, f.clave, f.ref].join('|'); };
+  var num = function (c) { return String(c || '').replace(/[^0-9.]/g, '').replace(/^\.+|\.+$/g, ''); };
+  var CH = { 'FALTA': ['neu', 'Falta'], 'POR VALIDAR': ['warn', 'Por validar'], 'VALIDADO': ['ok', 'Validado'] };
+  var QUIEN = { UNIDAD: 'la unidad', UPO: 'UPO', SEC_UPO: 'sectorista de UPO', JEFE_UPO: 'jefatura de UPO' };
+  var cuenta = function (fs, e) { return fs.reduce(function (s, f) { return s + f.campos.filter(function (c) { return e === '' ? true : e === 'LLENO' ? c.estado !== 'FALTA' : c.estado === e; }).length; }, 0); };
+  function estado(fs) { return !fs.length ? '' : cuenta(fs, 'FALTA') ? 'FALTA' : cuenta(fs, 'POR VALIDAR') ? 'POR VALIDAR' : 'VALIDADO'; }
+  function cumple(fs, q) { return !q || (q === 'POR VALIDAR' ? cuenta(fs, q) > 0 : estado(fs) === q); }
+  function boton(ao, cod) {
+    var fs = de(ao, cod); if (!fs.length) return '';
+    var n = cuenta(fs, ''), e = estado(fs), pv = cuenta(fs, 'POR VALIDAR');
+    return '<div class="ctr-b"><button type="button" class="mini" data-ctr="' + esc(ao + '|' + cod) + '">Ficha de contribución</button> <span class="hint">' + (e === 'VALIDADO' ? 'validada' : cuenta(fs, 'LLENO') + ' de ' + n + ' campos' + (pv ? ' · ' + pv + ' por validar' : '')) + '</span></div>';
+  }
+  // Ficha del PEI dentro de «Contribución al PEI» de cada actividad
+  function peiDentro(a) {
+    var d = datos(), fs = de(a.id_ao).filter(function (f) { return f.grupo === 'PEI'; });
+    var ind = d && d.vincula ? (d.indicadores || []).filter(function (i) { return num(i.codigo) === num(/^AEI/.test(i.codigo) ? a.cod_aei : a.cod_oei); }) : [];
+    if (!fs.length && !ind.length) return '';
+    var ts = ind.length ? tareasDe(a.id_ao).filter(function (t) { return t.id; }) : [];
+    return '<p class="ctr-t"><b>Acciones que contribuyen a un indicador</b></p>' + (fs.length ? fs.map(function (f) {
+      var vacia = !cuenta([f], 'LLENO');
+      return '<div class="ctr-l"><span><b>' + esc(f.sec_func + '.' + f.codigo) + '</b> ' + esc(f.accion) + '<span class="uo">' + esc(f.ref.split(':')[0] + ' · ' + f.titulo) + '</span></span>' + boton(f.id_ao, f.codigo) +
+        (d.vincula && vacia ? '<button type="button" class="del" data-ctr-x="' + esc([f.id_ao, f.clave, f.ref].join('|')) + '" title="Quitar el vínculo" aria-label="Quitar el vínculo">×</button>' : '') + '</div>';
+    }).join('') : '<p class="hint">Ninguna por ahora.</p>') +
+      (ts.length ? '<div class="ctr-v"><select class="inp" aria-label="Acción o tarea"><option value="">Elige una acción o tarea</option>' + ts.map(function (t) { return '<option value="' + esc(t.codigo) + '">' + esc((a.sec_func || '') + '.' + t.codigo + ' · ' + String(t.nombre || '').slice(0, 80)) + '</option>'; }).join('') + '</select>' +
+        '<select class="inp" aria-label="Indicador del PEI">' + ind.map(function (i) { return '<option value="' + esc(i.codigo + '|' + i.orden) + '">' + esc(i.codigo + ' · ' + i.nombre) + '</option>'; }).join('') + '</select><button type="button" class="btn sec sm" data-ctr-v="' + esc(a.id_ao) + '">Vincular</button></div>' : '') + '<span class="msg" role="status"></span>';
+  }
+  function peiCaja(a) { return datos() ? '<div class="ctr-pei" data-ctr-ao="' + esc(a.id_ao) + '">' + peiDentro(a) + '</div>' : ''; }
+  function repintar() {
+    document.querySelectorAll('.ctr-pei').forEach(function (b) { var a = (S.data.aos || []).find(function (x) { return x.id_ao === b.dataset.ctrAo; }); if (a) b.innerHTML = peiDentro(a); });
+    if (!$('tPlan').classList.contains('hidden')) pintarPlan();
+  }
+  // Textos escritos que todavía no se guardan
+  function borrador() {
+    var o = {}; if (!D) return o;
+    D.el.querySelectorAll('textarea').forEach(function (t) { if (t.value.trim() !== t.defaultValue.trim()) o[t.dataset.f + '|' + t.dataset.c] = t.value; });
+    return o;
+  }
+  function cerrar(forzar) {
+    if (!D || (forzar !== true && Object.keys(borrador()).length && !confirm('Tienes cambios sin guardar en la ficha. ¿Descartarlos?'))) return;
+    var v = D.volver, k = D.ao + '|' + D.cod; D.el.remove(); D = null;
+    var b = v && v.isConnected ? v : Array.from(document.querySelectorAll('[data-ctr]')).find(function (x) { return x.dataset.ctr === k; }); if (b) b.focus();
+  }
+  function abrir(ao, cod, btn) {
+    var fs = de(ao, cod); if (!fs.length) return; if (D) cerrar(true);
+    var el = document.createElement('div'); el.className = 'dlg'; el.id = 'dlgCtr';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ctrTit');
+    $('app').appendChild(el); D = { ao: ao, cod: cod, el: el, volver: btn }; pintar({});
+    el.querySelector('.ctr-c').focus();
+  }
+  function pintar(prev, aviso, mal) {
+    var fs = de(D.ao, D.cod); if (!fs.length) { cerrar(true); return; }
+    var f0 = fs[0];
+    D.el.innerHTML = '<div class="panel ctr-p"><div class="h-top"><div><h2 id="ctrTit">Ficha de contribución</h2><p class="sub"><b>' + esc(f0.sec_func + '.' + f0.codigo) + '</b> ' + esc(f0.accion) + ' · ' + esc(f0.cc) + '</p></div><button class="btn sec sm ctr-c" type="button">Cerrar</button></div>' +
+      fs.map(function (f) {
+        var ed = f.campos.some(function (c) { return c.editar; }), pv = f.campos.filter(function (c) { return c.validar; });
+        return '<section data-f="' + esc(llave(f)) + '"><h3>' + (f.grupo === 'PG' ? 'Plan de Gestión · intervención ' : 'PEI · indicador de la ') + esc(f.grupo === 'PG' ? f.ref : f.ref.split(':')[0]) + '</h3><p class="hint">' + esc(f.titulo) + '</p>' +
+          f.campos.map(function (c) {
+            var k = llave(f) + '|' + c.campo, id = 'ctr-' + f.grupo + f.ref.replace(/\W/g, '_') + c.campo;
+            return '<div class="ctr-f"><div class="ctr-h">' + (c.editar ? '<label for="' + id + '">' + esc(c.etiqueta) + '</label>' : '<b>' + esc(c.etiqueta) + '</b>') + '<span class="chip ' + CH[c.estado][0] + '">' + CH[c.estado][1] + '</span><span class="hint">Llena: ' + QUIEN[c.formula] + ' · Valida: ' + QUIEN[c.valida] + '</span>' +
+              (c.validar ? '<button type="button" class="mini ctr-ok" data-c="' + esc(c.campo) + '">Validar</button>' : '') + '</div>' +
+              (c.editar ? '<textarea class="inp" id="' + id + '" rows="2" maxlength="2000" data-f="' + esc(llave(f)) + '" data-c="' + esc(c.campo) + '">' + esc(c.valor) + '</textarea>' : '<p class="ctr-x">' + (c.valor ? esc(c.valor) : '<span class="hint">Sin registro</span>') + '</p>') +
+              (c.valor ? '<p class="hint">Escribió: ' + esc(c.por) + (c.validado_por ? ' · Validó: ' + esc(c.validado_por) : '') + '</p>' : '') + '</div>';
+          }).join('') +
+          (ed || pv.length > 1 ? '<div class="acts">' + (ed ? '<button type="button" class="btn sm ctr-g" disabled>Guardar</button>' : '') + (pv.length > 1 ? '<button type="button" class="btn sec sm ctr-t2">Validar los ' + pv.length + ' campos</button>' : '') + '</div>' : '') + '</section>';
+      }).join('') + '<p class="msg ' + (aviso ? mal ? 'bad' : 'ok' : '') + '" role="status">' + esc(aviso || '') + '</p></div>';
+    D.el.querySelectorAll('textarea').forEach(function (t) { var v = prev[t.dataset.f + '|' + t.dataset.c]; if (v != null) t.value = v; t.oninput = marcar; });
+    marcar();
+    D.el.querySelector('.ctr-c').onclick = cerrar;
+    D.el.querySelectorAll('section').forEach(function (s) {
+      var f = fs.find(function (x) { return llave(x) === s.dataset.f; }), g = s.querySelector('.ctr-g'), t2 = s.querySelector('.ctr-t2');
+      var cp = function (c) { return f.campos.find(function (x) { return x.campo === c; }); };
+      if (g) g.onclick = function () {
+        var cs = [], vacio = null;
+        s.querySelectorAll('textarea').forEach(function (t) { var c = cp(t.dataset.c), v = t.value.trim(); if (v === c.valor.trim()) return; if (!v) vacio = vacio || t; else cs.push({ campo: c.campo, revision: c.revision, valor: v }); });
+        if (vacio) { decir('«' + cp(vacio.dataset.c).etiqueta + '» ya tenía información y no puede quedar vacío.', 'bad'); vacio.focus(); return; }
+        enviar('guardar', f, cs, 'Guardado. Falta que UPO lo valide.');
+      };
+      s.querySelectorAll('.ctr-ok').forEach(function (b) { b.onclick = function () { var c = cp(b.dataset.c); enviar('validar', f, [{ campo: c.campo, revision: c.revision }], 'Campo validado.'); }; });
+      if (t2) t2.onclick = function () { enviar('validar', f, f.campos.filter(function (c) { return c.validar; }).map(function (c) { return { campo: c.campo, revision: c.revision }; }), 'Campos validados.'); };
+    });
+  }
+  // Guardar solo si hay cambios; no se valida un campo cuyo texto se está cambiando
+  function marcar() {
+    D.el.querySelectorAll('section').forEach(function (s) {
+      var hay = 0; s.querySelectorAll('textarea').forEach(function (t) { var c = t.value.trim() !== t.defaultValue.trim(), b = s.querySelector('.ctr-ok[data-c="' + t.dataset.c + '"]'); if (c) hay++; if (b) b.disabled = c; });
+      var g = s.querySelector('.ctr-g'), t2 = s.querySelector('.ctr-t2'); if (g) g.disabled = !hay; if (t2) t2.disabled = !!hay;
+    });
+  }
+  function decir(t, cls) { var m = D.el.querySelector('.panel > .msg'); m.className = 'msg ' + (cls || ''); m.textContent = t; }
+  function enviar(op, f, campos, ok) {
+    var el = D.el; el.querySelectorAll('section button, textarea').forEach(function (b) { b.disabled = true; }); decir('Guardando…');
+    var fin = function (t, mal) { if (!D || D.el !== el) return; var b = borrador(); if (!mal) campos.forEach(function (c) { if (op === 'guardar') delete b[llave(f) + '|' + c.campo]; }); pintar(b, t, mal); };
+    api('contribucion', { op: op, grupo: f.grupo, id_ao: f.id_ao, codigo: f.clave, ref: f.ref, campos: campos }).then(function (j) {
+      if (!j.ok) { fin(j.error || 'No se pudo guardar.', true); return; }
+      S.data.contribucion = j.contribucion; fin(ok); repintar();
+    }).catch(function () { fin('Sin conexión: no se confirmó el cambio. Cierra la ficha, recarga y revisa.', true); });
+  }
+  function vinculo(caja, btn, op, d) {
+    var decirV = function (t, c) { var m = caja.querySelector('.msg'); if (m) { m.className = 'msg ' + (c || ''); m.textContent = t; } };
+    btn.disabled = true; decirV('Guardando…');
+    api('contribucion', Object.assign({ op: op }, d)).then(function (j) {
+      btn.disabled = false; if (!j.ok) { decirV(j.error || 'No se pudo guardar.', 'bad'); return; }
+      S.data.contribucion = j.contribucion; repintar(); decirV(op === 'vincular' ? 'Acción vinculada.' : 'Vínculo quitado.', 'ok');
+    }).catch(function () { btn.disabled = false; decirV('Sin conexión: no se confirmó el cambio.', 'bad'); });
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-ctr], [data-ctr-v], [data-ctr-x]'); if (!b) return;
+    var k = (b.dataset.ctr || b.dataset.ctrX || '').split('|'), caja = b.closest('.ctr-pei');
+    if (b.dataset.ctr) abrir(k[0], k[1], b);
+    else if (b.dataset.ctrX) { if (confirm('¿Quitar el vínculo de esta acción con el indicador?')) vinculo(caja, b, 'quitar', { id_ao: k[0], codigo: k[1], codigo_pei: k[2].split(':')[0], orden: k[2].split(':')[1] }); }
+    else {
+      var s = caja.querySelectorAll('.ctr-v select'), i = s[1].value.split('|'); if (!s[0].value) { s[0].focus(); return; }
+      vinculo(caja, b, 'vincular', { id_ao: b.dataset.ctrV, codigo: s[0].value, codigo_pei: i[0], orden: i[1] });
+    }
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && D) cerrar(); });
+  window.addEventListener('beforeunload', function (ev) { if (Object.keys(borrador()).length) { ev.preventDefault(); ev.returnValue = ''; } });
+  return { hay: function () { return !!datos(); }, de: de, boton: boton, peiCaja: peiCaja, cumple: cumple, estado: estado };
+})();
+
 // ---------- Plan de gestión: intervenciones vinculadas con las acciones del PA 2 ----------
 var PLAN_V = [['int', 'Por intervención'], ['aei', 'Por objetivo del PEI'], ['cc', 'Por unidad orgánica']];
 function planFilas() {
   var q = norm(S.planQ || '');
-  return (S.data.plan || []).filter(function (f) { return !q || norm([f.numero, f.asunto, f.descripcion, f.cc, f.accion, f.actividad, f.aei, f.aei_nombre, f.sec_func + '.' + f.codigo].join(' ')).indexOf(q) >= 0; });
+  return (S.data.plan || []).filter(function (f) { return (!S.planC || POIContrib.cumple(POIContrib.de(f.id_ao, f.codigo), S.planC)) && (!q || norm([f.numero, f.asunto, f.descripcion, f.cc, f.accion, f.actividad, f.aei, f.aei_nombre, f.sec_func + '.' + f.codigo].join(' ')).indexOf(q) >= 0); });
 }
 // Una intervención puede llevar varios números («1.7.6, 1.7.7, 1.7.8»)
 function planNums(l) { var o = {}; l.forEach(function (f) { f.numero.split(',').forEach(function (n) { o[n.trim()] = 1; }); }); return Object.keys(o).length; }
@@ -6592,7 +6732,7 @@ function planTabla() {
   var v = S.planV || 'int', l = planFilas(), gs = [], ix = {};
   l.forEach(function (f) { var k = planGrupo(f, v); if (!ix[k]) { ix[k] = { k: k, f: [] }; gs.push(ix[k]); } ix[k].f.push(f); });
   if (v !== 'int') gs.sort(function (a, b) { return a.k < b.k ? -1 : 1; });
-  if (!l.length) return '<p class="empty">' + (S.planQ ? 'Ninguna intervención coincide con la búsqueda.' : 'No hay intervenciones del Plan de gestión vinculadas con ' + (S.cc || (S.sesion || {}).cc || 'este periodo') + '.') + '</p>';
+  if (!l.length) return '<p class="empty">' + (S.planQ || S.planC ? 'Ninguna intervención coincide con la búsqueda.' : 'No hay intervenciones del Plan de gestión vinculadas con ' + (S.cc || (S.sesion || {}).cc || 'este periodo') + '.') + '</p>';
   return '<div class="tw"><table class="pnl pg-t"><thead><tr><th>N°</th><th class="l">Intervención del Plan de gestión</th><th class="l">Acción del POI que la ejecuta</th><th>Unidad</th><th>Meta ' + YS[0] + '</th><th class="l">Acción estratégica (PEI)</th><th>Presupuesto<br>de la tarea (S/)</th></tr></thead><tbody>' +
     gs.map(function (g) {
       return '<tr class="g"><td colspan="6">' + esc(g.k) + ' <span class="hint">' + planNums(g.f) + (planNums(g.f) === 1 ? ' intervención' : ' intervenciones') + ' · ' + g.f.length + (g.f.length === 1 ? ' acción' : ' acciones') + '</span></td><td class="num" style="text-align:right">' + fmt(planMonto(g.f)) + '</td></tr>' +
@@ -6600,7 +6740,7 @@ function planTabla() {
           var ms = (f.m || []).map(function (x, i) { return +x ? MES[i] + ': ' + fmt2(x) : ''; }).filter(Boolean);
           return '<tr><td class="nw">' + esc(f.numero).replace(/, /g, '<br>') + '</td><td class="l">' + esc(f.descripcion) + (v === 'int' ? '' : '<div class="uo">' + esc(f.asunto) + '</div>') + '</td>' +
             '<td class="l"><b>' + esc(f.sec_func + '.' + f.codigo) + '</b> ' + esc(f.accion) + '<div class="uo">' + esc(f.actividad) + '</div>' +
-            (f.estado === 'OK' ? '' : '<span class="chip ' + (f.estado === 'REVISAR' ? 'warn' : 'bad') + '">' + (f.estado === 'REVISAR' ? 'Revisar: la acción cambió de nombre' : 'La acción ya no está en el PA 2') + '</span>') + '</td>' +
+            (f.estado === 'OK' ? '' : '<span class="chip ' + (f.estado === 'REVISAR' ? 'warn' : 'bad') + '">' + (f.estado === 'REVISAR' ? 'Revisar: la acción cambió de nombre' : 'La acción ya no está en el PA 2') + '</span>') + POIContrib.boton(f.id_ao, f.codigo) + '</td>' +
             '<td>' + esc(f.cc || '—') + '</td><td class="num">' + fmt2(f.meta) + '<div class="uo">' + esc(f.um) + '</div><div class="pg-m" role="img" aria-label="' + esc(ms.join(', ')) + '" title="' + esc(ms.join(' · ')) + '">' + (f.m || []).map(function (x) { return '<i' + (+x ? ' class="on"' : '') + '></i>'; }).join('') + '</div></td>' +
             '<td class="l"><b>' + esc(f.aei || '—') + '</b> ' + esc(f.aei_nombre) + (f.pei ? '<div><span class="chip info">Suma a un indicador del PEI</span></div>' : '') + '</td>' +
             '<td class="num">' + (+f.monto ? fmt(f.monto) : '—') + '<div class="uo">' + (f.tarea ? 'Tarea ' + esc(f.sec_func + '.' + f.tarea) : '') + '</div></td></tr>';
@@ -6616,18 +6756,19 @@ function pintarPlan() {
       '<div class="kpi"><div class="l">Presupuesto ' + YS[0] + ' de sus tareas</div><div class="v num">S/ ' + fmt(planMonto(t)) + '</div><div class="s">' + planUnicos(t, function (f) { return f.id_ao + '|' + f.tarea; }) + ' tareas; incluye otras acciones de la misma tarea</div></div></div>' +
       (rev ? '<p class="msg bad">' + rev + (rev === 1 ? ' vínculo por revisar: la acción cambió' : ' vínculos por revisar: las acciones cambiaron') + ' en el PA 2.</p>' : '') +
       '<div class="pg-b">' + PLAN_V.map(function (x) { return '<button class="btn sm' + ((S.planV || 'int') === x[0] ? '' : ' sec') + '" type="button" data-pv="' + x[0] + '" aria-pressed="' + ((S.planV || 'int') === x[0]) + '">' + x[1] + '</button>'; }).join('') +
-      '<button class="btn sec sm" type="button" id="bPlanX">Descargar Excel</button><input class="inp" id="planQ" type="search" placeholder="Buscar intervención, acción o unidad" aria-label="Buscar en el Plan de gestión" value="' + esc(S.planQ || '') + '"></div>' : '') +
+      '<button class="btn sec sm" type="button" id="bPlanX">Descargar Excel</button>' + (POIContrib.hay() ? '<select class="inp" id="planC" aria-label="Ficha de contribución">' + [['', 'Todas las fichas'], ['FALTA', 'Fichas con campos por llenar'], ['POR VALIDAR', 'Fichas por validar'], ['VALIDADO', 'Fichas validadas']].map(function (x) { return '<option value="' + x[0] + '"' + ((S.planC || '') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' : '') + '<input class="inp" id="planQ" type="search" placeholder="Buscar intervención, acción o unidad" aria-label="Buscar en el Plan de gestión" value="' + esc(S.planQ || '') + '"></div>' : '') +
     '<div id="planT">' + planTabla() + '</div></div>';
   if (!t.length) return;
   $('planBox').querySelectorAll('[data-pv]').forEach(function (b) { b.onclick = function () { S.planV = b.dataset.pv; pintarPlan(); }; });
+  if ($('planC')) $('planC').onchange = function () { S.planC = this.value; $('planT').innerHTML = planTabla(); };
   $('planQ').oninput = function () { S.planQ = this.value; $('planT').innerHTML = planTabla(); };
   $('bPlanX').onclick = function () {
     cargarXlsx(function () {
       var A = [['Plan de gestión: vinculación con el POI ' + YS[0]], ['El presupuesto es de la tarea completa: no lo sumes cuando varias acciones comparten la misma tarea.'], [],
-        ['N° intervención', 'Asunto', 'Intervención', 'Unidad orgánica', 'Código AOI', 'Actividad operativa', 'Código acción', 'Acción del POI', 'Unidad de medida'].concat(MES, ['Meta ' + YS[0], 'AEI', 'Acción estratégica', 'Suma a un indicador del PEI', 'Tarea', 'Nombre de la tarea', 'Presupuesto de la tarea (S/)', 'Vínculo'])];
-      planFilas().forEach(function (f) { A.push([f.numero, f.asunto, f.descripcion, f.cc, f.aoi, f.actividad, f.sec_func + '.' + f.codigo, f.accion, f.um].concat((f.m || []).map(Number), [+f.meta, f.aei, f.aei_nombre, f.pei ? 'SÍ' : 'NO', f.sec_func + '.' + f.tarea, f.tarea_nombre, +f.monto, f.estado === 'OK' ? 'Vigente' : f.estado === 'REVISAR' ? 'Revisar' : 'Sin vínculo'])); });
+        ['N° intervención', 'Asunto', 'Intervención', 'Unidad orgánica', 'Código AOI', 'Actividad operativa', 'Código acción', 'Acción del POI', 'Unidad de medida'].concat(MES, ['Meta ' + YS[0], 'AEI', 'Acción estratégica', 'Suma a un indicador del PEI', 'Tarea', 'Nombre de la tarea', 'Presupuesto de la tarea (S/)', 'Vínculo'], POIContrib.hay() ? ['Tipo de contribución', 'Mecanismo de contribución', 'Producto o resultado esperado', 'Componente de la intervención', 'Medio de verificación', 'Estado de la ficha'] : [])];
+      planFilas().forEach(function (f) { var fc = POIContrib.de(f.id_ao, f.codigo).filter(function (x) { return x.grupo === 'PG' && x.ref === f.numero; }), ct = fc.length ? fc[0].campos.map(function (c) { return c.valor; }).concat([{ 'FALTA': 'Por llenar', 'POR VALIDAR': 'Por validar', 'VALIDADO': 'Validada' }[POIContrib.estado(fc)]]) : []; A.push([f.numero, f.asunto, f.descripcion, f.cc, f.aoi, f.actividad, f.sec_func + '.' + f.codigo, f.accion, f.um].concat((f.m || []).map(Number), [+f.meta, f.aei, f.aei_nombre, f.pei ? 'SÍ' : 'NO', f.sec_func + '.' + f.tarea, f.tarea_nombre, +f.monto, f.estado === 'OK' ? 'Vigente' : f.estado === 'REVISAR' ? 'Revisar' : 'Sin vínculo'], ct)); });
       var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(A);
-      ws['!cols'] = [14, 34, 50, 12, 18, 50, 13, 50, 18].concat(MES.map(function () { return 9; }), [12, 11, 45, 14, 10, 40, 18, 11]).map(function (w) { return { wch: w }; });
+      ws['!cols'] = [14, 34, 50, 12, 18, 50, 13, 50, 18].concat(MES.map(function () { return 9; }), [12, 11, 45, 14, 10, 40, 18, 11, 24, 40, 40, 40, 40, 14]).map(function (w) { return { wch: w }; });
       ws['!autofilter'] = { ref: 'A4:' + XLSX.utils.encode_cell({ r: A.length - 1, c: A[3].length - 1 }) };
       XLSX.utils.book_append_sheet(wb, ws, 'Plan de gestión'); XLSX.writeFile(wb, 'Plan_de_gestion_POI_' + YS[0] + '.xlsx');
     });
@@ -6648,7 +6789,7 @@ function repPoi(armar, btn) {
   }).catch(fin);
 }
 function repAviso(x, mal) { var m = $('tRep').querySelector('[role="status"]'); m.className = 'msg' + (mal ? ' bad' : ''); m.textContent = x; }
-function repPlan() { if (!(S.data.plan || []).length) return repAviso('No hay intervenciones del Plan de gestión vinculadas.', true); repAviso(''); cargarXlsx(function () { var x = S.planQ; S.planQ = ''; pintarPlan(); $('bPlanX').click(); S.planQ = x; pintarPlan(); }); }
+function repPlan() { if (!(S.data.plan || []).length) return repAviso('No hay intervenciones del Plan de gestión vinculadas.', true); repAviso(''); cargarXlsx(function () { var x = S.planQ; var c = S.planC; S.planQ = ''; S.planC = ''; pintarPlan(); $('bPlanX').click(); S.planQ = x; S.planC = c; pintarPlan(); }); }
 var REP = [
   ['Reportes del POI', [
     ['Actividades, tareas y recursos', 'Una fila por recurso del PA 3, con su actividad, tarea, clasificador y programación mensual.', 'Descargar Excel', function (b) { repPoi(xlsActividades, b); }, true],
