@@ -821,6 +821,21 @@ table.pm-t{font-size:12.5px}
 @media(prefers-reduced-motion:no-preference){.gp-luz{animation:gpluz 1.4s ease-in-out 3}@keyframes gpluz{50%{outline-offset:8px}}}
 @media(max-width:600px){.gp-pasos{right:12px;bottom:12px}}
 @media print{.gp-pasos{display:none}}
+/* Bandeja por procesos */
+.subt.bp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
+.subt.bp button{display:flex;align-items:center;gap:9px;text-align:left;min-height:52px;padding:8px 12px;border-radius:9px;border-color:#b9cdee;background:#f4f8fe;color:#11376c}
+.subt.bp button.hidden{display:none}
+.subt.bp button.on{background:var(--nav);border-color:var(--nav);color:#fff}
+.subt.bp i{flex:none;font-style:normal;font-weight:600;border-radius:99px;padding:1px 8px;background:#deebfc;color:#163968}
+.subt.bp b{display:block;font-weight:600}.subt.bp small{display:block;font-size:12px;font-weight:400;margin-top:1px}
+.bf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 10px;font-size:12.5px}
+.bf label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}.bf select{width:auto;padding:5px 8px;border:1px solid var(--campo);border-radius:6px;background:#fff;font:inherit}
+.lst .it .acc{display:flex;flex-wrap:wrap;gap:6px}
+.n-im{margin-top:9px;border-top:1px solid var(--line);padding-top:9px}.n-im h4{margin:0 0 6px;font-size:13px}.n-im .tw+h4{margin-top:10px}
+.rp{border-left:3px solid #7aa7e8;background:#f7faff;border-radius:0 8px 8px 0;padding:8px 12px;margin-top:9px;font-size:13px}
+.rp p{margin:0;overflow-wrap:anywhere}.rp small{display:block;margin-top:3px;color:var(--mut)}.rp p+.btn{margin-top:8px}
+.rp form{display:flex;flex-wrap:wrap;gap:8px 14px}.rp label{font-size:12.5px;font-weight:600;margin:0}.rp label .inp{display:block;width:100%;margin-top:4px}
+.rp .rp-c{flex:1 1 280px}.rp .hint,.rp .acts{flex:1 1 100%;margin:0}
 /* Solicitar acceso y roles */
 #login .poi-login-panel:has(#fAcceso:not(.hidden)){align-items:start}
 #login #fAcceso{max-width:640px}
@@ -998,13 +1013,14 @@ table.pm-t{font-size:12.5px}
     </div>
     <div id="tCmn" class="hidden"><div id="cmnBox"></div></div>
     <div id="tNmp" class="hidden">
-      <div class="subt" role="tablist"><button type="button" data-s="sNmp" class="on">Modificaciones presupuestarias (NMP)</button><button type="button" data-s="sCert">Certificaciones solicitadas</button><button type="button" data-s="sAcc" id="bAccTab" class="hidden">Solicitudes de acceso</button></div>
+      <div class="subt bp" id="bGrupos" role="group" aria-label="Procesos"><button type="button" data-s="sNmp" class="on"><i>1</i><span><b>Notas de modificación</b><small id="bgNmp"></small></span></button><button type="button" data-s="sCert"><i>2</i><span><b>Certificaciones</b><small id="bgCert"></small></span></button><button type="button" data-s="sAcc" id="bAccTab" class="hidden"><i>3</i><span><b>Solicitudes de acceso</b><small>Personas que piden una cuenta</small></span></button></div>
       <div id="sCert" class="hidden"><div id="certBox"></div></div>
       <div id="sAcc" class="hidden"><div class="panel" id="accBox"></div></div>
       <div id="sNmp">
       <div class="panel hidden" id="pBandeja">
-        <h2>Bandeja OPP · solicitudes por revisar</h2>
-        <p class="sub">Todas las áreas. Al aprobar, el crédito y la anulación pasan al saldo de cada partida y los Anexos 02 y 03 actualizan el PA 2 y el PA 3 del área.</p>
+        <h2>Notas de modificación por atender</h2>
+        <p class="msg ok hidden" id="bdMsg" role="status"></p>
+        <p class="sub"><span id="bdAmb"></span> Al aprobar, el crédito y la anulación pasan al saldo de cada partida y los Anexos 02 y 03 actualizan el PA 2 y el PA 3 del área.</p>
         <div class="lst bnd" id="nBandeja"></div>
       </div>
       <div class="panel" id="pNueva">
@@ -1026,8 +1042,8 @@ table.pm-t{font-size:12.5px}
         <ul class="det" id="nDet"></ul>
       </div>
       <div class="panel">
-        <h2>Mis solicitudes</h2>
-        <p class="sub">OPP revisa cada solicitud. Cuando la aprueba, los saldos de tu área se actualizan.</p>
+        <h2 id="nListT">Mis solicitudes</h2>
+        <p class="sub">OPP revisa cada solicitud. Cuando la aprueba, los saldos del área se actualizan.</p>
         <div class="lst" id="nList"></div>
       </div>
       </div>
@@ -2057,7 +2073,7 @@ function soloLectura() {
   var con = consultaPoi(), ro = con || (S.periodo && S.periodo.estado === 'CERRADO'), bn = $('roBan');
   if (!bn) { bn = document.createElement('div'); bn.id = 'roBan'; bn.className = 'panel'; bn.style.cssText = 'background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:500'; $('app').querySelector('main').insertBefore(bn, $('app').querySelector('main').firstChild); }
   bn.classList.toggle('hidden', !ro);
-  bn.textContent = con ? POIAcceso.ROL[rolPoi().rol].replace(' (consulta)', '') + ': solo consulta' + (S.data.sf_confirma ? ', y confirmas el sec_func de las metas nuevas' : '') + '.' : ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
+  bn.textContent = con ? POIAcceso.ROL[rolPoi().rol].replace(' (consulta)', '') + (atencion().puede ? ': atiendes las notas, las certificaciones y el sec_func de las metas nuevas de tus centros de costo. La programación es solo consulta.' : atencion().prepara ? ': preparas la revisión de notas y certificaciones; el sectorista decide. Lo demás es solo consulta.' : ': solo consulta' + (S.data.sf_confirma ? ', y confirmas el sec_func de las metas nuevas' : '') + '.') : ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
   if (ro) document.querySelectorAll('.bSave, .bMetaN, .bCod, .bDelN, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
 var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep'], ['guia', 'tGuia']];
@@ -2086,6 +2102,95 @@ document.querySelectorAll('nav button[data-t]').forEach(function (b) {
 /* Rol de la cuenta (71_roles_acceso.sql). La base decide los permisos; aquí solo se ordena la pantalla. Sin rol asignado, todo sigue como siempre. */
 function rolPoi() { return (S.data && S.data.roles) || {}; }
 function consultaPoi() { return rolPoi().consulta === true; }
+function atencion() { return (S.data && S.data.atencion) || {}; }
+// Quién ve las solicitudes por atender y quién las resuelve. La base comprueba lo mismo (73_bandeja_procesos.sql).
+function veBandeja() { return !!S.sesion && (S.sesion.rol === 'OPP' || !!(S.data && S.data.atencion)); }
+function puedeAtender() { return !!S.sesion && (S.sesion.rol === 'OPP' || atencion().puede === true); }
+function esUnidad() { return !!S.sesion && S.sesion.rol !== 'OPP' && (!rolPoi().rol || rolPoi().rol === 'UNIDAD'); }
+function ambitoTxt() { var n = (rolPoi().centros || []).length; return S.sesion.rol === 'OPP' ? 'Todas las áreas.' : n === 1 ? 'De ' + rolPoi().centros[0] + '.' : 'De tus ' + n + ' centros de costo.'; }
+function pintarGrupos() {
+  var d = S.data, u = esUnidad(), c = function (l, f) { return (l || []).filter(f).length; }, es = function (e) { return function (x) { return String(x.estado || '').indexOf(e) === 0; }; };
+  var junta = function (p) { return p.filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(' · '); };
+  document.querySelector('nav button[data-t="nmp"]').textContent = u ? 'Mis solicitudes' : 'Bandeja';
+  var n, k;
+  if (veBandeja()) {
+    n = (d.bandeja || []).length; k = c(d.cert_bandeja || d.cert, es('ENVIADO'));
+    $('bgNmp').textContent = n ? n + ' por atender' : 'Sin pendientes'; $('bgCert').textContent = k ? k + ' por atender' : 'Sin pendientes';
+  } else {
+    var dv = u ? c(d.cert_visto, function (x) { return x.estado === 'POR DERIVAR' && x.cc !== S.cc; }) : 0;
+    $('bgNmp').textContent = junta([[c(d.nmp, es('EN REVISI')), 'en revisión'], [c(d.nmp, es('OBSERV')), 'por corregir']]) || (u ? 'Enviar y dar seguimiento' : 'Solo consulta');
+    $('bgCert').textContent = junta([[dv, 'por derivar'], [c(d.cert, function (x) { return x.estado === 'POR DERIVAR' || x.estado === 'ENVIADO'; }), 'en trámite'], [c(d.cert, es('OBSERV')), 'por corregir']]) || (u ? 'Enviar y dar seguimiento' : 'Solo consulta');
+  }
+  $('bdAmb').textContent = ambitoTxt(); $('nListT').textContent = u ? 'Mis solicitudes' : 'Solicitudes de ' + (S.cc || 'la unidad');
+}
+// Filtro por centro y por estado: aparece solo cuando la lista tiene más de uno
+function filtroLista(lst) {
+  var its = Array.from(lst.children).filter(function (x) { return x.classList.contains('it'); }), v = {}, caja = document.createElement('div'), sel = {};
+  if (lst.previousElementSibling && lst.previousElementSibling.classList.contains('bf')) lst.previousElementSibling.remove();
+  [['cc', 'Centro de costo'], ['est', 'Estado']].forEach(function (k) {
+    v[k[0]] = its.map(function (x) { return x.dataset[k[0]] || ''; });
+    var op = v[k[0]].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(); if (op.length < 2) return;
+    var l = document.createElement('label'), s = sel[k[0]] = document.createElement('select');
+    s.innerHTML = '<option value="">Todos</option>' + op.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+    l.append(k[1], s); caja.append(l);
+  });
+  if (!caja.children.length) return;
+  var t = document.createElement('span'); t.className = 'hint'; t.setAttribute('role', 'status'); caja.className = 'bf'; caja.append(t); lst.before(caja);
+  var act = function () {
+    var n = 0; its.forEach(function (x, i) { var ok = Object.keys(sel).every(function (k) { return !sel[k].value || sel[k].value === v[k][i]; }); x.classList.toggle('hidden', !ok); if (ok) n++; });
+    t.textContent = n + ' de ' + its.length;
+  };
+  caja.onchange = act; act();
+}
+// Revisión previa: el asistente de UP prepara y el sectorista decide. La unidad no la recibe.
+var POIRevision = (function () {
+  'use strict';
+  function nota(t, ref) { return (atencion().previas || []).find(function (n) { return n.tipo === t && n.ref === ref; }); }
+  function texto(t, ref) { var n = nota(t, ref); return n && n.sugerencia === 'OBSERVAR' ? n.comentario : ''; }
+  function caja(t, el) {
+    var ref = el.dataset.ref, n = nota(t, ref), pre = atencion().prepara === true, d = el.querySelector('.rp');
+    if (d) d.remove(); if (!n && !pre) return;
+    d = document.createElement('div'); d.className = 'rp';
+    d.innerHTML = (n ? '<p><span class="chip ' + (n.sugerencia === 'OBSERVAR' ? 'warn">Sugiere observar' : 'ok">Sugiere conforme') + '</span> ' + (n.comentario ? esc(n.comentario) : 'Sin comentarios.') + '<small>Revisión previa de ' + esc(n.por) + ' · ' + esc(n.fecha) + '</small></p>' : '') +
+      (pre ? '<button class="btn ' + (n ? 'sec ' : '') + 'sm" type="button">' + (n ? 'Cambiar revisión previa' : 'Preparar revisión') + '</button>' : '');
+    el.append(d); if (pre) d.querySelector('button').onclick = function () { formulario(t, el, d, n); };
+  }
+  function formulario(t, el, d, n) {
+    d.innerHTML = '<form><label>Sugerencia para el sectorista<select class="inp"><option value="">Elige</option><option value="CONFORME">Conforme</option><option value="OBSERVAR">Observar</option></select></label>' +
+      '<label class="rp-c">Comentario<textarea class="inp" rows="3" maxlength="600"></textarea></label><p class="hint">Lo ve el sectorista, no la unidad. No aprueba ni observa la solicitud.</p>' +
+      '<div class="acts"><button class="btn sm">Guardar</button><button class="btn sec sm" type="button">Cancelar</button><span class="msg" role="status"></span></div></form>';
+    var f = d.querySelector('form'), s = f.querySelector('select'), c = f.querySelector('textarea'), b = f.querySelectorAll('button'), m = f.querySelector('.msg');
+    if (n) { s.value = n.sugerencia; c.value = n.comentario; }
+    s.focus(); b[1].onclick = function () { caja(t, el); };
+    f.onsubmit = function (ev) {
+      ev.preventDefault(); m.className = 'msg bad';
+      if (!s.value) { m.textContent = 'Elige «Conforme» u «Observar».'; s.focus(); return; }
+      if (s.value === 'OBSERVAR' && c.value.trim().length < 10) { m.textContent = 'Escribe qué se debe observar (mínimo 10 caracteres).'; c.focus(); return; }
+      b[0].disabled = true; m.className = 'msg'; m.textContent = 'Guardando…';
+      var ref = el.dataset.ref, a = S.data.atencion;
+      api('revisionPrevia', { tipo: t, numero: ref, sugerencia: s.value, comentario: c.value.trim() }).then(function (j) {
+        if (!j.ok) { b[0].disabled = false; m.className = 'msg bad'; m.textContent = j.error || 'No se confirmó el guardado.'; return; }
+        a.previas = (a.previas || []).filter(function (x) { return x.tipo !== t || x.ref !== ref; }).concat(j.nota || []); caja(t, el);
+      }).catch(function () { b[0].disabled = false; m.className = 'msg bad'; m.textContent = 'No se confirmó el guardado. Actualiza antes de reintentar.'; });
+    };
+  }
+  return { texto: texto, pintar: function (t, cont) { cont.querySelectorAll('.it[data-ref]').forEach(function (el) { caja(t, el); }); } };
+})();
+function verImpacto(b) {
+  var it = b.closest('.it'), d = it.querySelector('.n-im'), num = b.dataset.im;
+  if (d) { d.remove(); b.setAttribute('aria-expanded', 'false'); return; }
+  d = document.createElement('div'); d.className = 'n-im'; d.setAttribute('role', 'status'); d.textContent = 'Consultando el impacto…'; it.querySelector('.top').after(d); b.setAttribute('aria-expanded', 'true');
+  api('nmpAnexos', { numero: num }).then(function (j) {
+    if (!d.isConnected) return; if (!j.ok) { d.textContent = j.error || 'No se pudo consultar el impacto.'; return; }
+    var v = function (x) { return x == null || x === '' ? '—' : fmtS(Number(x)); }, tot = function (a) { return Array.isArray(a) ? fmtS(sum12(a)) : '—'; };
+    var ao = {}; (j.aos || []).forEach(function (a) { ao[a.id_ao] = a.sec_func; });
+    d.innerHTML = '<h4>Por partida, al momento del envío (S/)</h4><div class="tw"><table class="pnl"><thead><tr><th class="l">Sec_func · clasificador</th><th>Saldo</th><th>Crédito</th><th>Anulación</th><th>Saldo después</th></tr></thead><tbody>' + (j.filas || []).map(function (f) {
+      return '<tr><td class="l">' + esc((f.sec_func || '—') + ' · ' + (f.clasificador || '—') + ' · FF ' + (f.ff || '—')) + '</td><td class="num">' + v(f.saldo) + '</td><td class="num">' + v(f.credito) + '</td><td class="num">' + v(f.anulacion) + '</td><td class="num">' + (f.saldo == null ? '—' : fmtS(r2(Number(f.saldo) + Number(f.credito || 0) - Number(f.anulacion || 0)))) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' + ((j.recursos || []).length ? '<h4>Recursos del PA 3 (S/)</h4><div class="tw"><table class="pnl"><thead><tr><th class="l">Recurso</th><th>Programado</th><th>Propuesto</th></tr></thead><tbody>' + j.recursos.map(function (r) {
+      return '<tr><td class="l">' + esc((ao[r.id_ao] ? ao[r.id_ao] + '.' : '') + (r.tarea || '') + ' · ' + (r.nombre || '')) + '</td><td class="num">' + tot(r.antes) + '</td><td class="num">' + tot(r.despues) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '');
+  }).catch(function () { if (d.isConnected) d.textContent = 'Sin conexión: no se pudo consultar el impacto.'; });
+}
 function pintarAcc() { if (rolPoi().revisa) POIAcceso.pintar($('accBox'), function () { return !!S.token && rolPoi().revisa === true; }); }
 /* Solicitud de acceso: registro de la persona (sin sesión) y revisión de la OPP. Los permisos se repiten en la base (acceso_revisar). */
 var POIAcceso = (function () {
@@ -2225,9 +2330,9 @@ var POIAlertas = (function () {
   var R = {
     acceso: ['sol', 'Solicitudes de acceso por atender', 'Personas que piden una cuenta para el POI.', 'OPP', 'Abrir solicitudes', 'sAcc'],
     cert_derivar: ['sol', 'Certificaciones por derivar a OPP', 'Todavía no salen de la oficina que las revisa.', 'OA, UA u OGRH', 'Abrir certificaciones', 'sCert', 'Monto'],
-    cert_revisar: ['sol', 'Certificaciones por atender', 'Ya fueron derivadas y esperan respuesta.', 'OPP', 'Abrir certificaciones', 'sCert', 'Monto'],
+    cert_revisar: ['sol', 'Certificaciones por atender', 'Ya fueron derivadas y esperan respuesta.', 'Sectorista de UP', 'Abrir certificaciones', 'sCert', 'Monto'],
     cert_obs: ['sol', 'Certificaciones observadas', 'Corregir y enviar de nuevo. El aviso dura 15 días.', 'Unidad solicitante', 'Abrir certificaciones', 'sCert', 'Monto'],
-    nmp_revisar: ['sol', 'Notas de modificación por revisar', 'Esperan la revisión de Presupuesto.', 'OPP', 'Abrir notas', 'sNmp', 'Crédito'],
+    nmp_revisar: ['sol', 'Notas de modificación por revisar', 'Esperan la revisión de Presupuesto.', 'Sectorista de UP', 'Abrir notas', 'sNmp', 'Crédito'],
     nmp_obs: ['sol', 'Notas de modificación observadas', 'Corregir y enviar de nuevo. El aviso dura 15 días.', 'Unidad solicitante', 'Abrir notas', 'sNmp', 'Crédito'],
     pa3_dif: ['prg', 'PA 3 no cuadra con el techo', 'La programación de recursos difiere del techo en más de S/ 1 por partida.', 'Unidad', 'Abrir programación', 'prog', 'Diferencia'],
     cmn_dif: ['prg', 'PA 3 no cuadra con el CMN', 'Diferencia sin una nota de modificación que la explique.', 'Unidad con Abastecimiento', 'Abrir CMN', 'cmn'],
@@ -2399,7 +2504,7 @@ var GuiaPOI = (() => {
 
     nota: {t:'nmp', q:'¿Cómo hago una nota de modificación presupuestaria?', k:'nmp solicitud reprogramar meta fisica credito anulacion habilitar trasladar mover presupuesto monto cambiar falta aumentar', solo:'u',
       r:'Eliges las actividades, cambias los montos de sus recursos y el portal arma el Anexo 01.',
-      p:[['En la Bandeja, entra a «Modificaciones presupuestarias (NMP)» y elige la actividad y el sec_func.','#nSelAct'],
+      p:[['En la Bandeja, entra a «Notas de modificación» y elige la actividad y el sec_func.','#nSelAct'],
         ['Presiona «+ Agregar actividad». Repite con cada actividad que participa.','#bAddRow'],
         ['En el Anexo 03, escribe el monto actualizado de cada mes. Si es mayor que el vigente es crédito; si es menor, anulación.','#nAos'],
         ['Si cambia la meta física, actualiza sus tareas en el Anexo 02.','#nAos'],
@@ -2437,7 +2542,7 @@ var GuiaPOI = (() => {
 
     certificar: {t:'cert', q:'¿Cómo solicito una certificación?', k:'ccp certificado credito presupuestario pedir solicitud', solo:'u',
       r:'Eliges los recursos del PA 3 y completas la cuantía de cada uno.',
-      p:[['En la Bandeja, entra a «Certificaciones solicitadas» y elige la actividad, el sec_func y la tarea.','#ctAct'],
+      p:[['En la Bandeja, entra a «Certificaciones» y elige la actividad, el sec_func y la tarea.','#ctAct'],
         ['Marca los recursos y presiona «Agregar a la solicitud».','#bCtPon'],
         ['Escribe el asunto y la justificación.','#ctAs'],
         ['Completa el detalle y la cuantía de cada línea.','#ctDetTit'],
@@ -2457,13 +2562,13 @@ var GuiaPOI = (() => {
       n:'Cuantía = armadas × pago por armada.', ir:['nmp','sCert'], rel:['certificar']},
     certobs: {t:'cert', q:'¿Cómo corrijo una certificación observada?', k:'observada observacion subsanar reenviar rechazada', solo:'u',
       r:'Se corrige la misma solicitud. Al observarla, el saldo quedó libre.',
-      p:[['En la Bandeja, entra a «Certificaciones solicitadas» y baja hasta la lista de solicitudes.',''],
+      p:[['En la Bandeja, entra a «Certificaciones» y baja hasta la lista de solicitudes.',''],
         ['Lee la observación y presiona «Corregir».','[data-cr]'],
         ['Haz los cambios y envíala de nuevo.','#bCertGo']],
       ir:['nmp','sCert'], rel:['aquien','certificar']},
     ampliar: {t:'cert', q:'¿Cómo amplío o rebajo una certificación aprobada?', k:'ampliacion rebaja reducir aumentar anular modificar', solo:'u',
       r:'Se pide sobre la certificación aprobada y sigue el mismo circuito.',
-      p:[['En la Bandeja, entra a «Certificaciones solicitadas» y ubica la que está aprobada.',''],
+      p:[['En la Bandeja, entra a «Certificaciones» y ubica la que está aprobada.',''],
         ['Presiona «Ampliar» o «Rebajar».','[data-aa]'],
         ['Escribe cuánto cambia en cada línea y envía.','#ajBox']],
       n:'La ampliación no puede superar el saldo por certificar. En una rebaja, el saldo se libera cuando OPP la aprueba.', ir:['nmp','sCert'], rel:['certificar','aquien']},
@@ -2513,14 +2618,21 @@ var GuiaPOI = (() => {
         ['Presiona «Confirmar sec_func».','.bSf']],
       n:'Después ya no se puede cambiar en esa pantalla.', ir:['prog'], rel:['secfunc']},
     rnota: {t:'rev', q:'¿Cómo atiendo una nota de modificación?', k:'nmp aprobar observar impacto bandeja', solo:'r',
-      r:'Desde la Bandeja, en «Bandeja OPP · solicitudes por revisar».',
-      p:[['En la Bandeja, entra a «Modificaciones presupuestarias (NMP)».','[data-s="sNmp"]'],
-        ['Ubica la nota y revisa sus avisos y sus anexos.','#nBandeja'],
+      r:'La atiende el sectorista de UP en sus centros de costo, o el administrador.',
+      p:[['En la Bandeja, entra a «Notas de modificación».','[data-s="sNmp"]'],
+        ['Ubica la nota. «Ver impacto» muestra el saldo, el crédito y la anulación por partida.','[data-im]'],
+        ['Revisa los avisos, los anexos y la sugerencia del asistente, si la hay.','#nBandeja'],
         ['Aprueba u observa, indicando el motivo.','']],
-      n:'Al aprobar, el crédito y la anulación pasan al saldo de cada partida y se actualizan el PA 2 y el PA 3 del área.', ir:['nmp','sNmp'], rel:['restringidos','rcert']},
+      n:'Al aprobar, el crédito y la anulación pasan al saldo de cada partida y se actualizan el PA 2 y el PA 3 del área.', ir:['nmp','sNmp'], rel:['restringidos','rcert','rprevia']},
+    rprevia: {t:'rev', q:'¿Qué es la revisión previa del asistente?', k:'asistente sugerencia observar conforme preparar sectorista', solo:'r',
+      r:'El asistente de UP revisa primero y deja su sugerencia. El sectorista decide.',
+      p:[['En la Bandeja, ubica la nota o la certificación por atender.','#bGrupos'],
+        ['El asistente usa «Preparar revisión», elige «Conforme» u «Observar» y escribe su comentario.','.rp button'],
+        ['El sectorista ve la sugerencia en la misma solicitud y la atiende.','.rp']],
+      n:'La unidad no ve esta sugerencia. Si la unidad corrige y reenvía, se prepara una nueva.', ir:['nmp','sNmp'], rel:['rnota','rcert']},
     rcert: {t:'rev', q:'¿Cómo atiendo una certificación?', k:'ccp aprobar derivar observar anexo 04', solo:'r',
-      r:'OPP la recibe cuando OA u OGRH la deriva.',
-      p:[['En la Bandeja, entra a «Certificaciones solicitadas».','[data-s="sCert"]'],
+      r:'Llega cuando OA u OGRH la deriva. La atiende el sectorista de UP en sus centros de costo, o el administrador.',
+      p:[['En la Bandeja, entra a «Certificaciones».','[data-s="sCert"]'],
         ['Revisa los recursos, la cuantía y la justificación.',''],
         ['Usa «Aprobar» u «Observar».','[data-cn]']],
       ir:['nmp','sCert'], rel:['aquien','rnota']},
@@ -2576,14 +2688,14 @@ var GuiaPOI = (() => {
   const norm = x => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const raiz = w => (w = SINON[w] || w).length > 5 ? w.replace(/(ciones|cion|siones|sion|es|s|as|os)$/, '') : w.length > 4 ? w.replace(/s$/, '') : w;
   const palabras = x => (norm(x).match(/[a-z0-9_]+/g) || []);
-  const anio = x => String(x).replace(/\{Y\}/g, typeof S !== 'undefined' && S.per ? S.per : 'el primer año');
+  const anio = x => String(x).replace(/\ben? la Bandeja\b/gi, m => typeof S !== 'undefined' && S.sesion && esUnidad() ? (m[0] === 'E' ? 'En' : 'en') + ' «Mis solicitudes»' : m).replace(/\{Y\}/g, typeof S !== 'undefined' && S.per ? S.per : 'el primer año');
   function parecidas(a, b) { // una letra de diferencia
     if (Math.abs(a.length - b.length) > 1 || a.length < 5) return false;
     let i = 0; while (i < a.length && a[i] === b[i]) i++;
     return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
   }
   const unidad = () => S.sesion?.rol !== 'OPP';
-  const visible = it => it.solo === 'a' ? rolPoi().revisa === true : !it.solo || (it.solo === 'u') === unidad() || (it.solo === 'u' && !unidad());
+  const visible = it => it.solo === 'a' ? rolPoi().revisa === true : !it.solo || (it.solo === 'r' && !!(S.data && S.data.atencion)) || (it.solo === 'u') === unidad() || (it.solo === 'u' && !unidad());
   const lista = tema => Object.entries(ITEMS).filter(([, it]) => visible(it) && (!tema || it.t === tema)).map(([id]) => id);
   const temas = () => { const v = TEMAS.filter(([t]) => t === 'glo' || lista(t).length); return unidad() && !rolPoi().revisa ? v : v.filter(t => t[0] === 'rev').concat(v.filter(t => t[0] !== 'rev')); };
   function puntos(q, it) {
@@ -4506,13 +4618,13 @@ function pintarNmp() {
   var l = S.data.nmp;
   $('nList').innerHTML = l.length ? l.map(function (n) {
     var est = (n.estado || '').toUpperCase(), cls = est.indexOf('APROB') === 0 ? 'ok' : est.indexOf('OBSERV') === 0 ? 'bad' : 'info';
-    return '<div class="it"><div class="top"><b>' + esc(n.numero) + '</b><span class="hint">' + esc(n.fecha) + '</span><span class="chip ' + cls + '">' + esc(n.estado) + '</span>' + (n.version ? '<span class="hint">' + esc(n.version) + '</span>' : '') + '<span class="sp" style="flex:1"></span><span class="num">S/ ' + fmt(n.credito) + '</span>' +
-      '<span class="acc2">' + (est === 'APROBADO' ? '<button class="btn sm" type="button" data-pdf="' + esc(n.numero) + '">Descargar nota para firma (PDF)</button> ' : '') + (est.indexOf('OBSERV') === 0 && !(S.periodo && S.periodo.estado === 'CERRADO') ? '<button class="btn sm" type="button" data-nc="' + esc(n.numero) + '">Corregir</button> ' : '') + '<button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Descargar anexos (Excel)</button></span></div>' +
+    return '<div class="it" data-est="' + esc(n.estado) + '"><div class="top"><b>' + esc(n.numero) + '</b><span class="hint">' + esc(n.fecha) + '</span><span class="chip ' + cls + '">' + esc(n.estado) + '</span>' + (n.version ? '<span class="hint">' + esc(n.version) + '</span>' : '') + '<span class="sp" style="flex:1"></span><span class="num">S/ ' + fmt(n.credito) + '</span>' +
+      '<span class="acc2">' + (est === 'APROBADO' ? '<button class="btn sm" type="button" data-pdf="' + esc(n.numero) + '">Descargar nota para firma (PDF)</button> ' : '') + (est.indexOf('OBSERV') === 0 && !consultaPoi() && !(S.periodo && S.periodo.estado === 'CERRADO') ? '<button class="btn sm" type="button" data-nc="' + esc(n.numero) + '">Corregir</button> ' : '') + '<button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Descargar anexos (Excel)</button></span></div>' +
       (est === 'APROBADO' ? '<div class="hint" style="margin-top:6px">Aprobada por el sectorista de la OPP. Descarga la nota en PDF, hazla firmar por el jefe de tu unidad y remítela a la OPP por el SGD.</div>' : est.indexOf('EN REVISI') === 0 ? '<div class="hint" style="margin-top:6px">La nota para firma se habilita cuando el sectorista de la OPP apruebe la solicitud.</div>' : '') +
       '<div class="hint" style="margin-top:6px">' + n.filas.map(function (f) { return esc(codAoiSf(f.id_ao).replace(/ ·$/, '') + ' · ' + f.clasificador) + (f.credito ? ' <span class="d0">+' + fmt(f.credito) + '</span>' : ' <span class="dn">−' + fmt(f.anulacion) + '</span>'); }).join(' · ') + '</div>' +
       (n.observacion ? '<div class="hint" style="margin-top:4px">' + esc(n.observacion) + '</div>' : '') + '</div>';
-  }).join('') : '<p class="empty">Aún no has enviado solicitudes.</p>';
-  enlazarXls($('nList'));
+  }).join('') : '<p class="empty">' + (esUnidad() ? 'Aún no has enviado solicitudes.' : 'Aún no hay solicitudes.') + '</p>';
+  enlazarXls($('nList')); filtroLista($('nList'));
   $('nList').querySelectorAll('[data-nc]').forEach(function (b) { b.onclick = function () { corregirNmp(b); }; });
 }
 // ----- Avance de la nota: guardar, retomar y cancelar. El borrador es del área; OPP no lo ve y no cambia la programación -----
@@ -5449,17 +5561,19 @@ function certDestino() {
 }
 function pintarCert() {
   var box = $('certBox'); if (!box || !S.data) return;
-  var opp = S.sesion.rol === 'OPP';
+  var opp = S.sesion.rol === 'OPP', flash = function () { var t = S.flashCert; S.flashCert = null; return t ? '<p class="msg ok" role="status">' + esc(t) + '</p>' : ''; };
   if (opp && !S.cc) {
     var l = S.data.cert_bandeja || [], pend = l.filter(function (c) { return c.estado === 'ENVIADO'; }), prev = l.filter(function (c) { return c.estado === 'POR DERIVAR'; }), otras = l.filter(function (c) { return c.estado !== 'ENVIADO' && c.estado !== 'POR DERIVAR'; });
-    box.innerHTML = '<div class="panel"><h2>Bandeja OPP · certificaciones por revisar</h2><p class="sub">Solicitudes que OA u OGRH ya derivaron a OPP. La UP las atiende en un máximo de 2 días hábiles desde que las recibe por SGD. Cada línea está vinculada a un recurso del PA 3 (sec_func.tarea.recurso) y no supera su saldo por certificar. Para registrar una solicitud elige un centro de costo.</p>' +
+    box.innerHTML = '<div class="panel"><h2>Certificaciones por atender</h2>' + flash() + '<p class="sub">Solicitudes que OA u OGRH ya derivaron a OPP. La UP las atiende en un máximo de 2 días hábiles desde que las recibe por SGD. Cada línea está vinculada a un recurso del PA 3 (sec_func.tarea.recurso) y no supera su saldo por certificar. Para registrar una solicitud elige un centro de costo.</p>' +
       '<div class="lst">' + (pend.length ? pend.map(function (c) { return certItemHtml(c, true); }).join('') : '<p class="empty">No hay solicitudes pendientes.</p>') + '</div></div>' +
       (prev.length ? '<div class="panel"><h2>En OA u OGRH</h2><p class="sub">Aún no llegan a OPP: falta que OA (OA o UA) u OGRH las revise y derive.</p><div class="lst">' + prev.map(function (c) { return certItemHtml(c, false); }).join('') + '</div></div>' : '') +
       (otras.length ? '<div class="panel"><h2>Solicitudes resueltas</h2><div class="lst">' + otras.map(function (c) { return certItemHtml(c, false); }).join('') + '</div></div>' : '');
     enlazarCertLista(box); return;
   }
   if (consultaPoi()) {
-    box.innerHTML = '<div class="panel"><h2>Solicitudes de ' + esc(S.cc) + '</h2><div class="lst">' + ((S.data.cert || []).length ? S.data.cert.map(function (c) { return certItemHtml(c, false); }).join('') : '<p class="empty">Aún no hay solicitudes.</p>') + '</div></div>';
+    var at = veBandeja(), pa = at ? S.data.cert_bandeja || [] : [], suyas = (S.data.cert || []).filter(function (c) { return !at || c.estado !== 'ENVIADO'; });
+    box.innerHTML = (at ? '<div class="panel"><h2>Certificaciones por atender</h2>' + flash() + '<p class="sub">' + esc(ambitoTxt()) + ' Solicitudes que OA u OGRH ya derivaron a la OPP.</p><div class="lst">' + (pa.length ? pa.map(function (c) { return certItemHtml(c, puedeAtender()); }).join('') : '<p class="empty">No hay solicitudes pendientes.</p>') + '</div></div>' : '') +
+      '<div class="panel"><h2>' + (at ? 'Otras solicitudes de ' : 'Solicitudes de ') + esc(S.cc) + '</h2><div class="lst">' + (suyas.length ? suyas.map(function (c) { return certItemHtml(c, false); }).join('') : '<p class="empty">Aún no hay solicitudes.</p>') + '</div></div>';
     enlazarCertLista(box); return;
   }
   certCargar(); locOrdenar();
@@ -5560,7 +5674,7 @@ function enlazarCertAj() {
 function certItemHtml(c, acciones, visto, corrige) {
   var cls = c.estado === 'APROBADO' ? 'ok' : c.estado === 'OBSERVADO' ? 'bad' : 'info';
   var aj = c.base ? CERT_TIPO[c.tipo] : '', tram = certEnTramite(c), ajs = (c.ajustes || []).filter(function (a) { return a.estado !== 'OBSERVADO'; }), vig = certVigente(c), puede = corrige && !aj && c.estado === 'APROBADO' && !tram;
-  return '<div class="it"><div class="top"><b>' + esc(c.numero) + '</b>' + (aj ? '<span class="chip warn">' + aj + ' de ' + esc(c.base) + '</span>' : '') + '<span class="chip info">' + esc(c.cc) + '</span><span class="chip ' + cls + '">' + esc(certEst(c)) + '</span><span class="hint">' + esc(c.fecha) + ' · ' + esc(c.solicitante) + '</span><span class="sp" style="flex:1"></span>' +
+  return '<div class="it" data-cc="' + esc(c.cc) + '" data-est="' + esc(certEst(c)) + '"' + (c.estado === 'ENVIADO' ? ' data-ref="' + esc(c.numero) + '"' : '') + '><div class="top"><b>' + esc(c.numero) + '</b>' + (aj ? '<span class="chip warn">' + aj + ' de ' + esc(c.base) + '</span>' : '') + '<span class="chip info">' + esc(c.cc) + '</span><span class="chip ' + cls + '">' + esc(certEst(c)) + '</span><span class="hint">' + esc(c.fecha) + ' · ' + esc(c.solicitante) + '</span><span class="sp" style="flex:1"></span>' +
     '<span class="num">' + c.items.length + (c.items.length === 1 ? ' línea' : ' líneas') + ' · S/ ' + fmtS(c.total) + (vig !== r2(c.total) ? ' · <b>vigente S/ ' + fmtS(vig) + '</b>' : '') + '</span>' +
     '<span class="acc2"><button class="btn sec sm" type="button" data-cx="' + esc(c.numero) + '">Excel</button>' + (c.estado === 'ENVIADO' || c.estado === 'APROBADO' ? '<button class="btn sec sm" type="button" data-cp="' + esc(c.numero) + '" title="Solicitud de CCP para la firma de ' + (c.via === 'OGRH' ? 'la OGRH' : 'la OA') + '">Anexo N° 04 (PDF)</button>' : '') +
     (corrige && c.estado === 'OBSERVADO' ? '<button class="btn sm" type="button" data-cr="' + esc(c.numero) + '">Corregir</button>' : '') +
@@ -5580,6 +5694,7 @@ function certRecursos(items) {
 }
 function certNum(n) { return (S.data.cert || []).concat(S.data.cert_bandeja || [], S.data.cert_visto || []).find(function (x) { return x.numero === n; }); }
 function enlazarCertLista(box) {
+  box.querySelectorAll('.lst').forEach(filtroLista); if (veBandeja()) POIRevision.pintar('CERT', box);
   box.querySelectorAll('[data-cp]').forEach(function (b) {
     b.onclick = function () {
       b.disabled = true;
@@ -5613,7 +5728,7 @@ function enlazarCertLista(box) {
   box.querySelectorAll('[data-cn]').forEach(function (b) {
     b.onclick = function () {
       var num = b.dataset.cn, est = b.dataset.e, obs = '', siaf = '';
-      if (est === 'OBSERVADO') { obs = prompt('Observación para el área (' + num + '):', ''); if (obs === null) return; }
+      if (est === 'OBSERVADO') { obs = prompt('Observación para el área (' + num + '):', POIRevision.texto('CERT', num)); if (obs === null) return; }
       else if (est === 'DERIVADO') { siaf = prompt('Derivar ' + num + ' a OPP.\nN° de CCP del SIAF (opcional):', (certNum(num) || {}).siaf || ''); if (siaf === null) return; siaf = siaf.trim(); if (siaf && !/^\d{1,10}$/.test(siaf)) { alert('El N° de CCP del SIAF solo lleva números (hasta 10 dígitos). No se derivó ' + num + '.'); return; } }
       else {
         var ca = certNum(num) || {};
@@ -6236,26 +6351,28 @@ function pintarAltas() {
 
 // ---------- OPP: bandeja de NMP ----------
 function pintarBandeja() {
-  var opp = S.sesion && S.sesion.rol === 'OPP';
-  $('pBandeja').classList.toggle('hidden', !opp);
-  if (!opp) return;
+  var ve = veBandeja(), puede = puedeAtender();
+  pintarGrupos(); $('pBandeja').classList.toggle('hidden', !ve);
+  $('bdMsg').classList.toggle('hidden', !S.flashB); $('bdMsg').textContent = S.flashB || ''; S.flashB = null;
+  if (!ve) { $('nBandeja').innerHTML = ''; return; }
   var l = S.data.bandeja || [];
   $('nBandeja').innerHTML = l.length ? l.map(function (n) {
-    return '<div class="it"><div class="top"><b>' + esc(n.numero) + '</b><span class="chip info">' + esc(n.cc) + '</span><span class="hint">' + esc(n.fecha) + ' · ' + esc(n.solicitante || '') + '</span><span class="sp" style="flex:1"></span><span class="num">S/ ' + fmt(n.credito) + '</span>' +
-      '<span class="acc"><button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Anexos</button><button class="btn sm" type="button" data-n="' + esc(n.numero) + '" data-e="APROBADO">Aprobar</button><button class="btn sec sm" type="button" data-n="' + esc(n.numero) + '" data-e="OBSERVADO">Observar</button></span></div>' +
+    return '<div class="it" data-ref="' + esc(n.numero) + '" data-cc="' + esc(n.cc) + '"><div class="top"><b>' + esc(n.numero) + '</b><span class="chip info">' + esc(n.cc) + '</span><span class="hint">' + esc(n.fecha) + ' · ' + esc(n.solicitante || '') + '</span><span class="sp" style="flex:1"></span><span class="num">S/ ' + fmt(n.credito) + '</span>' +
+      '<span class="acc"><button class="btn sec sm" type="button" data-im="' + esc(n.numero) + '" aria-expanded="false">Ver impacto</button><button class="btn sec sm" type="button" data-xls="' + esc(n.numero) + '">Anexos</button>' + (puede ? '<button class="btn sm" type="button" data-n="' + esc(n.numero) + '" data-e="APROBADO">Aprobar</button><button class="btn sec sm" type="button" data-n="' + esc(n.numero) + '" data-e="OBSERVADO">Observar</button>' : '') + '</span></div>' +
       ((n.restringidas || []).length ? '<div class="hint" style="margin-top:6px"><span class="chip warn">Partidas restringidas</span> ' + esc(n.restringidas.join(', ')) + '</div>' : '') +
       (n.avisos || []).map(function (a) { return '<div class="hint" style="margin-top:4px"><b>Verificar:</b> ' + esc(a) + '</div>'; }).join('') + '</div>';
   }).join('') : '<p class="empty">No hay solicitudes pendientes.</p>';
-  enlazarXls($('nBandeja'));
+  enlazarXls($('nBandeja')); filtroLista($('nBandeja')); POIRevision.pintar('NMP', $('nBandeja'));
+  $('nBandeja').querySelectorAll('[data-im]').forEach(function (b) { b.onclick = function () { verImpacto(b); }; });
   $('nBandeja').querySelectorAll('button[data-n]').forEach(function (b) {
     b.onclick = function () {
       var num = b.dataset.n, est = b.dataset.e, obs = '';
-      if (est === 'OBSERVADO') { obs = prompt('Observación para el área (' + num + '):', ''); if (obs === null) return; }
+      if (est === 'OBSERVADO') { obs = prompt('Observación para el área (' + num + '):', POIRevision.texto('NMP', num)); if (obs === null) return; }
       else if (!confirm('¿Aprobar ' + num + '? Se actualizarán los saldos y el PA 2/PA 3 del área.' + (function () { var x = (S.data.bandeja || []).find(function (q) { return q.numero === num; }) || {}; return (x.avisos || []).length ? '\n\nVerificar antes:\n· ' + x.avisos.join('\n· ') : ''; })())) return;
       b.disabled = true;
       api('resolverNMP', { numero: num, estado: est, observacion: obs }).then(function (j) {
         if (!j.ok) { b.disabled = false; alert(j.error || 'No se pudo registrar.'); return; }
-        S.flash = num + (est === 'APROBADO' ? ' aprobada (' + j.version + ').' : ' observada.');
+        S.flashB = num + (est === 'APROBADO' ? ' aprobada (' + j.version + ').' : ' observada.');
         cargar();
       }).catch(function () { b.disabled = false; });
     };
