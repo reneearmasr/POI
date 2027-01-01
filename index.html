@@ -821,6 +821,14 @@ table.pm-t{font-size:12.5px}
 @media(prefers-reduced-motion:no-preference){.gp-luz{animation:gpluz 1.4s ease-in-out 3}@keyframes gpluz{50%{outline-offset:8px}}}
 @media(max-width:600px){.gp-pasos{right:12px;bottom:12px}}
 @media print{.gp-pasos{display:none}}
+/* Altas múltiples del PA 2 */
+.lote{border:1px solid #b9cdee;background:#f7faff;border-radius:9px;padding:10px 12px;margin-top:10px}
+.lote h4{margin:0 0 8px}.lote .tw{background:#fff;max-height:60vh;overflow:auto}.lote .l-ok{margin:0 0 8px}
+.l-cab{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.l-cab label{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;min-width:0;max-width:100%}.l-cab select{width:auto;max-width:min(100%,440px)}.l-yrs{display:flex;gap:6px}.l-yrs button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 12px;color:var(--ink2);font-weight:500;font-family:inherit;cursor:pointer}.l-yrs button.on{background:var(--nav);border-color:var(--nav);color:#fff}
+.lt{font-size:11px}.lt td,.lt th{padding:3px}.lt thead th{position:sticky;top:0;z-index:1}
+.lt td input.mi{width:56px;padding:3px;font-size:11px}.lt td input.mi.mal{border-color:#b42318;background:#fff0ee}.lt td input.mi[readonly]{border-color:transparent;background:transparent}
+.lt input.tx{width:230px;font-size:11px;padding:3px 4px}.lt input.l-u{width:84px;font-size:11px;padding:3px 4px}.lt .mini{padding:2px 4px;font-size:10px}
+.lt tr.l-t td{background:#eef6fb}.lt tr>:first-child{width:1%;min-width:64px;white-space:nowrap}.l-av:empty{display:none}.l-av{color:#8a4b00}
 /* Bandeja por procesos */
 .subt.bp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
 .subt.bp button{display:flex;align-items:center;gap:9px;text-align:left;min-height:52px;padding:8px 12px;border-radius:9px;border-color:#b9cdee;background:#f4f8fe;color:#11376c}
@@ -864,7 +872,7 @@ table.pm-t{font-size:12.5px}
 .acc-d .acts{margin:0;order:4}
 .acc-ok{padding:10px 12px;border-radius:8px;background:#e6f5ec;color:#14532d}
 @media(max-width:560px){#login .ac-g{grid-template-columns:minmax(0,1fr)}}
-#app.consulta :is(.bSave,.bMetaN,.bCod,.bDelN,#bActN,#pNueva,.addT,.addT3,.r-addt,.r-addst){display:none!important}
+#app.consulta :is(.bSave,.bMetaN,.bCod,.bDelN,#bActN,#pNueva,.addT,.addT3,.addL,.r-addt,.r-addst){display:none!important}
 .dlg .panel.usr-p{max-width:1120px}
 .dlg #formRol{max-width:none;margin:12px 0 0;border:1px solid #c9daed}
 #formRol #rolSel{max-width:340px}
@@ -1551,6 +1559,7 @@ function enlazarRegistro() {
       }).catch(function () { b.disabled = false; });
     };
   });
+  if (!regEditable() && !puedeAlta()) document.querySelectorAll('#aoList .addL').forEach(function (b) { b.disabled = true; });
   if (!regEditable()) document.querySelectorAll('#aoList .bSave, #aoList .addT, #aoList .addT3, #aoList .r-addt, #aoList .r-addst, #aoList .bMetaN, #aoList .bCod, #aoList .bDelN, #bActN').forEach(function (b) { b.disabled = true; b.title = 'Registro ' + REG[S.data.registro.estado][1].toLowerCase() + ': no se puede modificar'; });
 }
 
@@ -2074,7 +2083,7 @@ function soloLectura() {
   if (!bn) { bn = document.createElement('div'); bn.id = 'roBan'; bn.className = 'panel'; bn.style.cssText = 'background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:500'; $('app').querySelector('main').insertBefore(bn, $('app').querySelector('main').firstChild); }
   bn.classList.toggle('hidden', !ro);
   bn.textContent = con ? POIAcceso.ROL[rolPoi().rol].replace(' (consulta)', '') + (atencion().puede ? ': atiendes las notas, las certificaciones y el sec_func de las metas nuevas de tus centros de costo. La programación es solo consulta.' : atencion().prepara ? ': preparas la revisión de notas y certificaciones; el sectorista decide. Lo demás es solo consulta.' : ': solo consulta' + (S.data.sf_confirma ? ', y confirmas el sec_func de las metas nuevas' : '') + '.') : ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
-  if (ro) document.querySelectorAll('.bSave, .bMetaN, .bCod, .bDelN, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
+  if (ro) document.querySelectorAll('.bSave, .addL, .bMetaN, .bCod, .bDelN, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
 var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep'], ['guia', 'tGuia']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
@@ -2432,15 +2441,15 @@ var GuiaPOI = (() => {
         ['Escribe el nombre de la meta y su unidad de medida.',''],
         ['Confirma. El sec_func se asigna solo y queda por confirmar por Presupuesto (OPP).','']],
       ir:['prog'], rel:['actividad','secfunc','tarea']},
-    tarea: {t:'prog', q:'¿Cómo agrego tareas y acciones en el PA 2?', k:'nueva crear subtarea meta fisica', solo:'u',
-      r:'Las tareas se agregan desde el PA 2 de la actividad y las acciones, desde el PA 3.',
+    tarea: {t:'prog', q:'¿Cómo agrego tareas y acciones en el PA 2?', k:'nueva crear subtarea meta fisica varias multiple lote pegar excel', solo:'u',
+      r:'Se agregan desde el PA 2 de la actividad, de una en una o varias a la vez.',
       p:[['En Programación, abre la actividad y despliega «PA 2 · Programación física de las metas».','details.pa2d > summary'],
-        ['Presiona «+ Tarea».','.addT'],
+        ['Presiona «+ Tarea» para una sola, o «+ Varias» para escribir o pegar de Excel varias tareas y acciones.','.addL'],
         ['Escribe el nombre, la unidad de medida y las metas de cada mes.','.pm2'],
         ['Marca «Repr.» si la tarea mide la meta de la actividad, y «Acum.» si los meses se suman.','.pm2'],
-        ['Si la tarea tiene acciones, despliega el PA 3 y presiona «+ acción» en la fila de la tarea.','.r-addt[data-st]'],
+        ['Si la tarea tiene acciones, presiona «+ acción» en la fila de la tarea.','.t-sub'],
         ['Presiona «Guardar meta».','.bSave']],
-      n:'Si tu registro ya fue enviado o validado, usa «Agregar tarea (PA 2)», dentro de la meta: entra de inmediato, sin aprobación de OPP.', ir:['prog'], rel:['recurso','sinmeta','actividad']},
+      n:'Si tu registro ya fue enviado o validado, usa «+ Varias» en el PA 2: entran de inmediato, sin aprobación de OPP.', ir:['prog'], rel:['recurso','sinmeta','actividad']},
     recurso: {t:'prog', q:'¿Cómo agrego un recurso nuevo?', k:'crear pa3 pa 3 bien servicio clasificador insumo', solo:'u',
       r:'Se agrega en el PA 3 con S/ 0. El crédito llega después, con una nota de modificación.',
       p:[['En Programación, abre la actividad y despliega «PA 3 · Programación financiera de las metas».','details.pa3d > summary'],
@@ -3627,7 +3636,7 @@ function hintPa3() { return 'Misma estructura del formato PA 3: la meta (sec_fun
 function bloquePa2(a) {
   return '<div class="pa-meta"></div>' +
     '<div class="tw"><table class="pm2"><thead></thead><tbody></tbody></table></div>' +
-    '<div class="acts" style="margin-top:8px"><button class="btn sec sm addT" type="button">+ Tarea</button></div>';
+    '<div class="acts" style="margin-top:8px"><button class="btn sec sm addT" type="button">+ Tarea</button><button class="btn sec sm addL" type="button" title="Agregar varias tareas o acciones en una sola operación">+ Varias</button></div><div class="lote hidden"></div>';
 }
 // Pantalla completa del PA 3 (botón y Esc)
 function pa3Full(d, on) {
@@ -4030,6 +4039,7 @@ function enlazarAo(a) {
     S.data.tareas.push({ k: 'n' + (++S.seq), id: '', id_ao: id, codigo: String(n), nombre: '', repr: false, acum: true, um: a.unidad_medida, y: nuevoY() }); tareaNueva(a, String(n));
   };
   box.querySelector('.addT3').onclick = function () { nuevaTarea(a, ''); };
+  box.querySelector('.addL').onclick = function () { POILote.abrir(a); };
   box.querySelectorAll('.bSave').forEach(function (b) { b.onclick = function () { guardarAo(a, 'Portal', null, b); }; });
   box.querySelector('.f-nombre').addEventListener('input', function () { box.querySelector('.red-ao').innerHTML = redAo(this.value, a); });
 }
@@ -6229,6 +6239,171 @@ function locImpPintar() {
   };
 }
 
+// ---------- Altas múltiples del PA 2 (74_altas_multiples_pa2.sql) ----------
+// Con el registro en edición las filas pasan a la tabla y se registran con «Guardar meta». Con el registro enviado o validado se registran juntas, sin aprobación de OPP.
+var POILote = (function () {
+  var L = null, MAX = 60;
+  var uni = function (v) { return norm(v).replace(/^\d+[ _-]+/, '').replace(/[_\s]+/g, ' '); };
+  var hay = function (y) { return YS.some(function (k) { return (y[k] || []).some(function (v) { return Number(v); }); }); };
+  function hijos(i) { var o = []; if (L.pad || L.rows[i].niv) return o; for (var j = i + 1; j < L.rows.length && L.rows[j].niv; j++) o.push(L.rows[j]); return o; }
+  function llena(i) { var r = L.rows[i]; return !!(r.n.trim() || hay(r.y) || Object.keys(r.mal).length || hijos(i).some(function (h) { return h.n.trim() || hay(h.y) || Object.keys(h.mal).length; })); }
+  function val(i, y) { var r = L.rows[i], hs = hijos(i); return hs.length && !r.propio ? MES.map(function (x, m) { return r2(hs.reduce(function (s, h) { return s + (h.y[y][m] || 0); }, 0)); }) : r.y[y]; }
+  function codigos() {
+    var mx = tareasDe(L.a.id_ao).reduce(function (q, t) { return padre(t.codigo) === L.pad ? Math.max(q, +String(t.codigo).split('.').pop() || 0) : q; }, 0), ult = '', h = 0;
+    return L.rows.map(function (r, i) {
+      if (!llena(i)) return '';
+      if (L.pad) return L.pad + '.' + (++mx);
+      if (!r.niv) { ult = String(++mx); h = 0; return ult; }
+      return ult + '.' + (++h);
+    });
+  }
+  function fila(niv, rep, um) { return { niv: niv, n: '', um: um, rep: rep, acu: true, propio: false, y: nuevoY(), mal: {} }; }
+  function nueva(niv) {
+    var p = L.pad && tareasDe(L.a.id_ao).find(function (t) { return t.codigo === L.pad; });
+    if (p) return fila(1, !!p.repr, p.um);
+    var sinRep = !tareasDe(L.a.id_ao).some(function (t) { return t.repr && t.codigo.indexOf('.') < 0; }) && !L.rows.some(function (r) { return !r.niv && r.rep; });
+    return fila(niv || 0, !niv && sinRep, L.a.unidad_medida || '');
+  }
+  function escrito() { return !!(L && L.host.isConnected && L.rows.some(function (r, i) { return llena(i); })); }
+  function cerrar() { var h = L.host; L = null; h.classList.add('hidden'); h.innerHTML = ''; }
+  function abrir(a) {
+    if (escrito() && !confirm('Tienes filas escritas que aún no agregas al PA 2. ¿Descartarlas?')) return;
+    if (L && L.host.isConnected) cerrar();
+    L = { a: a, host: cajaAo(a.id_ao).querySelector('.lote'), pad: '', y: S.anio[a.id_ao], env: !regEditable(), rows: [] };
+    for (var i = 0; i < 3; i++) L.rows.push(nueva(0));
+    L.host.classList.remove('hidden'); pintar(); foco(0); L.host.scrollIntoView({ block: 'nearest' });
+  }
+  function foco(i) { var e = L.host.querySelector('tr[data-i="' + i + '"] .l-n'); if (e) { e.focus(); L.host.querySelector('.tw').scrollLeft = 0; } }
+  function pintar() {
+    var a = L.a, tops = tareasDe(a.id_ao).filter(function (t) { return t.codigo.indexOf('.') < 0; }), sf = a.sec_func || '';
+    L.host.innerHTML = '<h4>Agregar varias tareas o acciones</h4>' +
+      '<div class="l-cab"><label>Agregar en <select class="inp l-pad"><option value="">la meta ' + esc(sf) + ' (tareas nuevas)</option>' + tops.map(function (t) { return '<option value="' + esc(t.codigo) + '"' + (t.codigo === L.pad ? ' selected' : '') + '>la tarea ' + esc(sf + '.' + t.codigo + ' · ' + String(t.nombre || '').slice(0, 60)) + ' (acciones nuevas)</option>'; }).join('') + '</select></label>' +
+      '<div class="l-yrs" role="group" aria-label="Año de las metas">' + YS.map(function (y) { return '<button type="button" data-y="' + y + '" class="' + (y === L.y ? 'on' : '') + '" aria-pressed="' + (y === L.y) + '">' + y + '</button>'; }).join('') + '</div></div>' +
+      '<p class="hint">' + avisoPadre() + 'También puedes copiar filas de Excel y pegarlas en «Nombre»: nombre, unidad de medida y los 12 meses de ' + L.y + '.</p>' +
+      '<div class="tw"><table class="lt"><thead><tr><th class="l">Código</th><th class="l">Nombre</th><th>Repr.</th><th>Acum.</th><th>Unidad</th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '<th>Total</th><th></th></tr></thead><tbody>' +
+      L.rows.map(function (r, i) {
+        var hs = hijos(i).length, v = val(i, L.y), t = r.niv ? 'acción' : 'tarea';
+        return '<tr data-i="' + i + '"' + (r.niv ? '' : ' class="l-t"') + '><td class="l mono l-c"></td><td class="l"><input class="tx l-n" maxlength="500" value="' + esc(r.n) + '" placeholder="Nombre de la ' + t + '" aria-label="Nombre de la ' + t + '"' + (r.niv && !L.pad ? ' style="margin-left:14px"' : '') + '></td>' +
+          '<td class="c"><input type="checkbox" class="l-r"' + (r.rep ? ' checked' : '') + ' aria-label="Representativa"></td><td class="c"><input type="checkbox" class="l-a"' + (r.acu ? ' checked' : '') + ' aria-label="Acumulativa"></td><td><input class="sx l-u" maxlength="60" value="' + esc(r.um) + '" aria-label="Unidad de medida"></td>' +
+          v.map(function (x, m) { var k = L.y + '|' + m, mal = r.mal[k]; return '<td><input class="mi l-m' + (mal != null ? ' mal' : '') + '" data-m="' + m + '" value="' + esc(mal != null ? mal : x ? fmt2(x) : '') + '"' + (hs && !r.propio ? ' readonly tabindex="-1"' : '') + ' inputmode="decimal" aria-label="' + MES[m] + ' ' + L.y + '"></td>'; }).join('') +
+          '<td class="num l-tot"></td><td class="nw">' + (hs ? '<button class="mini l-p" type="button" title="' + (r.propio ? 'Volver a sumar sus acciones' : 'Escribir la meta de esta tarea en lugar de sumar sus acciones') + '">' + (r.propio ? 'Σ sumar' : '✎ propio') + '</button> ' : '') + (!r.niv ? '<button class="mini l-h" type="button" title="Agregar una acción a esta tarea">+ acción</button> ' : '') + '<button class="del l-x" type="button" title="Quitar la fila" aria-label="Quitar la fila">×</button></td></tr>';
+      }).join('') + '</tbody></table></div><p class="hint l-av"></p>' +
+      (L.env ? '<label>Sustento (opcional)</label><textarea class="inp l-sus" maxlength="2000">' + esc(L.sus || '') + '</textarea>' : '') +
+      '<div class="acts"><button class="btn sec sm l-mas" type="button">+ ' + (L.pad ? 'Acción' : 'Tarea') + '</button><button class="btn sm l-go" type="button"></button><button class="btn sec sm l-no" type="button">Cancelar</button><span class="msg" role="status"></span></div>';
+    enlazar(); refrescar();
+  }
+  function avisoPadre() {
+    if (!L.pad) return L.env ? 'Tu registro ya fue enviado: las filas entran de inmediato, sin aprobación de OPP. ' : '';
+    var t = tareasDe(L.a.id_ao).find(function (x) { return x.codigo === L.pad; }), c = (L.a.sec_func || '') + '.' + L.pad;
+    return conserva(t) ? 'La tarea ' + esc(c) + ' conserva la meta que ya tiene. ' : 'La meta de la tarea ' + esc(c) + ' es la suma de sus acciones. ';
+  }
+  function conserva(t) { return L.env || t.propio || (!hijosDe(L.a.id_ao, t.codigo).length && hay(t.y)); }
+  // Actualiza códigos, totales y avisos sin volver a dibujar, para no perder el cursor
+  function refrescar() {
+    var c = codigos(), n = c.filter(Boolean).length, dif = [], p = L.pad && tareasDe(L.a.id_ao).find(function (t) { return t.codigo === L.pad; }), umT = '';
+    L.host.querySelectorAll('tbody tr').forEach(function (tr, i) {
+      var r = L.rows[i], v = val(i, L.y), sup = p ? p.um : r.niv ? umT : L.a.unidad_medida; if (!r.niv) umT = r.um;
+      tr.querySelector('.l-c').textContent = c[i] ? (L.a.sec_func || '') + '.' + c[i] : '—';
+      tr.querySelector('.l-tot').textContent = fmt2(totAcum(v, r.acu));
+      if (hijos(i).length && !r.propio) tr.querySelectorAll('.l-m').forEach(function (e, m) { e.value = v[m] ? fmt2(v[m]) : ''; });
+      if (c[i] && r.rep && sup && uni(r.um) !== uni(sup)) dif.push((L.a.sec_func || '') + '.' + c[i]);
+    });
+    L.host.querySelector('.l-av').textContent = dif.length ? 'Revisa la unidad de medida: ' + dif.join(', ') + (dif.length > 1 ? ' son representativas' : ' es representativa') + ' y no usa' + (dif.length > 1 ? 'n' : '') + ' la misma unidad que su nivel superior.' : '';
+    var go = L.host.querySelector('.l-go'); go.disabled = !n;
+    go.textContent = (L.env ? 'Registrar' : 'Agregar') + (n ? ' ' + n : '') + (n === 1 ? ' fila' : ' filas') + (L.env ? '' : ' al PA 2');
+  }
+  function decir(t, cls) { var m = L.host.querySelector('.msg'); m.className = 'msg ' + (cls || ''); m.textContent = t; }
+  function pegar(i, txt) {
+    var r0 = L.rows[i], nv = [], ma = 0, cab = false;
+    txt.replace(/\r/g, '').replace(/\n+$/, '').split('\n').forEach(function (ln) {
+      var c = ln.split('\t').map(function (x) { return x.trim().replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"'); });
+      if (!c[0]) return;
+      if (!nv.length && !cab && /^(nombre|tarea|accion|descripcion)\b/.test(norm(c[0])) && c.length > 1 && /unidad|^um$/.test(norm(c[1]))) { cab = true; return; }
+      var r = fila(r0.niv, nv.length || !r0.rep ? !!(r0.niv && r0.rep) : true, c[1] || r0.um); r.n = c[0].slice(0, 500);
+      c.slice(2, 14).forEach(function (x, m) { var v = x === '' || x === '-' ? 0 : pn(x); if (isNaN(v) || v < 0) { r.mal[L.y + '|' + m] = x; ma++; } else r.y[L.y][m] = r2(v); });
+      nv.push(r);
+    });
+    if (!nv.length) return;
+    var hs = hijos(i).length, resto = L.rows.slice(i + 1 + hs), fin = L.rows.slice(0, i), suyos = L.rows.slice(i + 1, i + 1 + hs);
+    if (!resto.some(function (r, j) { return llena(i + 1 + hs + j); })) resto = [];
+    var todo = fin.concat([nv[0]], suyos, nv.slice(1), resto);
+    if (todo.length > MAX) { decir('Agrega como máximo ' + MAX + ' filas por vez; ahora serían ' + todo.length + '.', 'bad'); return; }
+    L.rows = todo; pintar(); foco(i);
+    decir(nv.length + (nv.length === 1 ? ' fila pegada' : ' filas pegadas') + '.' + (ma ? ' Corrige los meses marcados en rojo.' : ' Revisa antes de agregar.'), ma ? 'bad' : 'ok');
+  }
+  function enlazar() {
+    var h = L.host;
+    h.querySelector('.l-pad').onchange = function () {
+      var de = L.pad; L.pad = this.value; var p = L.pad && tareasDe(L.a.id_ao).find(function (t) { return t.codigo === L.pad; });
+      var vac = L.rows.filter(function (r) { return !r.n.trim() && !hay(r.y); });
+      L.rows.forEach(function (r) { if (p) { r.niv = 1; r.propio = false; } else if (de) r.niv = 0; if (vac.indexOf(r) >= 0) { r.um = p ? p.um : L.a.unidad_medida || ''; r.rep = p ? !!p.repr : false; } });
+      if (!p && L.rows[0] && vac.indexOf(L.rows[0]) >= 0) { L.rows[0].rep = nueva(0).rep; }
+      pintar();
+    };
+    h.querySelectorAll('.l-yrs button').forEach(function (b) { b.onclick = function () { L.y = b.dataset.y; pintar(); }; });
+    h.querySelectorAll('tbody tr').forEach(function (tr) {
+      var i = +tr.dataset.i, r = L.rows[i], q = function (c) { return tr.querySelector(c); };
+      q('.l-n').oninput = function () { r.n = this.value; refrescar(); };
+      q('.l-n').onpaste = function (e) { var t = (e.clipboardData || window.clipboardData).getData('text'); if (/[\t\n]/.test(t.replace(/[\r\n]+$/, ''))) { e.preventDefault(); pegar(i, t); } };
+      q('.l-u').oninput = function () { r.um = this.value; refrescar(); };
+      q('.l-r').onchange = function () { r.rep = this.checked; refrescar(); };
+      q('.l-a').onchange = function () { r.acu = this.checked; refrescar(); };
+      tr.querySelectorAll('.l-m').forEach(function (e) {
+        e.oninput = function () {
+          var k = L.y + '|' + e.dataset.m, v = pn(e.value), mal = isNaN(v) || v < 0;
+          if (mal) r.mal[k] = e.value; else delete r.mal[k];
+          r.y[L.y][+e.dataset.m] = mal ? 0 : r2(v); e.classList.toggle('mal', mal); refrescar();
+        };
+      });
+      if (q('.l-p')) q('.l-p').onclick = function () { if (!r.propio) YS.forEach(function (y) { r.y[y] = val(i, y).slice(); }); r.propio = !r.propio; pintar(); };
+      if (q('.l-h')) q('.l-h').onclick = function () {
+        if (L.rows.length >= MAX) { decir('Agrega como máximo ' + MAX + ' filas por vez.', 'bad'); return; }
+        var hs = hijos(i).length, n = fila(1, r.rep, r.um); if (!hs && hay(r.y)) r.propio = true; // la meta ya escrita se respeta
+        L.rows.splice(i + 1 + hs, 0, n); pintar(); foco(i + 1 + hs);
+      };
+      q('.l-x').onclick = function () { L.rows.splice(i, 1 + hijos(i).length); if (!L.rows.length) L.rows.push(nueva(0)); pintar(); foco(Math.min(i, L.rows.length - 1)); };
+    });
+    if (h.querySelector('.l-sus')) h.querySelector('.l-sus').oninput = function () { L.sus = this.value; };
+    h.querySelector('.l-mas').onclick = function () { if (L.rows.length >= MAX) { decir('Agrega como máximo ' + MAX + ' filas por vez.', 'bad'); return; } L.rows.push(nueva(0)); pintar(); foco(L.rows.length - 1); };
+    h.querySelector('.l-no').onclick = function () { if (!escrito() || confirm('¿Descartar las filas escritas?')) cerrar(); };
+    h.querySelector('.l-go').onclick = enviar;
+  }
+  function enviar() {
+    var a = L.a, id = a.id_ao, c = codigos(), fs = [], err = '', en = -1;
+    L.rows.forEach(function (r, i) {
+      if (!c[i] || err) return;
+      var cod = (a.sec_func || '') + '.' + c[i];
+      if (!r.n.trim()) err = 'Escribe el nombre de la fila ' + cod + '.'; else if (!r.um.trim()) err = 'Escribe la unidad de medida de la fila ' + cod + '.';
+      else if (Object.keys(r.mal).length) err = 'Corrige los meses de la fila ' + cod + ' (' + Object.keys(r.mal)[0].split('|')[0] + '): deben ser números positivos.';
+      if (err) en = i;
+      var y = {}; YS.forEach(function (k) { y[k] = val(i, k).slice(); });
+      fs.push({ codigo: c[i], nombre: r.n.trim(), um: r.um.trim(), repr: !!r.rep, acum: !!r.acu, y: y, propio: !!r.propio && hijos(i).length > 0 });
+    });
+    if (err) { var mal = Object.keys(L.rows[en].mal)[0]; if (mal && mal.split('|')[0] !== L.y) { L.y = mal.split('|')[0]; pintar(); } decir(err, 'bad'); foco(en); return; }
+    if (!fs.length) return;
+    if (L.env) {
+      if (!confirm('Se registrarán ' + fs.length + (fs.length === 1 ? ' fila nueva' : ' filas nuevas') + ' en el PA 2 de la meta ' + (a.sec_func || id) + '. ¿Continuar?')) return;
+      var h = L.host; h.querySelectorAll('button, input, select, textarea').forEach(function (e) { e.disabled = true; }); decir('Registrando…');
+      var libre = function (t) { if (!L || L.host !== h || !h.isConnected) { alert(t); return; } pintar(); decir(t, 'bad'); };
+      api('enviarAlta', { id_ao: id, tipo: 'TAREA', sustento: L.sus || '', filas: fs }).then(function (j) {
+        if (!j.ok) { libre(j.error || 'No se pudo registrar.'); return; }
+        L = null; alert(fs.length + (fs.length === 1 ? ' fila registrada' : ' filas registradas') + ' en el PA 2.'); cargar();
+      }).catch(function () { libre('Sin conexión: recarga la página y revisa si se registraron antes de repetir.'); });
+      return;
+    }
+    if (L.pad) { var t = tareasDe(id).find(function (x) { return x.codigo === L.pad; }); if (!t) { decir('La tarea elegida ya no existe.', 'bad'); return; } if (conserva(t)) t.propio = true; }
+    S.pa3Nue = S.pa3Nue || {};
+    fs.forEach(function (f) { f.k = 'n' + (++S.seq); f.id = ''; f.id_ao = id; f.lote = true; S.data.tareas.push(f); S.pa3Nue[id + '|' + f.codigo] = true; });
+    var host = L.host; L = null; pintarAo(a);
+    host.innerHTML = '<p class="l-ok"><b>' + fs.length + (fs.length === 1 ? ' fila agregada' : ' filas agregadas') + ' a la tabla.</b> Falta guardar la meta para registrarlas.</p><div class="acts"><button class="btn sm" type="button">Guardar ahora</button><span class="msg" role="status"></span></div>';
+    var b = host.querySelector('button'); b.onclick = function () { guardarAo(a, 'Portal', function (ok) { var x = host.querySelector('.l-ok'); if (ok && x) { x.remove(); b.remove(); } }, b); }; b.focus();
+  }
+  // Filas escritas o agregadas que todavía no están en la base
+  function pendiente() { return escrito() || !!(S.data && (S.data.tareas || []).some(function (t) { return t.lote && !t.id && !t.eliminar; })); }
+  return { abrir: abrir, pendiente: pendiente };
+})();
+window.addEventListener('beforeunload', function (ev) { if (POILote.pendiente()) { ev.preventDefault(); ev.returnValue = ''; } });
+
 // ---------- Altas de tareas y recursos (22_altas.sql, 25_altas_directas.sql) ----------
 // Con el registro enviado o validado, el área agrega tareas (PA 2) y recursos (PA 3) sin aprobación de OPP:
 // entran de inmediato con las mismas validaciones que al guardar la actividad (tope de la APM).
@@ -6236,7 +6411,7 @@ var ALT_EST = { REGISTRADO: ['ok', 'Registrada'], ENVIADO: ['warn', 'Pendiente O
 function chipAlt(e) { var x = ALT_EST[e] || ['info', e]; return '<span class="chip ' + x[0] + '">' + x[1] + '</span>'; }
 function puedeAlta() {
   var e = (S.data.registro || {}).estado;
-  return S.sesion.rol !== 'OPP' && !(S.periodo && S.periodo.estado === 'CERRADO') && (e === 'ENVIADO' || e === 'VALIDADO');
+  return S.sesion.rol !== 'OPP' && !consultaPoi() && !(S.periodo && S.periodo.estado === 'CERRADO') && (e === 'ENVIADO' || e === 'VALIDADO');
 }
 function altasDe(id) { return (S.data.altas || []).filter(function (x) { return x.id_ao === id; }); }
 function altaY(f, y) { return ((f.y || {})[y] || []).map(function (v) { return Number(v) || 0; }).concat(ceros()).slice(0, 12); }
