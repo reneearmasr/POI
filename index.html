@@ -860,6 +860,7 @@ table.pm-t{font-size:12.5px}
 .rp{border-left:3px solid #7aa7e8;background:#f7faff;border-radius:0 8px 8px 0;padding:8px 12px;margin-top:9px;font-size:13px}
 .rp p{margin:0;overflow-wrap:anywhere}.rp small{display:block;margin-top:3px;color:var(--mut)}.rp p+.btn{margin-top:8px}
 .rp form{display:flex;flex-wrap:wrap;gap:8px 14px}.rp label{font-size:12.5px;font-weight:600;margin:0}.rp label .inp{display:block;width:100%;margin-top:4px}
+.fis-n{flex:1 1 300px;min-width:0;overflow-wrap:anywhere}.fis-d{margin:5px 0 0}
 .rp .rp-c{flex:1 1 280px}.rp .hint,.rp .acts{flex:1 1 100%;margin:0}
 /* Solicitar acceso y roles */
 #login .poi-login-panel:has(#fAcceso:not(.hidden)){align-items:start}
@@ -1039,8 +1040,10 @@ table.pm-t{font-size:12.5px}
     </div>
     <div id="tCmn" class="hidden"><div id="cmnBox"></div></div>
     <div id="tNmp" class="hidden">
-      <div class="subt bp" id="bGrupos" role="group" aria-label="Procesos"><button type="button" data-s="sNmp" class="on"><i>1</i><span><b>Notas de modificación</b><small id="bgNmp"></small></span></button><button type="button" data-s="sCert"><i>2</i><span><b>Certificaciones</b><small id="bgCert"></small></span></button><button type="button" data-s="sAcc" id="bAccTab" class="hidden"><i>3</i><span><b>Solicitudes de acceso</b><small>Personas que piden una cuenta</small></span></button></div>
+      <div class="subt bp" id="bGrupos" role="group" aria-label="Procesos"><button type="button" data-s="sNmp" class="on"><i>1</i><span><b>Notas de modificación</b><small id="bgNmp"></small></span></button><button type="button" data-s="sCert"><i>2</i><span><b>Certificaciones</b><small id="bgCert"></small></span></button><button type="button" data-s="sSm1" class="hidden"><i>3</i><span><b>Avance físico (SM1)</b><small id="bgSm1"></small></span></button><button type="button" data-s="sSm2" class="hidden"><i>4</i><span><b>Reprogramación física (SM2)</b><small id="bgSm2"></small></span></button><button type="button" data-s="sAcc" id="bAccTab" class="hidden"><i>5</i><span><b>Solicitudes de acceso</b><small>Personas que piden una cuenta</small></span></button></div>
       <div id="sCert" class="hidden"><div id="certBox"></div></div>
+      <div id="sSm1" class="hidden"><div class="panel" id="fisSM1"></div></div>
+      <div id="sSm2" class="hidden"><div class="panel" id="fisSM2"></div></div>
       <div id="sAcc" class="hidden"><div class="panel" id="accBox"></div></div>
       <div id="sNmp">
       <div class="panel hidden" id="pBandeja">
@@ -2100,7 +2103,7 @@ function soloLectura() {
   var con = consultaPoi(), ro = con || (S.periodo && S.periodo.estado === 'CERRADO'), bn = $('roBan');
   if (!bn) { bn = document.createElement('div'); bn.id = 'roBan'; bn.className = 'panel'; bn.style.cssText = 'background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:500'; $('app').querySelector('main').insertBefore(bn, $('app').querySelector('main').firstChild); }
   bn.classList.toggle('hidden', !ro);
-  bn.textContent = con ? POIAcceso.ROL[rolPoi().rol].replace(' (consulta)', '') + (atencion().puede ? ': atiendes las notas, las certificaciones y el sec_func de las metas nuevas de tus centros de costo. La programación es solo consulta.' : atencion().prepara ? ': preparas la revisión de notas y certificaciones; el sectorista decide. Lo demás es solo consulta.' : ': solo consulta' + (S.data.sf_confirma ? ', y confirmas el sec_func de las metas nuevas' : '') + '.') : ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
+  bn.textContent = con ? POIAcceso.ROL[rolPoi().rol].replace(' (consulta)', '') + (atencion().puede ? ': atiendes las notas, las certificaciones y el sec_func de las metas nuevas de tus centros de costo. La programación es solo consulta.' : atencion().prepara ? ': preparas la revisión de notas y certificaciones; el sectorista decide. Lo demás es solo consulta.' : S.data.sm_bandeja && rolPoi().rol === 'SEC_UPO' ? ': atiendes el avance físico y las reprogramaciones de tus centros de costo. La programación es solo consulta.' : S.data.sm_bandeja && rolPoi().rol === 'ASIS_UPO' ? ': preparas la revisión del avance físico y las reprogramaciones; el sectorista decide. Lo demás es solo consulta.' : ': solo consulta' + (S.data.sf_confirma ? ', y confirmas el sec_func de las metas nuevas' : '') + '.') : ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
   if (ro) document.querySelectorAll('.bSave, .addL, .bMetaN, .bCod, .bDelN, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
 var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep'], ['guia', 'tGuia']];
@@ -2121,6 +2124,7 @@ document.querySelectorAll('nav button[data-t]').forEach(function (b) {
     if (b.dataset.t === 'pei') pintarPei();
     if (b.dataset.t === 'plan') pintarPlan();
     if (b.dataset.t === 'sgm') POISeg.abrir();
+    if (b.dataset.t === 'nmp') POIFis.traer();
     if (b.dataset.t === 'rep') pintarRep();
     if (b.dataset.t === 'guia' && S.data) GuiaPOI.montar($('tGuia'));
     $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false'); cerrarMenuModulos();
@@ -2149,15 +2153,15 @@ function pintarGrupos() {
     $('bgNmp').textContent = junta([[c(d.nmp, es('EN REVISI')), 'en revisión'], [c(d.nmp, es('OBSERV')), 'por corregir']]) || (u ? 'Enviar y dar seguimiento' : 'Solo consulta');
     $('bgCert').textContent = junta([[dv, 'por derivar'], [c(d.cert, function (x) { return x.estado === 'POR DERIVAR' || x.estado === 'ENVIADO'; }), 'en trámite'], [c(d.cert, es('OBSERV')), 'por corregir']]) || (u ? 'Enviar y dar seguimiento' : 'Solo consulta');
   }
-  $('bdAmb').textContent = ambitoTxt(); $('nListT').textContent = u ? 'Mis solicitudes' : 'Solicitudes de ' + (S.cc || 'la unidad');
+  POIFis.grupos(); $('bdAmb').textContent = ambitoTxt(); $('nListT').textContent = u ? 'Mis solicitudes' : 'Solicitudes de ' + (S.cc || 'la unidad');
 }
 // Filtro por centro y por estado: aparece solo cuando la lista tiene más de uno
 function filtroLista(lst) {
   var its = Array.from(lst.children).filter(function (x) { return x.classList.contains('it'); }), v = {}, caja = document.createElement('div'), sel = {};
   if (lst.previousElementSibling && lst.previousElementSibling.classList.contains('bf')) lst.previousElementSibling.remove();
-  [['cc', 'Centro de costo'], ['est', 'Estado']].forEach(function (k) {
+  [['mes', 'Mes'], ['cc', 'Centro de costo'], ['est', 'Estado']].forEach(function (k) {
     v[k[0]] = its.map(function (x) { return x.dataset[k[0]] || ''; });
-    var op = v[k[0]].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(); if (op.length < 2) return;
+    var op = v[k[0]].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(); if (op.length < 2) return; if (k[0] === 'mes') op = POIFis.MES.filter(function (m) { return op.indexOf(m) >= 0; });
     var l = document.createElement('label'), s = sel[k[0]] = document.createElement('select');
     s.innerHTML = '<option value="">Todos</option>' + op.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
     l.append(k[1], s); caja.append(l);
@@ -2170,13 +2174,14 @@ function filtroLista(lst) {
   };
   caja.onchange = act; act();
 }
-// Revisión previa: el asistente de UP prepara y el sectorista decide. La unidad no la recibe.
+// Revisión previa: el asistente (UP: notas y certificaciones; UPO: SM1 y SM2) prepara y el sectorista decide. La unidad no la recibe.
 var POIRevision = (function () {
   'use strict';
-  function nota(t, ref) { return (atencion().previas || []).find(function (n) { return n.tipo === t && n.ref === ref; }); }
+  function fuente(t) { return t === 'SM1' || t === 'SM2' ? POIFis.datos() : atencion(); }
+  function nota(t, ref) { return (fuente(t).previas || []).find(function (n) { return n.tipo === t && n.ref === ref; }); }
   function texto(t, ref) { var n = nota(t, ref); return n && n.sugerencia === 'OBSERVAR' ? n.comentario : ''; }
   function caja(t, el) {
-    var ref = el.dataset.ref, n = nota(t, ref), pre = atencion().prepara === true, d = el.querySelector('.rp');
+    var ref = el.dataset.ref, n = nota(t, ref), pre = fuente(t).prepara === true && !el.dataset.leer, d = el.querySelector('.rp');
     if (d) d.remove(); if (!n && !pre) return;
     d = document.createElement('div'); d.className = 'rp';
     d.innerHTML = (n ? '<p><span class="chip ' + (n.sugerencia === 'OBSERVAR' ? 'warn">Sugiere observar' : 'ok">Sugiere conforme') + '</span> ' + (n.comentario ? esc(n.comentario) : 'Sin comentarios.') + '<small>Revisión previa de ' + esc(n.por) + ' · ' + esc(n.fecha) + '</small></p>' : '') +
@@ -2195,14 +2200,92 @@ var POIRevision = (function () {
       if (!s.value) { m.textContent = 'Elige «Conforme» u «Observar».'; s.focus(); return; }
       if (s.value === 'OBSERVAR' && c.value.trim().length < 10) { m.textContent = 'Escribe qué se debe observar (mínimo 10 caracteres).'; c.focus(); return; }
       b[0].disabled = true; m.className = 'msg'; m.textContent = 'Guardando…';
-      var ref = el.dataset.ref, a = S.data.atencion;
+      var ref = el.dataset.ref, a = fuente(t);
       api('revisionPrevia', { tipo: t, numero: ref, sugerencia: s.value, comentario: c.value.trim() }).then(function (j) {
         if (!j.ok) { b[0].disabled = false; m.className = 'msg bad'; m.textContent = j.error || 'No se confirmó el guardado.'; return; }
         a.previas = (a.previas || []).filter(function (x) { return x.tipo !== t || x.ref !== ref; }).concat(j.nota || []); caja(t, el);
       }).catch(function () { b[0].disabled = false; m.className = 'msg bad'; m.textContent = 'No se confirmó el guardado. Actualiza antes de reintentar.'; });
     };
   }
-  return { texto: texto, pintar: function (t, cont) { cont.querySelectorAll('.it[data-ref]').forEach(function (el) { caja(t, el); }); } };
+  return { texto: texto, una: caja, pintar: function (t, cont) { cont.querySelectorAll('.it[data-ref]').forEach(function (el) { caja(t, el); }); } };
+})();
+// Avance físico (SM1) y reprogramación (SM2) en la Bandeja (78_bandeja_seguimiento.sql). Reúne lo enviado; se atiende en la ficha de Seguimiento
+var POIFis = (function () {
+  'use strict';
+  var MES_L = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  var EST = { REMITIDO: ['warn', 'Por revisar'], SUBSANADO: ['warn', 'Por revisar (subsanado)'], OBSERVADO: ['bad', 'Observado'], EN_CORRECCION: ['bad', 'En corrección'], EN_REVISION: ['warn', 'Por revisar'], OBSERVADA: ['bad', 'Observada'], CONFORME: ['info', 'Conforme, por aplicar'] };
+  var D = { j: null, t: 0, err: '', sec: 0, de: '', ini: null };
+  function hay() { return !!(S.data && S.data.sm && S.data.sm_bandeja === true); }
+  function folio(x) { return 'SM2-' + YS[0] + '-' + String(x.folio).padStart(4, '0'); }
+  function lista(t) { return ((D.j && D.j.lista) || []).filter(function (x) { return x.tipo === t; }); }
+  function grupos() {
+    ['SM1', 'SM2'].forEach(function (t) {
+      var l = lista(t), c = function (re) { return l.filter(function (x) { return re.test(x.estado); }).length; }, u = esUnidad();
+      document.querySelector('[data-s="s' + t.charAt(0) + 'm' + t.charAt(2) + '"]').classList.toggle('hidden', !hay());
+      $('bgSm' + t.charAt(2)).textContent = !D.j ? (D.err ? 'No se pudo consultar' : 'Consultando…') : [[c(/^(REMITIDO|SUBSANADO|EN_REVISION)$/), u ? 'en revisión' : 'por revisar'], [c(/^(OBSERVAD|EN_CORRECCION)/), 'por corregir'], [c(/^CONFORME$/), 'por aplicar']].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(' · ') || (u ? 'Nada en trámite' : 'Sin pendientes');
+    });
+    document.querySelectorAll('#bGrupos button:not(.hidden) i').forEach(function (i, k) { i.textContent = k + 1; });
+  }
+  function fila(x) {
+    var s1 = x.tipo === 'SM1', e = EST[x.estado], u = esUnidad(), por = /^OBSERVAD/.test(x.estado) ? 'Observada' : x.estado === 'EN_CORRECCION' ? 'En corrección' : x.estado === 'CONFORME' ? 'Con conformidad' : 'Enviada';
+    return '<div class="it" data-leer="1" data-ref="' + esc(x.ref) + '" data-cc="' + esc(x.cc) + '" data-est="' + esc(e[1]) + '"' + (s1 ? ' data-mes="' + MES_L[x.mes - 1] + '"' : '') + '><div class="top"><b>' + (s1 ? MES_L[x.mes - 1] : folio(x)) + '</b><span class="chip info">' + esc(x.cc) + '</span><span class="fis-n">' + esc(x.nom) + '</span><span class="chip ' + e[0] + '">' + e[1] + '</span>' +
+      '<span class="acc"><button class="btn sm' + (x.toca ? '' : ' sec') + '" type="button" data-fis="' + esc(x.ref) + '">' + (!x.toca ? 'Ver ficha' : u ? 'Corregir' : x.estado === 'CONFORME' ? 'Aplicar' : 'Revisar') + '</button></span></div>' +
+      '<p class="hint fis-d">' + esc(x.aoi) + ' · ' + (s1 ? 'Meta ' + (x.meta == null ? '—' : fmt2(x.meta)) + ' · Ejecución ' + (x.eje == null ? '—' : fmt2(x.eje)) + ' ' + esc(x.um || '') : x.n + (x.n === 1 ? ' meta cambiada' : ' metas cambiadas')) + ' · ' + por + (x.dias ? ' hace ' + x.dias + (x.dias === 1 ? ' día' : ' días') : ' hoy') + (x.cerrado ? ' · Registro del mes cerrado' : '') + '</p></div>';
+  }
+  function pintar() {
+    grupos(); if (!hay()) return;
+    var u = esUnidad();
+    [['SM1', u ? 'Avance físico enviado a UPO' : 'Avance físico por revisar', u ? 'Fichas en revisión u observadas.' : 'Revisa la ejecución, el sustento y la evidencia de cada ficha.'],
+      ['SM2', u ? 'Reprogramaciones en trámite' : 'Reprogramaciones físicas por atender', u ? 'Solicitudes en revisión, observadas o por aplicar al PA 2.' : 'UPO observa o da conformidad; OPP aplica las metas al PA 2.']].forEach(function (g) {
+      var b = $('fis' + g[0]), l = lista(g[0]), fil = Array.from(b.querySelectorAll('.bf select')).map(function (x) { return [x.parentNode.firstChild.textContent, x.value]; });
+      b.innerHTML = '<h2>' + g[1] + '</h2><p class="sub">' + (u ? 'De ' + esc(S.cc) + '.' : esc(ambitoTxt())) + ' ' + g[2] + '</p><div class="lst">' + (D.err ? '<p class="msg bad" role="alert">' + esc(D.err) + ' <button type="button" class="mini" data-fis-re>Reintentar</button></p>' : !D.j ? '<p class="empty">Consultando…</p>' : l.length ? l.map(fila).join('') : '<p class="empty">' + (u ? 'No tienes envíos en trámite.' : 'No hay pendientes.') + '</p>') + '</div>';
+      var c = b.querySelector('.lst'), re = b.querySelector('[data-fis-re]'); if (re) re.onclick = function () { D.err = ''; D.j = null; pintar(); traer(); };
+      if (!D.j) return;
+      filtroLista(c); POIRevision.pintar(g[0], c);
+      b.querySelectorAll('.bf select').forEach(function (x) { // el filtro elegido se conserva al volver de una ficha
+        var v = fil.find(function (y) { return y[0] === x.parentNode.firstChild.textContent && y[1]; }); if (v && Array.from(x.options).some(function (o) { return o.value === v[1]; })) { x.value = v[1]; x.dispatchEvent(new Event('change', { bubbles: true })); }
+      });
+      c.querySelectorAll('[data-fis]').forEach(function (k) { k.onclick = function () { abrir(l.find(function (x) { return x.ref === k.dataset.fis; })); }; });
+    });
+  }
+  function traer() {
+    if (!hay()) return Promise.resolve();
+    var sec = ++D.sec, tok = S.token;
+    return api('bandejaFisica').catch(function () { return { ok: false, error: 'Sin conexión.' }; }).then(function (j) {
+      if (sec !== D.sec || tok !== S.token) return;
+      if (j.ok) { D.j = j; D.t = Date.now(); D.err = ''; } else { D.j = null; D.err = j.error || 'No se pudo consultar.'; }
+      pintar();
+    });
+  }
+  function abrir(x) {
+    var otro = S.cc !== x.cc;
+    if (POISeg.sucio() && !confirm('Tienes cambios sin guardar en la ficha de seguimiento. ¿Descartarlos?')) return;
+    if (otro && certSucia() && !confirm('Tienes una solicitud de certificación con cambios sin guardar. Si cambias de centro, se perderán. ¿Continuar?')) return;
+    POISeg.suelta(); if (otro) $('selCc').value = S.cc = x.cc;
+    if (x.tipo === 'SM1') POISeg.ver(x.mes, x.aoi); else POISm2.ver(x.folio);
+    D.de = x.tipo + x.ref; irTab('sgm'); if (otro) cargar(); window.scrollTo(0, 0);
+  }
+  // «Volver» de una ficha abierta desde la Bandeja regresa a la Bandeja
+  function vuelve(t, ref) { if (!D.de || D.de !== t + ref) return false; D.de = ''; POISeg.suelta(); irTab('nmp'); window.scrollTo(0, 0); return true; }
+  // Revisión previa dentro de la ficha: el asistente la prepara; el sectorista la lee y puede usarla
+  function previa(el, t, ref, obs) {
+    if (!el || !hay() || esUnidad()) return;
+    el.dataset.ref = ref;
+    var pon = function () {
+      if (!el.isConnected || !D.j) return; POIRevision.una(t, el);
+      var x = POIRevision.texto(t, ref), o = $(obs), d = el.querySelector('.rp'); if (!x || !o || !d) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sec sm'; b.textContent = 'Usar como observación'; b.onclick = function () { o.value = x; o.focus(); }; d.append(b);
+    };
+    if (D.j && Date.now() - D.t < 30000) pon(); else traer().then(pon);
+  }
+  // Al cargar los datos: UPO empieza en el avance físico; si el rol no usa estos grupos, no quedan abiertos
+  function inicia() {
+    D.j = null; D.err = ''; D.sec++; pintar();
+    var ab = !$('sSm1').classList.contains('hidden') || !$('sSm2').classList.contains('hidden');
+    if (!hay()) { if (ab) document.querySelector('[data-s="sNmp"]').click(); } else if (D.ini !== S.token && /UPO$/.test(rolPoi().rol || '')) document.querySelector('[data-s="sSm1"]').click();
+    D.ini = S.token; if (!$('tNmp').classList.contains('hidden')) traer();
+  }
+  return { MES: MES_L, datos: function () { return D.j || {}; }, grupos: grupos, traer: traer, vuelve: vuelve, previa: previa, inicia: inicia, vence: function () { D.j = null; D.t = 0; } };
 })();
 function verImpacto(b) {
   var it = b.closest('.it'), d = it.querySelector('.n-im'), num = b.dataset.im;
@@ -2362,6 +2445,11 @@ var POIAlertas = (function () {
     cert_obs: ['sol', 'Certificaciones observadas', 'Corregir y enviar de nuevo. El aviso dura 15 días.', 'Unidad solicitante', 'Abrir certificaciones', 'sCert', 'Monto'],
     nmp_revisar: ['sol', 'Notas de modificación por revisar', 'Esperan la revisión de Presupuesto.', 'Sectorista de UP', 'Abrir notas', 'sNmp', 'Crédito'],
     nmp_obs: ['sol', 'Notas de modificación observadas', 'Corregir y enviar de nuevo. El aviso dura 15 días.', 'Unidad solicitante', 'Abrir notas', 'sNmp', 'Crédito'],
+    sm1_revisar: ['sol', 'Avance físico por revisar', 'Fichas del mes enviadas por las unidades.', 'Sectorista de UPO', 'Abrir avance físico', 'sSm1'],
+    sm1_obs: ['sol', 'Avance físico observado', 'Corregir la ficha y enviarla de nuevo.', 'Unidad', 'Abrir seguimiento', 'sgm'],
+    sm2_revisar: ['sol', 'Reprogramaciones físicas por revisar', 'Esperan la conformidad de Planeamiento.', 'Sectorista de UPO', 'Abrir reprogramaciones', 'sSm2'],
+    sm2_obs: ['sol', 'Reprogramaciones físicas observadas', 'Se corrigen y envían del 20 al 25 de cada mes.', 'Unidad', 'Abrir reprogramación', 'sgm2'],
+    sm2_aplicar: ['sol', 'Reprogramaciones por aplicar al PA 2', 'Ya tienen la conformidad de UPO.', 'OPP', 'Abrir reprogramaciones', 'sSm2'],
     pa3_dif: ['prg', 'PA 3 no cuadra con el techo', 'La programación de recursos difiere del techo en más de S/ 1 por partida.', 'Unidad', 'Abrir programación', 'prog', 'Diferencia'],
     cmn_dif: ['prg', 'PA 3 no cuadra con el CMN', 'Diferencia sin una nota de modificación que la explique.', 'Unidad con Abastecimiento', 'Abrir CMN', 'cmn'],
     sin_aoi: ['prg', 'Actividades sin código AOI', 'Falta vincular la actividad con su AOI del CEPLAN.', 'UPO', 'Abrir programación', 'prog'],
@@ -2378,7 +2466,8 @@ var POIAlertas = (function () {
     return ix;
   }
   function ir(d) {
-    if (d === 'sCert' || d === 'sNmp' || d === 'sAcc') { irTab('nmp'); var b = document.querySelector('[data-s="' + d + '"]'); if (b) b.click(); } else irTab(d);
+    if (d === 'sgm' || d === 'sgm2') { POISm2.poner(d === 'sgm2'); d = 'sgm'; }
+    if (/^s(Cert|Nmp|Acc|Sm1|Sm2)$/.test(d)) { irTab('nmp'); var b = document.querySelector('[data-s="' + d + '"]'); if (b) b.click(); } else irTab(d);
   }
   function detalle(x) {
     var r = R[x.k], c = { m: !!r[6] && x.l.some(function (a) { return a.m != null; }), d: x.l.some(function (a) { return a.d != null; }), t: x.l.some(function (a) { return a.t; }) };
@@ -2680,9 +2769,16 @@ var GuiaPOI = (() => {
         ['Revisa los avisos, los anexos y la sugerencia del asistente, si la hay.','#nBandeja'],
         ['Aprueba u observa, indicando el motivo.','']],
       n:'Al aprobar, el crédito y la anulación pasan al saldo de cada partida y se actualizan el PA 2 y el PA 3 del área.', ir:['nmp','sNmp'], rel:['restringidos','rcert','rprevia']},
-    rprevia: {t:'rev', q:'¿Qué es la revisión previa del asistente?', k:'asistente sugerencia observar conforme preparar sectorista', solo:'r',
-      r:'El asistente de UP revisa primero y deja su sugerencia. El sectorista decide.',
-      p:[['En la Bandeja, ubica la nota o la certificación por atender.','#bGrupos'],
+    rfis: {t:'rev', q:'¿Cómo reviso el avance físico y las reprogramaciones?', k:'sm1 sm2 seguimiento validar observar conformidad aplicar upo sectorista bandeja', solo:'g',
+      r:'El sectorista de UPO revisa en la Bandeja lo que envían sus centros de costo.',
+      p:[['En la Bandeja, entra a «Avance físico (SM1)» o a «Reprogramación física (SM2)».','#bGrupos'],
+        ['Presiona «Revisar» para abrir la ficha.','[data-fis]'],
+        ['Lee la sugerencia del asistente, si la hay.','.rp'],
+        ['Valida o da conformidad; si falta algo, escribe la observación y devuélvela.','']],
+      n:'OPP aplica al PA 2 las reprogramaciones con conformidad. «Volver» te regresa a la Bandeja.', ir:['nmp','sSm1'], rel:['rprevia','segfis','repfis']},
+    rprevia: {t:'rev', q:'¿Qué es la revisión previa del asistente?', k:'asistente sugerencia observar conforme preparar sectorista', solo:'f',
+      r:'El asistente revisa primero y deja su sugerencia: el de UP, en notas y certificaciones; el de UPO, en el avance físico y las reprogramaciones. El sectorista decide.',
+      p:[['En la Bandeja, ubica la solicitud por atender. Las de avance físico y reprogramación se abren con «Revisar».','#bGrupos'],
         ['El asistente usa «Preparar revisión», elige «Conforme» u «Observar» y escribe su comentario.','.rp button'],
         ['El sectorista ve la sugerencia en la misma solicitud y la atiende.','.rp']],
       n:'La unidad no ve esta sugerencia. Si la unidad corrige y reenvía, se prepara una nueva.', ir:['nmp','sNmp'], rel:['rnota','rcert']},
@@ -2751,7 +2847,7 @@ var GuiaPOI = (() => {
     return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
   }
   const unidad = () => S.sesion?.rol !== 'OPP';
-  const visible = it => it.solo === 'a' ? rolPoi().revisa === true : !it.solo || (it.solo === 'r' && !!(S.data && S.data.atencion)) || (it.solo === 'u') === unidad() || (it.solo === 'u' && !unidad());
+  const visible = it => it.solo === 'g' ? !esUnidad() && !!(S.data && S.data.sm_bandeja) : it.solo === 'f' ? !esUnidad() && !!(S.data && (S.data.atencion || S.data.sm_bandeja)) : it.solo === 'a' ? rolPoi().revisa === true : !it.solo || (it.solo === 'r' && !!(S.data && S.data.atencion)) || (it.solo === 'u') === unidad() || (it.solo === 'u' && !unidad());
   const lista = tema => Object.entries(ITEMS).filter(([, it]) => visible(it) && (!tema || it.t === tema)).map(([id]) => id);
   const temas = () => { const v = TEMAS.filter(([t]) => t === 'glo' || lista(t).length); return unidad() && !rolPoi().revisa ? v : v.filter(t => t[0] === 'rev').concat(v.filter(t => t[0] !== 'rev')); };
   function puntos(q, it) {
@@ -3078,7 +3174,7 @@ function cargar() {
     $('app').classList.toggle('consulta', consultaPoi()); $('bAccTab').classList.toggle('hidden', !rolPoi().revisa);
     if (!$('sAcc').classList.contains('hidden')) { if (rolPoi().revisa) pintarAcc(); else document.querySelector('[data-s="sNmp"]').click(); }
     ['bExp', 'bUsr'].forEach(function (k) { $(k).classList.toggle('hidden', j.sesion.rol !== 'OPP'); });
-    pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); pintarAltas(); soloLectura();
+    pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); pintarAltas(); soloLectura(); POIFis.inicia();
     if (!$('tHist').classList.contains('hidden')) cargarHist(false);
     if (!$('tInicio').classList.contains('hidden')) pintarInicioPoi();
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
@@ -6831,8 +6927,8 @@ var POISm2 = (function () {
     }).join('') + '</tbody></table></div>';
   }
   function cabeza(t, sub) { return '<div class="panel sm-f"><div class="h-top"><div><h2>' + esc(t) + '</h2><p class="sub">' + sub + '</p></div><button type="button" class="btn sec sm" id="s2Vol">Volver</button></div>'; }
-  function volver(f) { $('s2Vol').onclick = function () { if (sucio() && !confirm('Tienes cambios sin enviar en la reprogramación. ¿Descartarlos?')) return; D.a = ''; D.f = 0; base = ''; if (f) D.f = f; pintar(); }; }
-  function foto() { return JSON.stringify(qs('textarea, [data-s2-i], #s2Ref').map(function (e) { return e.value; })); }
+  function volver(f) { $('s2Vol').onclick = function () { if (sucio() && !confirm('Tienes cambios sin enviar en la reprogramación. ¿Descartarlos?')) return; if (!f && POIFis.vuelve('SM2', String(D.f))) return; D.a = ''; D.f = 0; base = ''; if (f) D.f = f; pintar(); }; }
+  function foto() { return JSON.stringify(qs('textarea:not(.rp textarea), [data-s2-i], #s2Ref').map(function (e) { return e.value; })); }
   function sucio() { return !!(D.on && base && $('s2Vol') && foto() !== base); }
   function decir(t, c, e) { var m = $('s2Msg'); m.className = 'msg ' + (c || ''); m.textContent = t; if (e) e.focus(); }
   function editor(a, f) {
@@ -6875,14 +6971,14 @@ var POISm2 = (function () {
   function solicitud(f) {
     var z = f.nodos[0], c = mapa(f.cambios), v = D.j.ventana, rev = f.conformar || f.observar;
     box().innerHTML = cabeza(num(f.folio), esc(z.nom + ' · ' + f.aoi + ' · ' + S.cc) + ' ' + chip(f.estado)) + (f.reenviar ? ventana() : '') +
-      (f.estado === 'OBSERVADA' ? '<p class="sm-o"><b>Observación de UPO:</b> ' + esc(f.observacion) + '</p>' : '') + '<p class="hint">Las metas cambiadas muestran la propuesta y, tachada, la meta que estaba en el PA 2 al enviarla.</p>' + matriz(f.nodos, c) +
+      (f.estado === 'OBSERVADA' ? '<p class="sm-o"><b>Observación de UPO:</b> ' + esc(f.observacion) + '</p>' : '') + (f.estado === 'EN_REVISION' ? '<div id="s2Pre"></div>' : '') + '<p class="hint">Las metas cambiadas muestran la propuesta y, tachada, la meta que estaba en el PA 2 al enviarla.</p>' + matriz(f.nodos, c) +
       '<div class="ctr-f"><div class="ctr-h"><b>Sustento de la reprogramación</b></div><p class="ctr-x">' + esc(f.sustento) + '</p></div>' + (f.referencia ? '<div class="ctr-f"><div class="ctr-h"><b>Documento de aprobación</b></div><p class="ctr-x">' + esc(f.referencia) + '</p></div>' : '') +
       (f.aplicar ? '<div class="ctr-f"><div class="ctr-h"><label for="s2Ref">Documento de aprobación</label></div><input class="inp" id="s2Ref" maxlength="300" placeholder="Por ejemplo, el número del informe o memorando"></div>' : '') +
       (f.observar ? '<div class="ctr-f"><div class="ctr-h"><label for="s2Obs">Observación para la unidad</label></div><textarea class="inp" id="s2Obs" rows="2" maxlength="1000"></textarea></div>' : '') +
       '<div class="acts">' + (f.reenviar ? '<button type="button" class="btn sm" id="s2Cor"' + (v.abierta ? '' : ' disabled title="Se envía del 20 al 25 de cada mes"') + '>Corregir y enviar</button>' : '') + (f.conformar ? '<button type="button" class="btn sm" data-s2-op="conformar">Dar conformidad</button>' : '') + (f.aplicar ? '<button type="button" class="btn sm" data-s2-op="aplicar">Aplicar al PA 2</button>' : '') +
       (f.observar ? '<button type="button" class="btn sec sm" data-s2-op="observar">Observar y devolver</button>' : '') + (f.retirar ? '<button type="button" class="btn sec sm" data-s2-op="retirar">Retirar solicitud</button>' : '') + '<button type="button" class="btn sec sm" id="s2Xls">Descargar Excel</button></div><p class="msg ok" id="s2Msg" role="status">' + esc(D.msg) + '</p>' +
       '<details class="sm-h"><summary>Movimientos de la solicitud</summary><ul>' + (f.hist || []).map(function (h) { return '<li><b>' + (EV[h.e] || 'Actualizó') + '</b> · ' + esc(h.u) + ' · ' + esc(h.f) + (h.m ? '<br>' + esc(h.m) : '') + '</li>'; }).join('') + '</ul></details></div>';
-    D.msg = ''; base = foto(); volver();
+    D.msg = ''; base = foto(); volver(); POIFis.previa($('s2Pre'), 'SM2', String(f.folio), 's2Obs');
     if ($('s2Cor')) $('s2Cor').onclick = function () { D.a = f.aoi; pintar(); window.scrollTo(0, 0); };
     $('s2Xls').onclick = function () { baja(this, f.nodos, c, f.sustento, num(f.folio), EST[f.estado][1], f.aoi); };
     qs('[data-s2-op]').forEach(function (b) { b.onclick = function () {
@@ -6899,7 +6995,7 @@ var POISm2 = (function () {
     enviar(b).then(function (j) {
       if (sec !== D.sec) return;
       if (!j.ok) { ctl.forEach(function (e) { e.disabled = false; }); decir(j.error || 'No se pudo guardar.', 'bad'); return; }
-      D.j = j; D.f = j.folio; D.a = ''; base = ''; D.msg = 'Solicitud ' + txt; pintar();
+      POIFis.vence(); D.j = j; D.f = j.folio; D.a = ''; base = ''; D.msg = 'Solicitud ' + txt; pintar();
       if (b.op === 'aplicar') { D.msg = 'Solicitud ' + txt; cargar(); } // el PA 2 cambió: se vuelve a leer
     });
   }
@@ -6926,7 +7022,7 @@ var POISm2 = (function () {
     });
   }
   window.addEventListener('beforeunload', function (ev) { if (sucio()) { ev.preventDefault(); ev.returnValue = ''; } });
-  return { activa: function () { return D.on && hay(); }, poner: function () { if (hay()) { D.on = true; D.sec++; } }, abrir: abrir, sucio: sucio, pestanas: pestanas, ligaPestanas: ligaPestanas, calcula: calcula,
+  return { activa: function () { return D.on && hay(); }, poner: function (v) { if (hay()) { D.on = v !== false; D.sec++; } }, ver: function (f) { D.on = true; D.f = f; D.va = 1; D.sec++; }, abrir: abrir, sucio: sucio, pestanas: pestanas, ligaPestanas: ligaPestanas, calcula: calcula,
     suelta: function () { D.f = 0; D.a = ''; D.j = null; D.clave = ''; D.msg = ''; base = ''; D.sec++; } };
 })();
 
@@ -6982,7 +7078,7 @@ var POISeg = (function () {
     if (!hay()) return;
     var j = D.j, f = j && j.fichas && j.fichas.find(function (x) { return x.aoi === D.f; });
     if (f) { ficha(f); return; }
-    D.f = '';
+    if (j) D.f = ''; // mientras llega la consulta se recuerda la ficha pedida desde la Bandeja
     box().innerHTML = '<div class="panel"><div class="h-top"><div><h2>Seguimiento físico</h2><p class="sub">Avance mensual de cada actividad operativa (SM1) y su sustento (SM4). Las metas se leen del PA 2.</p></div></div>' + POISm2.pestanas() +
       '<div class="pg-b"><select class="inp" id="smMes" aria-label="Mes">' + opMes() + '</select>' +
       (j && j.puede_mes ? '<button type="button" class="btn sec sm" id="smAbre">' + (j.abierto ? 'Cerrar registro' : 'Abrir registro') + ' de ' + MESL[D.mes - 1] + '</button>' : '') +
@@ -7027,7 +7123,7 @@ var POISeg = (function () {
     box().innerHTML = '<div class="panel sm-f"><div class="h-top"><div><h2>' + esc(a.nom) + '</h2><p class="sub">' + esc(f.aoi + ' · ' + S.cc + ' · ' + MESL[i] + ' ' + YS[0]) + ' ' + chip(f.estado) + '</p></div><button type="button" class="btn sec sm" id="smVol">Volver</button></div>' + aviso() +
       (f.observacion && gr(f.estado) === 'obs' ? '<p class="aviso sm-o"><b>Observación de UPO:</b> ' + esc(f.observacion) + '</p>' : '') +
       (f.cambio ? '<p class="aviso sm-o">La meta de ' + MESL[i] + ' cambió en el PA 2 después del envío: era ' + n(a.m[i]) + ' y ahora es ' + n(f.meta_hoy) + '. La ficha conserva la meta con la que se envió.</p>' : '') +
-      '<h3>SM1 · Avance físico</h3><div class="tw"><table class="pnl sm-s"><thead><tr><th class="l">' + esc(a.um) + '</th><th>Meta</th><th>Registrado</th><th>Avance</th><th>Validado</th></tr></thead><tbody><tr><td class="l">' + MES[i] + '</td><td class="num">' + n(mm[i]) + '</td><td class="num" id="smR">' + n(rs[i]) + '</td><td class="num" id="smP">' + pct(rs[i], mm[i]) + '</td><td class="num">' + n(vs[i]) + '</td></tr>' +
+      (gr(f.estado) === 'rev' ? '<div id="smPre"></div>' : '') + '<h3>SM1 · Avance físico</h3><div class="tw"><table class="pnl sm-s"><thead><tr><th class="l">' + esc(a.um) + '</th><th>Meta</th><th>Registrado</th><th>Avance</th><th>Validado</th></tr></thead><tbody><tr><td class="l">' + MES[i] + '</td><td class="num">' + n(mm[i]) + '</td><td class="num" id="smR">' + n(rs[i]) + '</td><td class="num" id="smP">' + pct(rs[i], mm[i]) + '</td><td class="num">' + n(vs[i]) + '</td></tr>' +
       '<tr><td class="l">' + (i ? 'Ene – ' + MES[i] : 'Acumulado') + '</td><td class="num">' + n(ac(mm)) + '</td><td class="num">' + n(ac(rs)) + '</td><td class="num">' + pct(ac(rs), ac(mm)) + '</td><td class="num">' + n(ac(vs)) + '</td></tr></tbody></table></div><p class="hint">«—»: falta registrar o validar algún mes. ' + (a.acum ? 'El acumulado suma los meses.' : 'Esta meta no se acumula: se toma el mayor valor.') + '</p>' +
       '<div class="tw"><table class="pnl sm-n"><thead><tr><th class="l">Nivel</th><th class="l">Unidad de medida</th><th>Contribuye</th><th>Meta de ' + MES[i] + '</th><th>Ejecución</th><th>Avance</th></tr></thead><tbody>' + f.nodos.slice(1).map(function (z) {
         return '<tr class="n' + z.n + '"><td class="l"><span class="mono">' + esc(z.cod) + '</span> ' + esc(z.nom) + '</td><td class="l">' + esc(z.um) + '</td><td>' + (z.rep ? 'Sí' : 'No') + '</td><td class="num">' + n(z.m[i]) + '</td><td class="num">' + (f.editar && !z.auto ? '<input class="mi" inputmode="decimal" data-sm-k="' + esc(z.k) + '" value="' + (f.valores[z.k] == null ? '' : String(f.valores[z.k])) + '" aria-label="Ejecución de ' + esc(z.cod) + '">' : '<span data-sm-t="' + esc(z.k) + '"></span>') + '</td><td class="num" data-sm-p="' + esc(z.k) + '"></td></tr>';
@@ -7039,14 +7135,14 @@ var POISeg = (function () {
       '<div class="acts">' + (f.editar ? '<button type="button" class="btn sm" data-sm-op="remitir">Enviar a UPO</button><button type="button" class="btn sec sm" data-sm-op="guardar">Guardar borrador</button>' : '') + (f.validar ? '<button type="button" class="btn sm" data-sm-op="validar">Validar</button>' : '') + (rev ? '<button type="button" class="btn sec sm" data-sm-op="observar">Observar y devolver</button>' : '') + '<button type="button" class="btn sec sm" id="smXls">Descargar Excel</button></div><p class="msg" id="smMsg" role="status"></p>' +
       '<details class="sm-h"><summary>Meses y movimientos de la ficha</summary><div class="tw"><table class="pnl"><thead><tr><th class="l"></th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '</tr></thead><tbody>' + [['Meta', mm], ['Registrado', rs], ['Validado', vs]].map(function (x) { return '<tr><td class="l">' + x[0] + '</td>' + x[1].map(function (v) { return '<td class="num">' + n(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
       (f.hist.length ? '<ul>' + f.hist.map(function (h) { return '<li><b>' + (EV[h.e] || 'Actualizó') + '</b> · ' + esc(h.u) + ' · ' + esc(h.f) + (h.m ? '<br>' + esc(h.m) : '') + '</li>'; }).join('') + '</ul>' : '<p class="hint">Sin movimientos en ' + MESL[i] + '.</p>') + '</details></div>';
-    calcula(f); base = foto();
+    calcula(f); base = foto(); POIFis.previa($('smPre'), 'SM1', D.mes + '|' + S.cc + '|' + f.aoi, 'smObs');
     qs('[data-sm-k]').forEach(function (e) { e.oninput = function () { calcula(f); }; });
-    $('smVol').onclick = function () { if (sucio() && !confirm('Tienes cambios sin guardar en la ficha. ¿Descartarlos?')) return; D.f = ''; base = ''; pintar(); var b = qs('[data-sm-f]').find(function (x) { return x.dataset.smF === f.aoi; }); if (b) b.focus(); };
+    $('smVol').onclick = function () { if (sucio() && !confirm('Tienes cambios sin guardar en la ficha. ¿Descartarlos?')) return; if (POIFis.vuelve('SM1', D.mes + '|' + S.cc + '|' + f.aoi)) return; D.f = ''; base = ''; pintar(); var b = qs('[data-sm-f]').find(function (x) { return x.dataset.smF === f.aoi; }); if (b) b.focus(); };
     if ($('smBaja')) $('smBaja').onclick = function () { baja(f, this); };
     $('smXls').onclick = function () { var b = this; b.disabled = true; var v = lee(f); cargarExcelJS(function () { xls(f, v.val || f.valores).then(function () { b.disabled = false; }, function (e) { b.disabled = false; decir('No se pudo generar el Excel.', 'bad'); }); }); setTimeout(function () { b.disabled = false; }, 20000); };
     qs('[data-sm-op]').forEach(function (b) { b.onclick = function () { graba(f, b.dataset.smOp); }; });
   }
-  function foto() { return JSON.stringify(qs('textarea, [data-sm-k], #smPdf').map(function (e) { return e.type === 'file' ? e.files.length : e.value; })); }
+  function foto() { return JSON.stringify(qs('textarea:not(.rp textarea), [data-sm-k], #smPdf').map(function (e) { return e.type === 'file' ? e.files.length : e.value; })); }
   function sucio() { return !!(D.f && base && $('smVol') && foto() !== base); }
   function decir(t, c) { var m = $('smMsg'); m.className = 'msg ' + (c || ''); m.textContent = t; }
   function lee(f) {
@@ -7085,7 +7181,7 @@ var POISeg = (function () {
     (ar ? new Promise(function (si, no) { var r = new FileReader(); r.onload = function () { si(String(r.result).split(',')[1]); }; r.onerror = no; r.readAsDataURL(ar); }) : Promise.resolve(null)).then(function (p) { if (p) b.pdf = p; return enviar(b); }, function () { return { ok: false, error: 'No se pudo leer el PDF.' }; }).then(function (j) {
       if (sec !== D.sec) return;
       if (!j.ok) { ctl.forEach(function (e) { e.disabled = false; }); decir(j.error || 'No se pudo guardar.', 'bad'); return; }
-      D.j = j; pintar(); decir({ guardar: 'Borrador guardado. Todavía no se envía a UPO.', remitir: 'Ficha enviada a UPO.', observar: 'Ficha devuelta a la unidad.', validar: 'Ficha validada.' }[op], 'ok');
+      POIFis.vence(); D.j = j; pintar(); decir({ guardar: 'Borrador guardado. Todavía no se envía a UPO.', remitir: 'Ficha enviada a UPO.', observar: 'Ficha devuelta a la unidad.', validar: 'Ficha validada.' }[op], 'ok');
     });
   }
   function descarga(partes, tipo, nom) { var u = URL.createObjectURL(new Blob(partes, { type: tipo })), a = document.createElement('a'); a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 2000); }
@@ -7134,7 +7230,7 @@ var POISeg = (function () {
   window.addEventListener('beforeunload', function (ev) { if (sucio()) { ev.preventDefault(); ev.returnValue = ''; } });
   // Lo que está en pantalla, solo para leer (bot-poi.js)
   function estado() { var ok = hay() && D.clave === clave(), j = ok ? D.j : null; return { mes: D.mes, err: ok ? D.err : '', j: j, ficha: j && j.fichas && $('smVol') ? j.fichas.find(function (x) { return x.aoi === D.f; }) : null }; }
-  return { abrir: abrirTab, sucio: function () { return sucio() || POISm2.sucio(); }, total: total, lee: lee, estado: estado, suelta: function () { POISm2.suelta(); D.f = D.g = D.q = ''; D.j = null; D.clave = ''; base = ''; D.sec++; } };
+  return { abrir: abrirTab, ver: function (mes, aoi) { POISm2.poner(false); D.mes = mes; D.f = aoi; D.cc = S.cc; }, sucio: function () { return sucio() || POISm2.sucio(); }, total: total, lee: lee, estado: estado, suelta: function () { POISm2.suelta(); D.f = D.g = D.q = ''; D.j = null; D.clave = ''; base = ''; D.sec++; } };
 })();
 
 // ---------- Plan de gestión: intervenciones vinculadas con las acciones del PA 2 ----------
@@ -7314,6 +7410,6 @@ $('bRst').onclick = function () {
 
 if (S.token) cargar();
 </script>
-<script src="bot-poi.js?v=3"></script>
+<script src="bot-poi.js?v=4"></script>
 </body>
 </html>

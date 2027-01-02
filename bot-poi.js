@@ -146,15 +146,15 @@ var BotPOI = (() => {
   }
 
   // ---------- Perfiles: qué se le ofrece a cada uno. Solo ordena lo que el portal ya cargó; los permisos los pone el portal ----------
-  const UP = ['nmp_revisar', 'cert_revisar', 'sf_conf', 'acceso'], UPO = ['acceso', 'sin_aoi', 'sin_meta', 'sin_ficha'], UNI = ['nmp_obs', 'cert_obs', 'sin_ficha', 'sin_meta', 'pa3_dif', 'cmn_dif'];
+  const UP = ['nmp_revisar', 'cert_revisar', 'sf_conf', 'acceso'], UPO = ['acceso', 'sm1_revisar', 'sm2_revisar', 'sin_aoi', 'sin_meta', 'sin_ficha'], UNI = ['nmp_obs', 'cert_obs', 'sin_ficha', 'sin_meta', 'pa3_dif', 'cmn_dif'];
   const PERFILES = { // v: pendientes · t: temas de la guía · m: módulos
-    ADMIN: {v: ['reg_enviado', 'acceso', 'nmp_revisar', 'cert_revisar', 'cert_derivar', 'sf_conf', 'sin_aoi'], t: ['rprog', 'rnota', 'rcert', 'racceso']},
+    ADMIN: {v: ['reg_enviado', 'acceso', 'nmp_revisar', 'cert_revisar', 'cert_derivar', 'sm2_aplicar', 'sm1_revisar', 'sm2_revisar', 'sf_conf', 'sin_aoi'], t: ['rprog', 'rnota', 'rcert', 'racceso']},
     SEC_UP: {v: UP, t: ['rnota', 'rcert', 'rsf', 'racceso']}, ASIS_UP: {v: UP.slice(0, 3), t: ['rprevia', 'historial']}, JEFE_UP: {v: UP, t: ['racceso', 'historial'], m: ['rep']},
-    SEC_UPO: {v: UPO, t: ['racceso', 'incompleta', 'historial'], m: ['plan']}, ASIS_UPO: {v: UPO.slice(1), t: ['incompleta', 'historial'], m: ['plan']}, JEFE_UPO: {v: UPO, t: ['racceso', 'historial'], m: ['plan', 'rep']},
+    SEC_UPO: {v: UPO, t: ['rfis', 'racceso', 'incompleta', 'historial'], m: ['plan']}, ASIS_UPO: {v: UPO.slice(1), t: ['rprevia', 'rfis', 'incompleta', 'historial'], m: ['plan']}, JEFE_UPO: {v: UPO, t: ['racceso', 'historial'], m: ['plan', 'rep']},
     JEFE_OPP: {v: ['nmp_revisar', 'cert_revisar', 'sin_aoi', 'sf_conf', 'pa3_dif', 'cmn_dif'], t: ['historial'], m: ['rep']},
     JEFE_UO: {v: UNI, t: ['incompleta', 'historial'], m: ['plan']}
   };
-  const CORTO = {rprog: 'Validar u observar un registro', rnota: 'Atender una nota', rcert: 'Atender una certificación', racceso: 'Dar acceso a una persona', rsf: 'Confirmar un sec_func', rprevia: 'Revisión previa', historial: 'Ver quién cambió un dato', incompleta: 'Por qué figura incompleta'};
+  const CORTO = {rprog: 'Validar u observar un registro', rnota: 'Atender una nota', rcert: 'Atender una certificación', racceso: 'Dar acceso a una persona', rsf: 'Confirmar un sec_func', rprevia: 'Revisión previa', rfis: 'Revisar avance y reprogramación', historial: 'Ver quién cambió un dato', incompleta: 'Por qué figura incompleta'};
   const MODULO = {plan: 'Ir a Plan de Gestión', rep: 'Ir a Reportes y descargas'};
   const unidad = () => esUnidad(), admin = () => S.sesion?.rol === 'OPP', rol = () => admin() ? 'ADMIN' : rolPoi().rol || ''; // ADMIN2 llega como administrador
   const perfil = () => PERFILES[rol()] || PERFILES.JEFE_UO;
