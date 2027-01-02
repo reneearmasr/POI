@@ -892,6 +892,7 @@ table.pm-t{font-size:12.5px}
 #formRol fieldset.hidden{display:none}
 .usr-f{display:flex;flex-wrap:wrap;gap:8px}.usr-f #uQ{flex:3 1 230px}.usr-f #uRol{flex:1 1 190px}
 </style>
+<link rel="stylesheet" href="bot-poi.css?v=1">
 </head>
 <body>
 <section id="login" aria-labelledby="loginTit">
@@ -2422,7 +2423,12 @@ var POIAlertas = (function () {
       d.alertasPoi = j; dibuja(root, j);
     }).catch(function () { if (t === turno && root.isConnected) falla(root, 'Sin conexión. No se pudieron consultar las alertas.'); });
   }
-  return { pintar: pintar, reglas: R };
+  // Para el bot guía: pide la misma lista cuando Inicio no está a la vista (al cambiar de centro en otro módulo). Solo lectura
+  function traer() {
+    var d = S.data, tok = S.token; if (!d || d.alertasPoi || Date.now() - (d.alertasPide || 0) < 30000) return; d.alertasPide = Date.now();
+    api('alertasPoi').then(function (j) { if (d === S.data && tok === S.token && j.ok) d.alertasPoi = j; }).catch(function () {});
+  }
+  return { pintar: pintar, reglas: R, traer: traer };
 })();
 /* Guía de ayuda del portal. Respuestas escritas a mano: no usa IA, no consulta la API y no guarda datos.
    Cada pregunta: t tema · q pregunta · k palabras clave · r respuesta corta · p pasos [texto, control que se señala]
@@ -2852,6 +2858,7 @@ var GuiaPOI = (() => {
     }
     function cerrar() { apagar(); clearInterval(reloj); el?.remove(); el = null; id = ''; }
     function abrir(x) {
+      if (typeof BotPOI !== 'undefined' && BotPOI.activo()) return BotPOI.guiar(x); // lo acompaña el bot
       cerrar(); id = x; n = 0; ult = null; token = S.token; ir(ITEMS[x].ir);
       el = document.createElement('aside'); el.className = 'gp-pasos'; el.setAttribute('aria-label', 'Guía paso a paso'); document.body.append(el);
       el.onclick = ev => {
@@ -2867,7 +2874,7 @@ var GuiaPOI = (() => {
     }
     return {abrir, cerrar};
   })();
-  return {montar, buscar, ITEMS, GLOSARIO, TEMAS, lista, terminos, paraTi, cerrarPasos: Pasos.cerrar};
+  return {montar, buscar, ITEMS, GLOSARIO, TEMAS, lista, terminos, paraTi, ir, texto: anio, cerrarPasos: Pasos.cerrar};
 })();
 
 // ---------- Inicio (misma presentación del POI de prueba): solo consulta, con los datos que ya llegan ----------
@@ -7114,5 +7121,6 @@ $('bRst').onclick = function () {
 
 if (S.token) cargar();
 </script>
+<script src="bot-poi.js?v=1"></script>
 </body>
 </html>
