@@ -6941,7 +6941,9 @@ var POISeg = (function () {
     return wb.xlsx.writeBuffer().then(function (bf) { descarga([bf], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', nomArch('Seguimiento_fisico', f, '.xlsx')); });
   }
   window.addEventListener('beforeunload', function (ev) { if (sucio()) { ev.preventDefault(); ev.returnValue = ''; } });
-  return { abrir: abrirTab, sucio: sucio, total: total, suelta: function () { D.f = D.g = D.q = ''; D.j = null; D.clave = ''; base = ''; D.sec++; } };
+  // Lo que está en pantalla, solo para leer (bot-poi.js)
+  function estado() { var ok = hay() && D.clave === clave(), j = ok ? D.j : null; return { mes: D.mes, err: ok ? D.err : '', j: j, ficha: j && j.fichas && $('smVol') ? j.fichas.find(function (x) { return x.aoi === D.f; }) : null }; }
+  return { abrir: abrirTab, sucio: sucio, total: total, lee: lee, estado: estado, suelta: function () { D.f = D.g = D.q = ''; D.j = null; D.clave = ''; base = ''; D.sec++; } };
 })();
 
 // ---------- Plan de gestión: intervenciones vinculadas con las acciones del PA 2 ----------
@@ -7121,6 +7123,6 @@ $('bRst').onclick = function () {
 
 if (S.token) cargar();
 </script>
-<script src="bot-poi.js?v=1"></script>
+<script src="bot-poi.js?v=2"></script>
 </body>
 </html>
