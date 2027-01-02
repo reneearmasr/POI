@@ -1,0 +1,32 @@
+# Aviso de pendientes al correo personal, de lunes a viernes a las 7:30 a. m. (Lima).
+# Apagado: solo corre si la variable ALERTAS_CORREO del repositorio vale "si". Ver correo/LEEME.md.
+name: Alertas del POI por correo
+on:
+  schedule:
+    - cron: '30 12 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'contar = no envía nada'
+        type: choice
+        options: [contar, enviar]
+        default: contar
+permissions:
+  contents: read
+concurrency: alertas-correo
+jobs:
+  avisar:
+    if: vars.ALERTAS_CORREO == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Avisar
+        run: python3 correo/enviar_alertas.py "$MODO"
+        env:
+          MODO: ${{ github.event_name == 'schedule' && 'enviar' || inputs.modo }}
+          POI_CORREO_CLAVE: ${{ secrets.POI_CORREO_CLAVE }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PUERTO: ${{ secrets.SMTP_PUERTO }}
+          SMTP_USUARIO: ${{ secrets.SMTP_USUARIO }}
+          SMTP_CLAVE: ${{ secrets.SMTP_CLAVE }}

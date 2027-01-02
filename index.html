@@ -882,8 +882,8 @@ table.pm-t{font-size:12.5px}
 #login .ac-g .inp{width:100%;min-height:44px}
 #login .ac-g small{display:block;margin-top:4px;color:#435c75;font-size:.8rem}
 #login #fAcceso [aria-invalid=true]{border-color:#b3261e}
-#login .ac-acepta{display:flex;gap:9px;align-items:flex-start;font-weight:400;margin:16px 0}
-#login .ac-acepta input{flex:none;width:18px;height:18px;margin:2px 0 0}
+#login .ac-acepta,#dlgCorreo .ac-acepta{display:flex;gap:9px;align-items:flex-start;font-weight:400;margin:16px 0}
+#login .ac-acepta input,#dlgCorreo .ac-acepta input{flex:none;width:18px;height:18px;margin:2px 0 0}
 #login #acMsg:empty{display:none}
 #login #acMsg:not(:empty){padding:10px 12px;margin:0 0 12px;background:#fff3e3;color:#762e17;border:1px solid #efc59b;border-radius:8px}
 #login .ac-acts{display:flex;flex-wrap:wrap;gap:10px}
@@ -977,6 +977,7 @@ table.pm-t{font-size:12.5px}
         <div><label for="acRepite">Repite la contraseña</label><input class="inp" id="acRepite" type="password" maxlength="128" autocomplete="new-password" required></div>
       </div>
       <label class="ac-acepta"><input type="checkbox" id="acAcepta"> <span>Autorizo a la OPP a usar estos datos solo para dar y administrar mi acceso al POI (Ley N.° 29733).</span></label>
+      <label class="ac-acepta"><input type="checkbox" id="acAlertas"> <span>Opcional: autorizo también recibir avisos de mis pendientes del POI en mi correo personal. Puedo dejar de recibirlos cuando quiera.</span></label>
       <div id="acMsg" role="alert"></div>
       <div class="ac-acts"><button class="btn" id="acEnviar" type="submit">Enviar solicitud</button><button class="btn sec" id="acVolver" type="button">Volver al ingreso</button></div>
       </div>
@@ -1024,6 +1025,7 @@ table.pm-t{font-size:12.5px}
         <button id="bExp" class="hidden" type="button">Descargar Excel</button>
         <button id="bHist" type="button" aria-pressed="false">Historial</button>
         <button id="bClave" type="button">Contraseñas</button>
+        <button id="bCorreo" class="hidden" type="button">Avisos por correo</button>
         <button id="bUsr" class="hidden" type="button">Usuarios</button>
       </div>
     </nav>
@@ -1114,6 +1116,22 @@ table.pm-t{font-size:12.5px}
       <div class="acts"><button class="btn sec" id="bRst" type="button">Restablecer</button><span class="msg" id="rMsg"></span></div>
     </div>
     <div class="acts" style="justify-content:flex-end"><button class="btn sec sm" id="bClX" type="button">Cerrar</button></div>
+  </div>
+</div>
+<div class="dlg hidden" id="dlgCorreo" role="dialog" aria-modal="true" aria-labelledby="coTit">
+  <form class="panel" id="fCorreo" novalidate>
+    <h2 id="coTit">Avisos por correo</h2>
+    <p class="sub">De lunes a viernes te avisamos cuántos pendientes tienes en el POI. Si no tienes ninguno, no llega nada. El correo no incluye montos ni nombres.</p>
+    <label class="ac-acepta"><input type="checkbox" id="coActivo"> <span>Autorizo a la OPP a usar este correo para avisarme de mis pendientes del POI (Ley N.° 29733).</span></label>
+    <label for="coCorreo">Correo personal</label><input class="inp" id="coCorreo" type="email" maxlength="100" autocomplete="email" autocapitalize="none">
+    <div class="acts"><button class="btn" id="coOk" type="submit">Guardar</button><button class="btn sec" id="coX" type="button">Cerrar</button><span class="msg" id="coMsg" role="status"></span></div>
+  </form>
+</div>
+<div class="dlg hidden" id="dlgBaja" role="dialog" aria-modal="true" aria-labelledby="baTit">
+  <div class="panel">
+    <h2 id="baTit">Dejar de recibir avisos</h2>
+    <p id="baTxt" role="status">Si confirmas, ya no te llegarán correos con tus pendientes del POI. Podrás activarlos otra vez desde tu cuenta, en «Avisos por correo».</p>
+    <div class="acts"><button class="btn" id="baOk" type="button">Dejar de recibir</button><button class="btn sec" id="baX" type="button">Cancelar</button></div>
   </div>
 </div>
 <div class="dlg hidden" id="dlgUsr">
@@ -2366,7 +2384,7 @@ var POIAcceso = (function () {
     ev.preventDefault(); limpiarError();
     var v = function (id) { return $(id).value.trim().replace(/\s+/g, ' '); }, boton = $('acEnviar');
     if (boton.disabled) return;
-    var b = { nombres: v('acNombres'), apellidos: v('acApellidos'), dni: v('acDni'), centro: v('acCentro'), condicion: v('acCondicion'), funcion: v('acFuncion'), correo: v('acCorreo'), correo_personal: v('acPersonal'), celular: v('acCelular').replace(/\s/g, ''), clave: $('acClave').value, acepta: $('acAcepta').checked };
+    var b = { nombres: v('acNombres'), apellidos: v('acApellidos'), dni: v('acDni'), centro: v('acCentro'), condicion: v('acCondicion'), funcion: v('acFuncion'), correo: v('acCorreo'), correo_personal: v('acPersonal'), celular: v('acCelular').replace(/\s/g, ''), clave: $('acClave').value, acepta: $('acAcepta').checked, alertas: $('acAlertas').checked };
     if (!valido(b)) return;
     boton.disabled = true;
     return api('solicitarAcceso', b).then(function (j) {
@@ -2831,6 +2849,11 @@ var GuiaPOI = (() => {
       r:'En Historial. Puedes filtrar por usuario, fechas o texto, y descargarlo en Excel.',
       p:[['En el menú, presiona «Historial».','#bHist'],['Filtra por usuario o fecha, o busca la actividad o el recurso.','#hQ']],
       rel:['excel']},
+    avisos: {t:'xls', q:'¿Cómo recibo avisos de mis pendientes por correo?', k:'correo email alerta aviso notificacion personal desactivar baja',
+      r:'Los activas tú y llegan a tu correo personal. Dicen cuántos pendientes tienes, sin montos ni nombres.',
+      p:[['En el menú, entra a «Avisos por correo».','#bCorreo'],
+        ['Marca la autorización, revisa tu correo y presiona «Guardar».','#coOk']],
+      n:'Para dejar de recibirlos, quita la marca o usa el enlace que viene en cada correo.', rel:['clave']},
     clave: {t:'xls', q:'¿Cómo cambio mi contraseña?', k:'password acceso usuario clave olvidar',
       r:'La cambias tú, con tu contraseña actual.',
       p:[['En el menú, presiona «Contraseñas».','#bClave'],['Escribe la actual y dos veces la nueva, de al menos 8 caracteres.','']],
@@ -3197,7 +3220,7 @@ function cargar() {
     $('app').classList.toggle('consulta', consultaPoi()); $('bAccTab').classList.toggle('hidden', !rolPoi().revisa);
     if (!$('sAcc').classList.contains('hidden')) { if (rolPoi().revisa) pintarAcc(); else document.querySelector('[data-s="sNmp"]').click(); }
     ['bExp', 'bUsr'].forEach(function (k) { $(k).classList.toggle('hidden', j.sesion.rol !== 'OPP'); });
-    pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); pintarAltas(); soloLectura(); POIFis.inicia(); POIGer.inicia();
+    pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); pintarAltas(); soloLectura(); POIFis.inicia(); POIGer.inicia(); $('bCorreo').classList.toggle('hidden', !S.data.correo_al);
     if (!$('tHist').classList.contains('hidden')) cargarHist(false);
     if (!$('tInicio').classList.contains('hidden')) pintarInicioPoi();
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
@@ -7599,6 +7622,39 @@ $('bRst').onclick = function () {
     m.className = j.ok ? 'msg ok' : 'msg bad'; m.textContent = j.ok ? 'Listo: ' + j.usuario + ' ya puede ingresar con la nueva contraseña.' : (j.error || 'No se pudo restablecer.');
   });
 };
+
+// ---------- Avisos por correo ----------
+$('bCorreo').onclick = function () {
+  var m = $('coMsg'); m.className = 'msg'; m.textContent = 'Cargando…'; $('coOk').disabled = true; $('coActivo').checked = false; $('coCorreo').value = '';
+  $('dlgCorreo').classList.remove('hidden'); $('coX').focus();
+  api('correoAlertas').then(function (j) {
+    if (!j.ok) { m.className = 'msg bad'; m.textContent = j.error || 'No se pudo consultar.'; return; }
+    $('coActivo').checked = j.activo; $('coCorreo').value = j.correo; $('coOk').disabled = false; m.textContent = j.activo ? 'Avisos activados.' : 'Avisos desactivados.';
+  }).catch(function () { m.className = 'msg bad'; m.textContent = 'Sin conexión. Cierra e inténtalo de nuevo.'; });
+};
+$('coX').onclick = function () { $('dlgCorreo').classList.add('hidden'); $('bCorreo').focus(); };
+$('fCorreo').onsubmit = function (e) {
+  e.preventDefault();
+  var m = $('coMsg'), on = $('coActivo').checked, c = $('coCorreo').value.trim(); m.className = 'msg bad';
+  if (on && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(c)) { m.textContent = 'Escribe un correo válido.'; $('coCorreo').focus(); return; }
+  m.className = 'msg'; m.textContent = 'Guardando…'; $('coOk').disabled = true;
+  api('correoAlertas', { op: 'guardar', activo: on, correo: c }).then(function (j) {
+    m.className = j.ok ? 'msg ok' : 'msg bad'; m.textContent = j.ok ? (j.activo ? 'Listo: avisos activados.' : 'Listo: avisos desactivados.') : (j.error || 'No se pudo guardar.');
+  }).catch(function () { m.className = 'msg bad'; m.textContent = 'Sin conexión. Inténtalo de nuevo.'; }).then(function () { $('coOk').disabled = false; });
+};
+// Enlace «Dejar de recibirlo» del correo: pide confirmar, porque algunos correos abren los enlaces solos
+(function () {
+  var f = (location.hash.match(/^#baja=([0-9a-f]{32})$/) || [])[1]; if (!f) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  $('dlgBaja').classList.remove('hidden'); $('baOk').focus();
+  $('baX').onclick = function () { $('dlgBaja').classList.add('hidden'); };
+  $('baOk').onclick = function () {
+    $('baOk').disabled = true;
+    api('bajaCorreo', { ficha: f }).then(function (j) {
+      if (!j.ok) throw 0; $('baTxt').textContent = 'Listo. Ya no recibirás estos avisos.'; $('baOk').classList.add('hidden'); $('baX').textContent = 'Cerrar'; $('baX').focus();
+    }).catch(function () { $('baTxt').textContent = 'No se pudo completar. Revisa tu conexión e inténtalo de nuevo.'; $('baOk').disabled = false; });
+  };
+})();
 
 if (S.token) cargar();
 </script>
