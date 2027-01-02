@@ -821,6 +821,11 @@ table.pm-t{font-size:12.5px}
 @media(prefers-reduced-motion:no-preference){.gp-luz{animation:gpluz 1.4s ease-in-out 3}@keyframes gpluz{50%{outline-offset:8px}}}
 @media(max-width:600px){.gp-pasos{right:12px;bottom:12px}}
 @media print{.gp-pasos{display:none}}
+/* Seguimiento físico mensual (SM1 y SM4) */
+#tSgm .pg-b .inp{margin-left:0}#tSgm .pg-b input.inp{width:220px;padding:6px 10px;font-size:12px}.sm-o{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--warnbg);border-radius:8px;padding:10px 12px;font-size:13px}
+.sm-f h3{margin:18px 0 8px}#tSgm table.pnl td{vertical-align:top;cursor:default}#tSgm table.pnl td.l{white-space:normal;max-width:520px}#tSgm .sm-s .l{min-width:90px}#tSgm .sm-n .l+.l{min-width:100px}
+.sm-n tr.n1 td{background:var(--acc2);font-weight:600}.sm-n tr.n2 td:first-child{padding-left:20px}.sm-n tr.n3 td:first-child{padding-left:38px}.sm-n input.mal{border-color:var(--bad)}.sm-r tr.tot td{background:var(--acc2)}
+.sm-h{margin-top:16px}.sm-h summary{cursor:pointer;font-weight:600;color:var(--acc);font-size:13px}.sm-h ul{margin:10px 0 0;padding-left:18px;font-size:13px}.sm-h li{margin:6px 0;overflow-wrap:anywhere}.sm-h .tw{margin-top:10px}
 /* Ficha de contribución al Plan de Gestión y al PEI */
 .ctr-b{margin-top:5px}.ctr-t{margin:12px 14px 4px}.ctr-pei{padding-bottom:4px}.ctr-pei>.hint,.ctr-pei>.msg{margin:4px 14px}
 .ctr-l{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin:0 14px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}.ctr-l>span{flex:1 1 260px;min-width:0}.ctr-l .uo{display:block}.ctr-l .ctr-b{margin:0}
@@ -1139,7 +1144,7 @@ function salir(m) {
   if (m && notaSucia()) S.rescate = { key: S.nmp.key, datos: notaDatos(), bid: S.nmp.bid, marca: S.nmp.marca }; else if (!m) S.rescate = null;
   notaTextos({});
   if (!m) try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('poiCert|') === 0) sessionStorage.removeItem(k); }); } catch (e) {}
-  S.token = null; S.data = null; S.cc = ''; S.certCc = null; S.nmp = null; try { sessionStorage.removeItem('poiTok'); } catch (e) {}
+  POISeg.suelta(); S.token = null; S.data = null; S.cc = ''; S.certCc = null; S.nmp = null; try { sessionStorage.removeItem('poiTok'); } catch (e) {}
   $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('lErr').textContent = m || '';
 }
 
@@ -1152,10 +1157,10 @@ $('fLogin').addEventListener('submit', function (ev) {
     $('lp').value = ''; cargar();
   }).catch(function (e) { $('bLogin').disabled = false; $('lErr').textContent = 'Sin conexión con el servidor.'; });
 });
-$('bOut').onclick = function () { if (notaSucia() && !confirm('Tienes una nota de modificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; if (certSucia() && !confirm('Tienes una solicitud de certificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; salir(''); };
-$('selCc').onchange = function () { S.cc = this.value; cargar(); };
-$('selPer').onchange = function () { S.per = +this.value; S.anio = {}; cargar(); };
-var HACC = { crearActividad: 'Creó una actividad operativa', crearMeta: 'Creó una meta', codigoAOI: 'Asignó un código AOI', confirmarSecFunc: 'Confirmó un sec_func', eliminarNueva: 'Eliminó una actividad o meta nueva', guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación', contribucion: 'Actualizó una ficha de contribución' };
+$('bOut').onclick = function () { if (notaSucia() && !confirm('Tienes una nota de modificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; if (certSucia() && !confirm('Tienes una solicitud de certificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; if (POISeg.sucio() && !confirm('Tienes cambios sin guardar en la ficha de seguimiento. ¿Descartarlos?')) return; salir(''); };
+$('selCc').onchange = function () { if (POISeg.sucio() && !confirm('Tienes cambios sin guardar en la ficha de seguimiento. ¿Descartarlos?')) { this.value = S.cc; return; } POISeg.suelta(); S.cc = this.value; cargar(); };
+$('selPer').onchange = function () { if (POISeg.sucio() && !confirm('Tienes cambios sin guardar en la ficha de seguimiento. ¿Descartarlos?')) { this.value = S.per; return; } POISeg.suelta(); S.per = +this.value; S.anio = {}; cargar(); };
+var HACC = { crearActividad: 'Creó una actividad operativa', crearMeta: 'Creó una meta', codigoAOI: 'Asignó un código AOI', confirmarSecFunc: 'Confirmó un sec_func', eliminarNueva: 'Eliminó una actividad o meta nueva', guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación', contribucion: 'Actualizó una ficha de contribución', seguimientoFisico: 'Seguimiento físico' };
 var HCOLS = ['Fecha', 'Usuario', 'Acción', 'Origen', 'Centro de costo', 'Actividad', 'Sección', 'Registro', 'Descripción', 'Operación', 'Dato', 'Antes', 'Después'];
 S.hl = []; S.hOpen = {};
 function hFiltros() { return { usuario: $('hU').value, desde: $('hD').value, hasta: $('hH').value, q: $('hQ').value.trim() }; }
@@ -2109,6 +2114,7 @@ document.querySelectorAll('nav button[data-t]').forEach(function (b) {
     if (b.dataset.t === 'cmn') pintarCmn();
     if (b.dataset.t === 'pei') pintarPei();
     if (b.dataset.t === 'plan') pintarPlan();
+    if (b.dataset.t === 'sgm') POISeg.abrir();
     if (b.dataset.t === 'rep') pintarRep();
     if (b.dataset.t === 'guia' && S.data) GuiaPOI.montar($('tGuia'));
     $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false'); cerrarMenuModulos();
@@ -2484,6 +2490,15 @@ var GuiaPOI = (() => {
         ['Presiona «Eliminar actividad». Si la actividad tiene varias metas nuevas, también verás «Eliminar meta» dentro de cada meta.','.bDelN'],
         ['Lee el aviso y confirma.','']],
       n:'Se borran también sus tareas y recursos, y no se puede deshacer. Tu área puede hacerlo mientras el registro esté abierto y Presupuesto no haya confirmado el sec_func.', ir:['prog'], rel:['noelimina','actividad']},
+    segfis: {t:'prog', q:'¿Cómo registro el avance físico del mes?', k:'seguimiento fisico sm1 sm4 ejecucion avance evidencia pdf sustento enviar upo mensual',
+      r:'En Seguimiento físico, tu unidad registra la ejecución de cada actividad y la envía a UPO para que la valide.',
+      p:[['Abre «Seguimiento físico» y elige el mes. OPP abre el registro de cada mes.','nav button[data-t="sgm"]'],
+        ['Presiona «Registrar» en la actividad.','[data-sm-f]'],
+        ['Escribe la ejecución de cada nivel. Registra 0 si no hubo ejecución.','[data-sm-k]'],
+        ['Completa el sustento. Si la ejecución difiere de la meta, explica la desviación y las medidas.','#smSus'],
+        ['Adjunta el PDF de evidencia, de hasta 2 MB, o escribe el número de expediente.','#smEvi'],
+        ['Presiona «Enviar a UPO».','[data-sm-op="remitir"]']],
+      n:'Si UPO observa la ficha, corrígela, responde la observación y vuelve a enviarla. El registro no cambia metas ni montos.', ir:['sgm'], rel:['contrib','tarea']},
     contrib: {t:'prog', q:'¿Cómo lleno la ficha de contribución al Plan de Gestión y al PEI?', k:'mecanismo producto medio verificacion componente variable tipo indicador vinculo upo validar',
       r:'Cada acción vinculada con una intervención del Plan de Gestión o con un indicador del PEI tiene una ficha de cinco campos.',
       p:[['En Plan de Gestión, busca tu acción y presiona «Ficha de contribución».','[data-ctr]'],
@@ -3048,6 +3063,7 @@ function cargar() {
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
     if (!$('tPei').classList.contains('hidden')) pintarPei();
     if (!$('tPlan').classList.contains('hidden')) pintarPlan();
+    if (!$('tSgm').classList.contains('hidden')) POISeg.abrir();
     if (!$('tRep').classList.contains('hidden')) pintarRep();
     if (!$('tGuia').classList.contains('hidden')) GuiaPOI.montar($('tGuia'));
   }).catch(function () { loading(false); });
@@ -6714,6 +6730,211 @@ var POIContrib = (function () {
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && D) cerrar(); });
   window.addEventListener('beforeunload', function (ev) { if (Object.keys(borrador()).length) { ev.preventDefault(); ev.returnValue = ''; } });
   return { hay: function () { return !!datos(); }, de: de, boton: boton, peiCaja: peiCaja, cumple: cumple, estado: estado };
+})();
+
+// ---------- Seguimiento físico mensual: SM1 avance físico y SM4 sustento (76_seguimiento_fisico.sql) ----------
+// La base entrega las metas del PA 2 y dice qué niveles se registran y cuáles se suman. No cambia metas ni montos.
+var POISeg = (function () {
+  var MESL = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
+  var EST = { SIN_REGISTRO: ['neu', 'Sin registro'], BORRADOR: ['info', 'Borrador'], REMITIDO: ['warn', 'Por revisar'], SUBSANADO: ['warn', 'Por revisar (subsanado)'], OBSERVADO: ['bad', 'Observado'], EN_CORRECCION: ['bad', 'En corrección'], VALIDADO: ['ok', 'Validado'] };
+  var GR = { '': 'Todos los estados', reg: 'Por registrar', rev: 'Por revisar', obs: 'Por subsanar', val: 'Validadas' };
+  var gr = function (e) { return e === 'VALIDADO' ? 'val' : e === 'REMITIDO' || e === 'SUBSANADO' ? 'rev' : e === 'OBSERVADO' || e === 'EN_CORRECCION' ? 'obs' : 'reg'; };
+  var EV = { guardar: 'Guardó un borrador', remitir: 'Envió a UPO', observar: 'Observó', validar: 'Validó' };
+  var D = { mes: null, j: null, clave: '', err: '', f: '', q: '', g: '', sec: 0 }, base = '';
+  var box = function () { return $('tSgm'); }, q = function (s) { return box().querySelector(s); }, qs = function (s) { return Array.from(box().querySelectorAll(s)); };
+  var hay = function () { return !!(S.data && S.data.sm); };
+  var chip = function (e) { return '<span class="chip ' + EST[e][0] + '">' + EST[e][1] + '</span>'; };
+  var n = function (v) { return v == null ? '—' : fmt2(v); };
+  var pct = function (e, m) { return e == null || m == null ? '—' : m === 0 ? 'No aplica' : fmt2(e * 100 / m) + ' %'; };
+  var opMes = function () { return MES.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (D.mes === i + 1 ? ' selected' : '') + '>' + MESL[i].charAt(0).toUpperCase() + MESL[i].slice(1) + ' ' + YS[0] + '</option>'; }).join(''); };
+  var monto = function (t) { t = String(t).trim().replace(',', '.'); return /^\d{1,12}(\.\d{1,2})?$/.test(t) ? Number(t) : null; };
+  // Ejecución de cada nivel. Si falta un dato que contribuye, el nivel superior queda sin dato
+  function total(nodos, val) {
+    var o = {};
+    nodos.slice().sort(function (a, b) { return b.n - a.n; }).forEach(function (z) {
+      if (!z.auto) { if (val[z.k] != null) o[z.k] = val[z.k]; return; }
+      var h = nodos.filter(function (x) { return x.p === z.k && x.rep; });
+      if (h.length && h.every(function (x) { return o[x.k] != null; })) o[z.k] = r2(h.reduce(function (s, x) { return s + o[x.k]; }, 0));
+    });
+    return o;
+  }
+  var junta = function (v, acum) { return v.some(function (x) { return x == null; }) ? null : acum ? r2(v.reduce(function (a, b) { return a + b; }, 0)) : Math.max.apply(null, v); };
+  var serie = function (f, k, solo) { return ceros().map(function (_, i) { var m = f.meses[i + 1]; return m && (!solo || m.e === 'VALIDADO') && m.t[k] != null ? m.t[k] : null; }); };
+  // Metas de la actividad: las enviadas a UPO conservan la meta de ese momento
+  var metas = function (f) { return f.nodos[0].m.map(function (v, i) { var m = f.meses[i + 1]; return m && gr(m.e) !== 'reg' && gr(m.e) !== 'obs' ? m.m : v; }); };
+
+  function abrirTab() { if (!hay() || (D.f && sucio() && D.clave === clave())) return; pedir(); }
+  function clave() { return [S.sesion && S.sesion.usuario, S.cc, YS[0], D.mes].join('|'); }
+  function pedir() {
+    if (!D.mes) D.mes = new Date().getFullYear() > +YS[0] ? 12 : new Date().getFullYear() < +YS[0] ? 1 : new Date().getMonth() + 1;
+    var k = clave(), sec = ++D.sec; if (k !== D.clave) { D.j = null; D.clave = k; if (D.cc !== S.cc) D.f = ''; D.cc = S.cc; }
+    D.err = ''; base = ''; pintar();
+    enviar({ op: 'ver', mes: D.mes }).then(function (j) {
+      if (sec !== D.sec) return;
+      if (!j.ok) D.err = j.error || 'No se pudo consultar.'; else D.j = j;
+      pintar();
+    });
+  }
+  function enviar(b) { return api('seguimientoFisico', b).catch(function () { return { ok: false, error: 'Sin conexión: no se confirmó el cambio. Inténtalo de nuevo.' }; }); }
+  function aviso() {
+    var j = D.j; if (!j) return '';
+    return '<p class="hint" id="smAviso">' + (j.abierto ? 'Registro de ' + MESL[D.mes - 1] + ' abierto.' : 'Registro de ' + MESL[D.mes - 1] + ' cerrado: solo consulta.' + (j.mes_abierto ? ' Está abierto ' + MESL[j.mes_abierto - 1] + '.' : '')) + '</p>';
+  }
+  function pintar() {
+    if (!hay()) return;
+    var j = D.j, f = j && j.fichas && j.fichas.find(function (x) { return x.aoi === D.f; });
+    if (f) { ficha(f); return; }
+    D.f = '';
+    box().innerHTML = '<div class="panel"><div class="h-top"><div><h2>Seguimiento físico</h2><p class="sub">Avance mensual de cada actividad operativa (SM1) y su sustento (SM4). Las metas se leen del PA 2.</p></div></div>' +
+      '<div class="pg-b"><select class="inp" id="smMes" aria-label="Mes">' + opMes() + '</select>' +
+      (j && j.puede_mes ? '<button type="button" class="btn sec sm" id="smAbre">' + (j.abierto ? 'Cerrar registro' : 'Abrir registro') + ' de ' + MESL[D.mes - 1] + '</button>' : '') +
+      (j && j.fichas ? '<select class="inp" id="smG" aria-label="Estado de la ficha">' + Object.keys(GR).map(function (g) { return '<option value="' + g + '"' + (D.g === g ? ' selected' : '') + '>' + GR[g] + '</option>'; }).join('') + '</select><input class="inp" id="smQ" placeholder="Buscar actividad" aria-label="Buscar actividad" value="' + esc(D.q) + '">' : '') + '</div>' + aviso() +
+      '<div id="smT">' + (D.err ? '<p class="msg bad" role="alert">' + esc(D.err) + ' <button type="button" class="mini" id="smRe">Reintentar</button></p>' : !j ? '<p class="empty">Consultando…</p>' : j.resumen ? resumen(j.resumen) : lista()) + '</div><p class="msg" id="smMsg" role="status"></p></div>';
+    $('smMes').onchange = function () { D.mes = +this.value; pedir(); };
+    if ($('smRe')) $('smRe').onclick = pedir;
+    if ($('smAbre')) $('smAbre').onclick = mes;
+    if ($('smG')) { $('smG').onchange = function () { D.g = this.value; $('smT').innerHTML = lista(); liga(); }; $('smQ').oninput = function () { D.q = this.value; $('smT').innerHTML = lista(); liga(); }; }
+    liga();
+  }
+  function liga() {
+    qs('[data-sm-f]').forEach(function (b) { b.onclick = function () { D.f = b.dataset.smF; pintar(); window.scrollTo(0, 0); }; });
+    qs('[data-sm-cc]').forEach(function (b) { b.onclick = function () { $('selCc').value = S.cc = b.dataset.smCc; cargar(); }; });
+  }
+  function resumen(l) {
+    var s = function (k) { return l.reduce(function (t, x) { return t + x[k]; }, 0); };
+    var fila = function (x, t) { return '<td class="num">' + x.n + '</td><td class="num">' + (x.sin + x.bor) + '</td><td class="num">' + (x.rev ? '<b>' + x.rev + '</b>' : 0) + '</td><td class="num">' + x.obs + '</td><td class="num">' + x.val + '</td><td class="num">' + pct(x.val, x.n) + '</td>' + (t ? '<td></td>' : '<td><button type="button" class="mini" data-sm-cc="' + esc(x.cc) + '">Ver fichas</button></td>'); };
+    return '<div class="tw"><table class="pnl sm-r"><thead><tr><th class="l">Centro de costo</th><th>Actividades</th><th>Por registrar</th><th>Por revisar</th><th>Por subsanar</th><th>Validadas</th><th>Avance</th><th></th></tr></thead><tbody>' +
+      l.map(function (x) { return '<tr><td class="l"><b>' + esc(x.cc) + '</b></td>' + fila(x) + '</tr>'; }).join('') + '<tr class="tot"><td class="l"><b>Total</b></td>' + fila({ n: s('n'), sin: s('sin'), bor: s('bor'), rev: s('rev'), obs: s('obs'), val: s('val') }, 1) + '</tr></tbody></table></div>';
+  }
+  function lista() {
+    var t = D.q.trim().toLowerCase(), l = D.j.fichas.filter(function (f) { return (!D.g || gr(f.estado) === D.g) && (!t || (f.aoi + ' ' + f.nodos[0].nom).toLowerCase().indexOf(t) >= 0); });
+    if (!l.length) return '<p class="empty">' + (D.j.fichas.length ? 'Ninguna actividad coincide.' : 'No hay actividades en este centro de costo.') + '</p>';
+    return '<div class="tw"><table class="pnl sm-l"><thead><tr><th class="l">Actividad operativa</th><th>Meta del mes</th><th>Registrado</th><th>Validado</th><th>Avance</th><th class="l">Estado</th><th></th></tr></thead><tbody>' + l.map(function (f) {
+      var a = f.nodos[0], m = metas(f)[D.mes - 1], r = serie(f, 'a')[D.mes - 1], v = serie(f, 'a', 1)[D.mes - 1];
+      return '<tr><td class="l">' + esc(a.nom) + '<span class="uo">' + esc(f.aoi + ' · ' + a.um) + '</span></td><td class="num">' + n(m) + '</td><td class="num">' + n(r) + '</td><td class="num">' + n(v) + '</td><td class="num">' + pct(r, m) + '</td><td class="l">' + chip(f.estado) + '</td><td><button type="button" class="mini" data-sm-f="' + esc(f.aoi) + '">' + (f.editar ? 'Registrar' : f.validar ? 'Revisar' : 'Ver ficha') + '</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  function mes() {
+    var j = D.j, abre = !j.abierto, b = $('smAbre'), nm = MESL[D.mes - 1], r = j.resumen, falta = r ? r.reduce(function (s, x) { return s + x.n - x.val; }, 0) : j.fichas.filter(function (f) { return f.estado !== 'VALIDADO'; }).length;
+    if (!confirm(abre ? '¿Abrir el registro de ' + nm + ' para todas las unidades?' : '¿Cerrar el registro de ' + nm + ' para todas las unidades?' + (falta ? ' Quedan ' + falta + ' fichas sin validar' + (r ? '' : ' en este centro de costo') + '.' : ''))) return;
+    b.disabled = true;
+    enviar({ op: 'mes', mes: D.mes, abrir: abre }).then(function (x) { if (!x.ok) { b.disabled = false; $('smMsg').className = 'msg bad'; $('smMsg').textContent = x.error; return; } D.j = x; pintar(); });
+  }
+
+  // ---- Ficha de una actividad ----
+  function ficha(f) {
+    var a = f.nodos[0], i = D.mes - 1, mm = metas(f), rs = serie(f, 'a'), vs = serie(f, 'a', 1), dis = f.editar ? '' : ' readonly', rev = f.validar || f.devolver;
+    var ac = function (v) { return junta(v.slice(0, D.mes), a.acum); };
+    var area = function (id, l, v, max, ay) { return '<div class="ctr-f"><div class="ctr-h">' + (f.editar ? '<label for="' + id + '">' + l + '</label>' : '<b>' + l + '</b>') + '</div>' + (f.editar ? '<textarea class="inp" id="' + id + '" rows="2" maxlength="' + max + '"' + (ay ? ' placeholder="' + esc(ay) + '"' : '') + '>' + esc(v) + '</textarea>' : '<p class="ctr-x">' + (v ? esc(v) : '<span class="hint">Sin registro</span>') + '</p>') + '</div>'; };
+    box().innerHTML = '<div class="panel sm-f"><div class="h-top"><div><h2>' + esc(a.nom) + '</h2><p class="sub">' + esc(f.aoi + ' · ' + S.cc + ' · ' + MESL[i] + ' ' + YS[0]) + ' ' + chip(f.estado) + '</p></div><button type="button" class="btn sec sm" id="smVol">Volver</button></div>' + aviso() +
+      (f.observacion && gr(f.estado) === 'obs' ? '<p class="aviso sm-o"><b>Observación de UPO:</b> ' + esc(f.observacion) + '</p>' : '') +
+      (f.cambio ? '<p class="aviso sm-o">La meta de ' + MESL[i] + ' cambió en el PA 2 después del envío: era ' + n(a.m[i]) + ' y ahora es ' + n(f.meta_hoy) + '. La ficha conserva la meta con la que se envió.</p>' : '') +
+      '<h3>SM1 · Avance físico</h3><div class="tw"><table class="pnl sm-s"><thead><tr><th class="l">' + esc(a.um) + '</th><th>Meta</th><th>Registrado</th><th>Avance</th><th>Validado</th></tr></thead><tbody><tr><td class="l">' + MES[i] + '</td><td class="num">' + n(mm[i]) + '</td><td class="num" id="smR">' + n(rs[i]) + '</td><td class="num" id="smP">' + pct(rs[i], mm[i]) + '</td><td class="num">' + n(vs[i]) + '</td></tr>' +
+      '<tr><td class="l">' + (i ? 'Ene – ' + MES[i] : 'Acumulado') + '</td><td class="num">' + n(ac(mm)) + '</td><td class="num">' + n(ac(rs)) + '</td><td class="num">' + pct(ac(rs), ac(mm)) + '</td><td class="num">' + n(ac(vs)) + '</td></tr></tbody></table></div><p class="hint">«—»: falta registrar o validar algún mes. ' + (a.acum ? 'El acumulado suma los meses.' : 'Esta meta no se acumula: se toma el mayor valor.') + '</p>' +
+      '<div class="tw"><table class="pnl sm-n"><thead><tr><th class="l">Nivel</th><th class="l">Unidad de medida</th><th>Contribuye</th><th>Meta de ' + MES[i] + '</th><th>Ejecución</th><th>Avance</th></tr></thead><tbody>' + f.nodos.slice(1).map(function (z) {
+        return '<tr class="n' + z.n + '"><td class="l"><span class="mono">' + esc(z.cod) + '</span> ' + esc(z.nom) + '</td><td class="l">' + esc(z.um) + '</td><td>' + (z.rep ? 'Sí' : 'No') + '</td><td class="num">' + n(z.m[i]) + '</td><td class="num">' + (f.editar && !z.auto ? '<input class="mi" inputmode="decimal" data-sm-k="' + esc(z.k) + '" value="' + (f.valores[z.k] == null ? '' : String(f.valores[z.k])) + '" aria-label="Ejecución de ' + esc(z.cod) + '">' : '<span data-sm-t="' + esc(z.k) + '"></span>') + '</td><td class="num" data-sm-p="' + esc(z.k) + '"></td></tr>';
+      }).join('') + '</tbody></table></div>' + (f.editar ? '<p class="hint">Escribe la ejecución del mes; registra 0 si no hubo. Los niveles sin casilla se suman solos.</p>' : '') +
+      '<h3>SM4 · Sustento</h3>' + area('smSus', 'Análisis de la ejecución', f.sustento, 1800, 'Obligatorio si la ejecución difiere de la meta') + area('smMed', 'Medidas para lograr la meta', f.medidas, 1800, 'Obligatorio si la ejecución difiere de la meta') + area('smEvi', 'Evidencia o dónde se encuentra', f.evidencia, 1800, 'Por ejemplo, el número de expediente') +
+      '<div class="ctr-f"><div class="ctr-h"><b>PDF de evidencia</b>' + (f.pdf ? '<button type="button" class="mini" id="smBaja">Descargar PDF</button>' : '<span class="hint">Sin archivo</span>') + '</div>' + (f.editar ? '<input type="file" id="smPdf" accept=".pdf,application/pdf" aria-label="PDF de evidencia"> <span class="hint">Hasta 2 MB. ' + (f.pdf ? 'Un archivo nuevo reemplaza al actual.' : '') + '</span>' : '') + '</div>' +
+      (gr(f.estado) === 'obs' ? area('smRes', 'Respuesta a la observación', f.respuesta, 600) : f.respuesta ? '<p><b>Respuesta a la observación:</b> ' + esc(f.respuesta) + '</p>' : '') +
+      (rev ? '<div class="ctr-f"><div class="ctr-h"><label for="smObs">Observación para la unidad</label></div><textarea class="inp" id="smObs" rows="2" maxlength="600"></textarea></div>' : '') +
+      '<div class="acts">' + (f.editar ? '<button type="button" class="btn sm" data-sm-op="remitir">Enviar a UPO</button><button type="button" class="btn sec sm" data-sm-op="guardar">Guardar borrador</button>' : '') + (f.validar ? '<button type="button" class="btn sm" data-sm-op="validar">Validar</button>' : '') + (rev ? '<button type="button" class="btn sec sm" data-sm-op="observar">Observar y devolver</button>' : '') + '<button type="button" class="btn sec sm" id="smXls">Descargar Excel</button></div><p class="msg" id="smMsg" role="status"></p>' +
+      '<details class="sm-h"><summary>Meses y movimientos de la ficha</summary><div class="tw"><table class="pnl"><thead><tr><th class="l"></th>' + MES.map(function (m) { return '<th>' + m + '</th>'; }).join('') + '</tr></thead><tbody>' + [['Meta', mm], ['Registrado', rs], ['Validado', vs]].map(function (x) { return '<tr><td class="l">' + x[0] + '</td>' + x[1].map(function (v) { return '<td class="num">' + n(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
+      (f.hist.length ? '<ul>' + f.hist.map(function (h) { return '<li><b>' + (EV[h.e] || 'Actualizó') + '</b> · ' + esc(h.u) + ' · ' + esc(h.f) + (h.m ? '<br>' + esc(h.m) : '') + '</li>'; }).join('') + '</ul>' : '<p class="hint">Sin movimientos en ' + MESL[i] + '.</p>') + '</details></div>';
+    calcula(f); base = foto();
+    qs('[data-sm-k]').forEach(function (e) { e.oninput = function () { calcula(f); }; });
+    $('smVol').onclick = function () { if (sucio() && !confirm('Tienes cambios sin guardar en la ficha. ¿Descartarlos?')) return; D.f = ''; base = ''; pintar(); var b = qs('[data-sm-f]').find(function (x) { return x.dataset.smF === f.aoi; }); if (b) b.focus(); };
+    if ($('smBaja')) $('smBaja').onclick = function () { baja(f, this); };
+    $('smXls').onclick = function () { var b = this; b.disabled = true; var v = lee(f); cargarExcelJS(function () { xls(f, v.val || f.valores).then(function () { b.disabled = false; }, function (e) { b.disabled = false; decir('No se pudo generar el Excel.', 'bad'); }); }); setTimeout(function () { b.disabled = false; }, 20000); };
+    qs('[data-sm-op]').forEach(function (b) { b.onclick = function () { graba(f, b.dataset.smOp); }; });
+  }
+  function foto() { return JSON.stringify(qs('textarea, [data-sm-k], #smPdf').map(function (e) { return e.type === 'file' ? e.files.length : e.value; })); }
+  function sucio() { return !!(D.f && base && $('smVol') && foto() !== base); }
+  function decir(t, c) { var m = $('smMsg'); m.className = 'msg ' + (c || ''); m.textContent = t; }
+  function lee(f) {
+    var o = {}, mal = null, vacio = null;
+    if (!f.editar) return { val: f.valores };
+    qs('[data-sm-k]').forEach(function (e) { var v = e.value.trim(), x = monto(v); e.classList.toggle('mal', !!v && x === null); if (!v) vacio = vacio || e; else if (x === null) mal = mal || e; else o[e.dataset.smK] = x; });
+    return { val: o, mal: mal, vacio: vacio };
+  }
+  function calcula(f) {
+    var i = D.mes - 1, t = total(f.nodos, lee(f).val), m0 = metas(f)[i];
+    qs('[data-sm-t]').forEach(function (e) { e.textContent = n(t[e.dataset.smT]); });
+    f.nodos.forEach(function (z) { var e = qs('[data-sm-p]').find(function (x) { return x.dataset.smP === z.k; }); if (e) e.textContent = pct(t[z.k], z.m[i]); });
+    $('smR').textContent = n(t.a); $('smP').textContent = pct(t.a, m0);
+  }
+  function graba(f, op) {
+    var v = lee(f), ar = $('smPdf') && $('smPdf').files[0], txt = function (id, d) { return $(id) ? $(id).value.trim() : d; }, obs = txt('smObs', '');
+    var b = { op: op, mes: D.mes, aoi: f.aoi, version: f.version };
+    var alto = function (t, e) { decir(t, 'bad'); if (e) e.focus(); };
+    if (op === 'guardar' || op === 'remitir') {
+      if (v.mal) return alto('La ejecución debe ser cero o un número positivo, con hasta dos decimales.', v.mal);
+      if (ar && (!/\.pdf$/i.test(ar.name) || ar.size > 2097152)) return alto('Elige un PDF de hasta 2 MB.', $('smPdf'));
+      b.valores = v.val; b.sustento = txt('smSus', ''); b.medidas = txt('smMed', ''); b.evidencia = txt('smEvi', ''); b.respuesta = txt('smRes', f.respuesta);
+      if (op === 'remitir') {
+        if (v.vacio) return alto('Completa la ejecución de todos los niveles. Registra 0 si no hubo ejecución.', v.vacio);
+        if (total(f.nodos, v.val).a !== f.nodos[0].m[D.mes - 1] && (!b.sustento || !b.medidas)) return alto('La ejecución difiere de la meta: explica la desviación y registra las medidas.', $(b.sustento ? 'smMed' : 'smSus'));
+        if (!f.pdf && !ar && b.evidencia.length < 10) return alto('Adjunta el PDF de evidencia o escribe dónde se encuentra (por ejemplo, el número de expediente).', $('smEvi'));
+        if ($('smRes') && !b.respuesta) return alto('Responde la observación antes de volver a enviar.', $('smRes'));
+        if (!confirm('¿Enviar la ficha de ' + MESL[D.mes - 1] + ' a UPO? Ya no podrás modificarla, salvo que la observen.')) return;
+      }
+    } else {
+      if (op === 'observar') { if (obs.length < 10) return alto('Escribe la observación (mínimo 10 caracteres).', $('smObs')); b.observacion = obs; }
+      else if (obs) return alto('Escribiste una observación: usa «Observar y devolver» o bórrala para validar.', $('smObs'));
+      if (op === 'observar' && f.estado === 'VALIDADO' && !confirm('La ficha ya está validada. ¿Devolverla a la unidad?')) return;
+    }
+    var ctl = qs('button, textarea, input').filter(function (e) { return !e.disabled; }), sec = D.sec; ctl.forEach(function (e) { e.disabled = true; }); decir(op === 'remitir' ? 'Enviando a UPO…' : 'Guardando…');
+    (ar ? new Promise(function (si, no) { var r = new FileReader(); r.onload = function () { si(String(r.result).split(',')[1]); }; r.onerror = no; r.readAsDataURL(ar); }) : Promise.resolve(null)).then(function (p) { if (p) b.pdf = p; return enviar(b); }, function () { return { ok: false, error: 'No se pudo leer el PDF.' }; }).then(function (j) {
+      if (sec !== D.sec) return;
+      if (!j.ok) { ctl.forEach(function (e) { e.disabled = false; }); decir(j.error || 'No se pudo guardar.', 'bad'); return; }
+      D.j = j; pintar(); decir({ guardar: 'Borrador guardado. Todavía no se envía a UPO.', remitir: 'Ficha enviada a UPO.', observar: 'Ficha devuelta a la unidad.', validar: 'Ficha validada.' }[op], 'ok');
+    });
+  }
+  function descarga(partes, tipo, nom) { var u = URL.createObjectURL(new Blob(partes, { type: tipo })), a = document.createElement('a'); a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 2000); }
+  var nomArch = function (p, f, x) { return p + '_' + S.cc + '_' + f.aoi.replace(/[^A-Za-z0-9-]/g, '-') + '_' + YS[0] + '-' + String(D.mes).padStart(2, '0') + x; };
+  function baja(f, b) {
+    b.disabled = true;
+    enviar({ op: 'pdf', mes: D.mes, aoi: f.aoi }).then(function (j) { b.disabled = false; if (!j.ok) { decir(j.error, 'bad'); return; } descarga([Uint8Array.from(atob(j.pdf), function (c) { return c.charCodeAt(0); })], 'application/pdf', nomArch('Evidencia', f, '.pdf')); });
+  }
+  // Anexos SM1 y SM4 de la actividad, con programación y ejecución por mes
+  function xls(f, val) {
+    var wb = new ExcelJS.Workbook(), AZ = 'FF203764', A2 = 'FF8EA9DB', CE = 'FFD9E1F2', GR = 'FFD9D9D9', BL = 'FFFFFFFF', NE = 'FF000000', li = { style: 'thin', color: { argb: 'FF7D8DA3' } }, mes = D.mes, a = f.nodos[0];
+    var papel = function () { return { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: .22, right: .22, top: .3, bottom: .3, header: .15, footer: .15 } }; };
+    var put = function (ws, r, c, r2_, c2, v, bg, o) {
+      o = o || {}; if (r !== r2_ || c !== c2) ws.mergeCells(r, c, r2_, c2); var x = ws.getCell(r, c); x.value = v; x.font = { name: 'Calibri', size: o.t || 11, bold: !!o.b, color: { argb: o.c || NE } };
+      x.alignment = { vertical: 'middle', horizontal: o.i ? 'left' : 'center', wrapText: true }; x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg || BL } }; if (!o.s) x.border = { top: li, bottom: li, left: li, right: li }; return x;
+    };
+    var est = EST[f.estado][1], fecha = new Date(Date.UTC(+YS[0], mes, 0)), ws = wb.addWorksheet('SM1', { pageSetup: papel(), views: [{ state: 'frozen', xSplit: 4, ySplit: 7, showGridLines: false }] });
+    [10, 9, 10, 66, 7, 8, 16, 14].concat(ceros().map(function () { return 8; }), 12).forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
+    put(ws, 2, 1, 2, 21, 'ANEXO SM1: SEGUIMIENTO CUANTITATIVO', AZ, { c: BL, b: 1, t: 14, s: 1 });
+    put(ws, 4, 1, 4, 3, 'Centro de costo:', BL, { b: 1, i: 1 }); put(ws, 4, 4, 4, 5, S.cc, BL, { i: 1 }); put(ws, 4, 7, 4, 7, 'Fecha:', BL, { b: 1 }); put(ws, 4, 8, 4, 9, fecha, BL, { i: 1 }).numFmt = 'dd/mm/yyyy'; put(ws, 4, 10, 4, 21, 'Estado: ' + est, BL, { i: 1 });
+    put(ws, 6, 1, 7, 4, 'Actividad / Tareas / Acciones', GR, { b: 1 }); ['Repr.*', 'Acum.**', 'Unidad de medida', 'Tipo de medida'].forEach(function (t, i) { put(ws, 6, i + 5, 7, i + 5, t, GR, { b: 1 }); });
+    put(ws, 6, 9, 6, 21, 'Programación y ejecución física', GR, { b: 1 }); MES.concat('Total').forEach(function (t, i) { put(ws, 7, i + 9, 7, i + 9, t, GR, { b: 1 }); });
+    var act = total(f.nodos, val), r = 8;
+    f.nodos.forEach(function (z) {
+      var bg = z.n === 0 ? AZ : z.n === 1 ? A2 : CE, c = z.n === 0 ? BL : NE, niv = z.n < 2 ? 1 : z.n, b = z.n < 2, alto = Math.min(130, Math.max(17, Math.ceil(z.nom.length / 65) * 8 + 10));
+      ws.getRow(r).height = ws.getRow(r + 1).height = alto; for (var k = 1; k < niv; k++) put(ws, r, k, r + 1, k, '', bg);
+      put(ws, r, niv, r + 1, niv, z.cod, bg, { c: c, b: b }); put(ws, r, niv + 1, r + 1, 4, z.nom, bg, { c: c, i: 1, b: b }); [z.rep ? 1 : '', z.acum ? 1 : '', z.um].forEach(function (v, i) { put(ws, r, 5 + i, r + 1, 5 + i, v, bg, { c: c }); });
+      var ej = serie(f, z.k).map(function (v, i) { return i > mes - 1 ? null : i === mes - 1 ? (act[z.k] == null ? null : act[z.k]) : v; });
+      [z.n ? z.m : metas(f), ej].forEach(function (s, e) {
+        put(ws, r + e, 8, r + e, 8, e ? 'Ejecución' : 'Programación', e ? BL : bg, { c: e ? NE : c }); s.forEach(function (v, i) { put(ws, r + e, i + 9, r + e, i + 9, v == null ? (e && i >= mes ? null : '—') : v, e ? BL : bg, { c: e ? NE : c }); });
+        var t = junta(e ? s.slice(0, mes) : s, z.acum); put(ws, r + e, 21, r + e, 21, t == null ? '—' : t, e ? BL : bg, { c: e ? NE : c, b: 1 });
+      });
+      r += 2;
+    });
+    ['* Repr.: 1 = contribuye al nivel superior según el PA 2. ** Acum.: 1 = la meta se acumula por suma; si no, el total es el mayor valor.', 'Ejecución registrada por la unidad. «—»: dato no registrado. Meses validados por UPO: ' + (MES.filter(function (_, i) { return i < mes && f.meses[i + 1] && f.meses[i + 1].e === 'VALIDADO'; }).join(', ') || 'ninguno') + '.'].forEach(function (t) { ws.getRow(r).height = 20; put(ws, r, 1, r, 21, t, BL, { i: 1, s: 1 }); r++; });
+    ws.pageSetup.printArea = 'A1:U' + (r - 1); ws.pageSetup.printTitlesRow = '6:7';
+    var w4 = wb.addWorksheet('SM4', { pageSetup: papel(), views: [{ showGridLines: false }] }), tx = function (id, d) { return $(id) ? $(id).value.trim() : d; }; [42, 57, 66, 50].forEach(function (w, i) { w4.getColumn(i + 1).width = w; });
+    put(w4, 2, 1, 2, 4, 'ANEXO SM4: SEGUIMIENTO CUALITATIVO · ' + MESL[mes - 1].toUpperCase(), AZ, { c: BL, b: 1, t: 14, s: 1 });
+    put(w4, 4, 1, 4, 1, 'Centro de costo:', BL, { b: 1 }); put(w4, 4, 2, 4, 2, S.cc, BL, { i: 1 }); put(w4, 4, 3, 4, 3, 'Fecha:', BL, { b: 1 }); put(w4, 4, 4, 4, 4, fecha, BL, { i: 1 }).numFmt = 'dd/mm/yyyy';
+    ['Actividad operativa', 'Modificaciones durante el periodo', 'Análisis de la ejecución', 'Medidas para el logro de metas y la mejora continua'].forEach(function (t, i) { put(w4, 6, i + 1, 6, i + 1, t, GR, { b: 1 }); });
+    var t4 = [f.aoi + ' - ' + a.nom, '', tx('smSus', f.sustento), tx('smMed', f.medidas)]; t4.forEach(function (t, i) { put(w4, 7, i + 1, 7, i + 1, t, CE, { i: 1, b: !i }); });
+    w4.getRow(7).height = Math.min(400, Math.max.apply(null, [55].concat(t4.map(function (t, i) { return t.split('\n').reduce(function (s, l) { return s + Math.max(1, Math.ceil(l.length / [40, 53, 62, 47][i])); }, 0) * 15 + 8; }))));
+    put(w4, 9, 1, 9, 4, 'Evidencia: ' + (tx('smEvi', f.evidencia) || '—') + (f.pdf ? ' · Tiene un PDF adjunto en el portal.' : ''), BL, { i: 1, s: 1 }); put(w4, 10, 1, 10, 4, 'Estado en el portal: ' + est + '.', BL, { i: 1, s: 1 });
+    return wb.xlsx.writeBuffer().then(function (bf) { descarga([bf], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', nomArch('Seguimiento_fisico', f, '.xlsx')); });
+  }
+  window.addEventListener('beforeunload', function (ev) { if (sucio()) { ev.preventDefault(); ev.returnValue = ''; } });
+  return { abrir: abrirTab, sucio: sucio, total: total, suelta: function () { D.f = D.g = D.q = ''; D.j = null; D.clave = ''; base = ''; D.sec++; } };
 })();
 
 // ---------- Plan de gestión: intervenciones vinculadas con las acciones del PA 2 ----------
