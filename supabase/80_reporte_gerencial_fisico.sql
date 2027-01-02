@@ -24,11 +24,16 @@ begin
 
   with e as (select b.centro_costo cc, coalesce(nullif(b.aoi_codigo, ''), b.id_ao) k, min(b.orden) o from poi.ao b where b.periodo = per and (todo or b.centro_costo = v_cc) group by 1, 2),
   x as (select e.*, f.estado, f.total, f.sustento, f.medidas, case when f.estado in ('REMITIDO', 'SUBSANADO', 'VALIDADO') then f.nodos else poi.sm_nodos(per, e.cc, e.k) end nod,
-               (a.nodos -> 0 -> 'm' ->> (m - 2))::numeric ma, (a.total ->> 'a')::numeric ea
+               (a.nodos -> 0 -> 'm' ->> (m - 2))::numeric ma, (a.total ->> 'a')::numeric ea, ac.ms, ac.es
           from e left join poi.sm_ficha f on f.periodo = per and f.mes = m and f.cc = e.cc and f.aoi = e.k
-          left join poi.sm_ficha a on m > 1 and a.periodo = per and a.mes = m - 1 and a.cc = e.cc and a.aoi = e.k and a.estado = 'VALIDADO'),
+          left join poi.sm_ficha a on m > 1 and a.periodo = per and a.mes = m - 1 and a.cc = e.cc and a.aoi = e.k and a.estado = 'VALIDADO'
+          -- Acumulado al mes: solo si todos los meses están validados. Las metas que no se acumulan usan el mayor valor
+          left join lateral (select case when count(*) = m then case when coalesce((f.nodos -> 0 ->> 'acum')::boolean, true) then sum(g.me) else max(g.me) end end ms,
+                                    case when count(g.ej) = m then case when coalesce((f.nodos -> 0 ->> 'acum')::boolean, true) then sum(g.ej) else max(g.ej) end end es
+                               from (select (y.nodos -> 0 -> 'm' ->> (y.mes - 1))::numeric me, (y.total ->> 'a')::numeric ej from poi.sm_ficha y
+                                      where y.periodo = per and y.cc = e.cc and y.aoi = e.k and y.mes <= m and y.estado = 'VALIDADO') g) ac on f.estado = 'VALIDADO'),
   z as (select x.*, (nod -> 0 -> 'm' ->> (m - 1))::numeric meta, case when estado = 'VALIDADO' then (total ->> 'a')::numeric end eje from x)
-  select coalesce(jsonb_agg(jsonb_build_object('cc', cc, 'aoi', k, 'nom', nod -> 0 ->> 'nom', 'um', nod -> 0 ->> 'um', 'estado', estado, 'meta', meta, 'eje', eje, 'meta_ant', ma, 'eje_ant', ea)
+  select coalesce(jsonb_agg(jsonb_build_object('cc', cc, 'aoi', k, 'nom', nod -> 0 ->> 'nom', 'um', nod -> 0 ->> 'um', 'estado', estado, 'meta', meta, 'eje', eje, 'meta_ant', ma, 'eje_ant', ea, 'meta_ac', ms, 'eje_ac', es)
       || case when meta > 0 and eje < meta then jsonb_build_object('sustento', sustento, 'medidas', medidas) else '{}' end order by cc, o, k), '[]') into filas from z;
 
   with e as (select distinct b.centro_costo cc, coalesce(nullif(b.aoi_codigo, ''), b.id_ao) k from poi.ao b where b.periodo = per and (todo or b.centro_costo = v_cc)),

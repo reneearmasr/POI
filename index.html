@@ -832,6 +832,10 @@ table.pm-t{font-size:12.5px}
 .gr-ly{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:8px 0 4px}.gr-ly i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.gr-ly i.c{border-radius:2px}.gr-gw{overflow-x:auto}.gr-gw svg{display:block;width:100%;min-width:520px;max-width:900px}.gr-gw text{font-size:11.5px;fill:var(--mut)}.gr-g{stroke:var(--line);stroke-width:1}.gr-p{stroke:#fff;stroke-width:2}
 .gr-b span{white-space:nowrap}.gr-b{display:flex;align-items:center;gap:8px;justify-content:flex-end}.gr-b i{width:60px;height:7px;border-radius:5px;background:var(--line);overflow:hidden;flex:none}.gr-b b{display:block;height:100%;background:#1259C3}
 #tGer .gr-z td{vertical-align:top}#tGer .gr-z td.l{white-space:normal;min-width:110px;max-width:420px}#tGer .uo{display:block;max-width:none}#tGer #grU th,#tGer #grU td{min-width:0;white-space:normal}#tGer #grU .chip{white-space:nowrap}#tGer .gr-s{min-width:240px;overflow-wrap:anywhere;font-size:12.5px}
+.gr-t{font-size:15.5px;line-height:1.5;margin:0 0 12px;color:var(--ink)}.gr-k small.gr-v{display:block;font-weight:600;margin-top:2px}.gr-v.up{color:var(--ok)}.gr-v.dn{color:var(--bad)}.gr-d{margin-left:auto;display:flex;gap:8px}.gr-i{display:none}
+.gr-e{display:flex;gap:2px;height:14px;margin:8px 0 6px;border-radius:7px;overflow:hidden}.gr-e i{min-width:4px}.gr-e .ok,.gr-el i.ok{background:#17693F}.gr-e .rev,.gr-el i.rev{background:#D97706}.gr-e .obs,.gr-el i.obs{background:#B3261E}.gr-e .reg,#tGer .gr-el i.reg{background:#A9B5C4}#tGer .gr-el i{width:10px;height:10px;border:0;border-radius:2px;background-image:none}
+.gr-cc{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media print{@page{size:A4 landscape;margin:12mm}body.gr-imp{background:#fff}body.gr-imp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.gr-imp header,body.gr-imp #poiMenu,body.gr-imp .poi-menu-movil,body.gr-imp #tGer .pg-b,body.gr-imp #tGer .gr-u .inp,body.gr-imp #tGer details,body.gr-imp .bp-guia{display:none!important}body.gr-imp :is(#app,.poi-layout,#poiContenido){display:block!important;width:auto!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important}body.gr-imp #tGer .panel{border:0;box-shadow:none;padding:0}body.gr-imp .gr-i{display:block;font-weight:600;margin:0 0 10px}body.gr-imp #tGer .tw{overflow:visible}body.gr-imp #tGer :is(tr,svg,.gr-ks,.gr-e){break-inside:avoid}body.gr-imp #tGer h3{break-after:avoid}body.gr-imp .gr-cc{color:inherit;text-decoration:none}}
 @media(max-width:900px){.gr-ks{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.gr-ks{grid-template-columns:1fr}}
 /* Seguimiento físico mensual (SM1 y SM4) */
 #tSgm .pg-b .inp{margin-left:0}#tSgm .pg-b input.inp{width:220px;padding:6px 10px;font-size:12px}.sm-o{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--warnbg);border-radius:8px;padding:10px 12px;font-size:13px}
@@ -2623,6 +2627,7 @@ var GuiaPOI = (() => {
       r:'Resume el avance físico del mes con las fichas que UPO ya validó en Seguimiento físico.',
       p:[['Abre «Reporte Gerencial» y elige el mes.','nav button[data-t="ger"]'],
         ['Mira primero la cobertura: si es menor a 80 %, el cumplimiento todavía no se califica.','.gr-ks'],
+        ['Si ves toda la entidad, haz clic en un centro de costo para abrir solo su detalle.','#grU'],
         ['Revisa las actividades rezagadas, con su sustento y sus medidas.','.gr-z']],
       n:'OPP y las jefaturas ven toda la entidad; los demás, su centro de costo. El reporte no incluye ejecución financiera.', ir:['ger'], rel:['segfis']},
     contrib: {t:'prog', q:'¿Cómo lleno la ficha de contribución al Plan de Gestión y al PEI?', k:'mecanismo producto medio verificacion componente variable tipo indicador vinculo upo validar',
@@ -7058,7 +7063,7 @@ var POISm2 = (function () {
 var POIGer = (function () {
   var NM = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   var COB = 80; // cobertura mínima (%) para calificar el cumplimiento; también separa «En riesgo» de «Rezagado»
-  var D = { mes: '', todo: true, orden: 'rez', j: null, clave: '', err: '', sec: 0 };
+  var D = { mes: '', cc: '', orden: 'rez', j: null, clave: '', err: '', sec: 0 };
   var box = function () { return $('tGer'); };
   var hay = function () { return !!(S.data && S.data.ger); };
   var global = function () { return S.sesion.rol === 'OPP' || ['JEFE_OPP', 'JEFE_UPO', 'JEFE_UP'].indexOf(rolPoi().rol) >= 0; };
@@ -7068,9 +7073,9 @@ var POIGer = (function () {
   function calc(l, mes) {
     var med = l.filter(function (f) { return f.estado === 'VALIDADO' && f.meta > 0 && f.eje != null; }), rez = med.filter(function (f) { return f.eje < f.meta; });
     var c = function (es) { return l.filter(function (f) { return es.indexOf(f.estado || '') >= 0; }).length; };
-    rez.forEach(function (f) { f.pct = raz(f.eje, f.meta); f.per = mes > 1 && f.meta_ant > 0 && f.eje_ant != null && f.eje_ant < f.meta_ant; });
-    rez.sort(function (a, b) { return b.per - a.per || a.pct - b.pct || a.cc.localeCompare(b.cc); });
-    return { n: l.length, val: c(['VALIDADO']), med: med.length, cum: med.length - rez.length, rez: rez, per: rez.filter(function (f) { return f.per; }).length, dos: med.filter(function (f) { return mes > 1 && f.meta_ant > 0 && f.eje_ant != null; }).length,
+    rez.forEach(function (f) { f.pct = raz(f.eje, f.meta); f.comp = mes > 1 && f.eje_ac != null && f.eje_ac >= f.meta_ac; f.per = mes > 1 && f.meta_ant > 0 && f.eje_ant != null && f.eje_ant < f.meta_ant; });
+    rez.sort(function (a, b) { return a.comp - b.comp || b.per - a.per || a.pct - b.pct || a.cc.localeCompare(b.cc); });
+    return { n: l.length, val: c(['VALIDADO']), med: med.length, cum: med.length - rez.length, rez: rez, per: rez.filter(function (f) { return f.per; }).length, comp: rez.filter(function (f) { return f.comp; }).length, dos: med.filter(function (f) { return mes > 1 && f.meta_ant > 0 && f.eje_ant != null; }).length,
       reg: c(['', 'BORRADOR']), rev: c(['REMITIDO', 'SUBSANADO']), obs: c(['OBSERVADO', 'EN_CORRECCION']), cero: l.filter(function (f) { return !(f.meta > 0); }).length };
   }
   // Sin cobertura suficiente no se califica
@@ -7079,6 +7084,28 @@ var POIGer = (function () {
     return k == null || cob < COB ? ['neu', 'Sin base suficiente'] : k >= 100 ? ['ok', 'En meta'] : k >= COB ? ['warn', 'En riesgo'] : ['bad', 'Rezagado'];
   }
   var chip = function (c) { var l = lectura(c); return '<span class="chip ' + l[0] + '">' + l[1] + '</span>'; };
+  // Variación frente al mes anterior, en puntos porcentuales. El cumplimiento solo se compara si ambos meses tienen cobertura suficiente
+  function cambio(k) {
+    var s = D.j.serie, a = s[D.j.mes - 1], b = s[D.j.mes - 2]; if (!a || !b || !a.hubo || !b.hubo) return '';
+    var cob = function (x) { return raz(x.val, x.n); }, cum = function (x) { return cob(x) < COB ? null : raz(x.cum, x.med); }, f = k === 'cob' ? cob : cum, x = f(a), y = f(b); if (x == null || y == null) return '';
+    var d = Math.round((x - y) * 10) / 10, mes = NM[D.j.mes - 2].toLowerCase();
+    return '<small class="gr-v ' + (d > 0 ? 'up' : d < 0 ? 'dn' : '') + '">' + (d ? (d > 0 ? '▲ ' : '▼ ') + Math.abs(d).toLocaleString('es-PE') + (Math.abs(d) === 1 ? ' punto' : ' puntos') + ' frente a ' + mes : 'Igual que en ' + mes) + '</small>';
+  }
+  // Una frase para quien solo lee el inicio
+  function resumen(c) {
+    if (!c.med) return '';
+    var g = {}, t = 'En ' + NM[D.j.mes - 1].toLowerCase() + ', <b>' + c.cum + ' de ' + pl(c.med, 'actividad evaluada', 'actividades evaluadas') + '</b> ' + (c.cum === 1 ? 'cumplió' : 'cumplieron') + ' su meta.', n = c.rez.length;
+    if (n) t += ' ' + (n === 1 ? 'Queda 1 rezagada' : 'Quedan ' + n + ' rezagadas') + (c.comp ? ', de las cuales ' + c.comp + ' ya ' + (c.comp === 1 ? 'alcanzó' : 'alcanzaron') + ' su meta acumulada' : '') + '.';
+    c.rez.forEach(function (f) { g[f.cc] = (g[f.cc] || 0) + 1; });
+    var l = Object.keys(g).sort(function (a, b) { return g[b] - g[a] || a.localeCompare(b); });
+    if (D.j.ambito == null && l.length > 1) t += ' Más rezagos: ' + l.slice(0, 3).map(function (x) { return esc(x) + ' (' + g[x] + ')'; }).join(', ') + '.';
+    return '<p class="gr-t">' + t + '</p>';
+  }
+  function estados(c) {
+    var l = [['Validadas', c.val, 'ok', ''], ['Por revisar', c.rev, 'rev', 'UPO'], ['Por subsanar', c.obs, 'obs', 'la unidad'], ['Por registrar', c.reg, 'reg', 'la unidad']];
+    return '<h3>Estado de las fichas</h3><div class="gr-e" aria-hidden="true">' + l.filter(function (x) { return x[1]; }).map(function (x) { return '<i class="' + x[2] + '" style="flex:' + x[1] + '"></i>'; }).join('') + '</div><div class="gr-ly gr-el">' +
+      l.map(function (x) { return '<span><i class="' + x[2] + '"></i>' + x[0] + ': <b>' + x[1] + '</b>' + (x[3] && x[1] ? ' · atiende ' + x[3] : '') + '</span>'; }).join('') + '</div>';
+  }
   function kpi(t, v, n) { return '<div class="gr-k"><span>' + t + '</span><b>' + v + '</b><small>' + n + '</small></div>'; }
 
   function grafico(s) {
@@ -7107,12 +7134,13 @@ var POIGer = (function () {
     l.sort(function (a, b) { return D.orden === 'cob' ? raz(a.val, a.n) - raz(b.val, b.n) || nom(a, b) : D.orden === 'cc' ? nom(a, b) : b.rez.length - a.rez.length || (raz(a.cum, a.med) == null ? 101 : raz(a.cum, a.med)) - (raz(b.cum, b.med) == null ? 101 : raz(b.cum, b.med)) || nom(a, b); });
     return '<div class="tw"><table class="pnl"><thead><tr><th class="l">Centro de costo</th><th>Cobertura validada</th><th>Cumplimiento de metas</th><th>Rezagadas</th><th class="l">Lectura</th></tr></thead><tbody>' + l.map(function (c) {
       var k = raz(c.cum, c.med);
-      return '<tr><td class="l"><b>' + esc(c.cc) + '</b></td><td class="num">' + pct(raz(c.val, c.n)) + '<span class="uo">' + c.val + ' de ' + c.n + '</span></td><td class="num"><div class="gr-b"><i>' + (k == null ? '' : '<b style="width:' + k + '%"></b>') + '</i><span>' + pct(k) + '</span></div><span class="uo">' + (c.med ? c.cum + ' de ' + c.med : 'Sin evaluar') + '</span></td><td class="num">' + (c.med ? c.rez.length : '—') + '</td><td class="l">' + chip(c) + '</td></tr>';
+      return '<tr><td class="l"><button type="button" class="gr-cc" data-gr-cc="' + esc(c.cc) + '" title="Ver solo ' + esc(c.cc) + '">' + esc(c.cc) + '</button></td><td class="num">' + pct(raz(c.val, c.n)) + '<span class="uo">' + c.val + ' de ' + c.n + '</span></td><td class="num"><div class="gr-b"><i>' + (k == null ? '' : '<b style="width:' + k + '%"></b>') + '</i><span>' + pct(k) + '</span></div><span class="uo">' + (c.med ? c.cum + ' de ' + c.med : 'Sin evaluar') + '</span></td><td class="num">' + (c.med ? c.rez.length : '—') + '</td><td class="l">' + chip(c) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
   }
   function rezagos(l) {
-    return '<h3>Actividades rezagadas</h3>' + (l.length ? '<div class="tw"><table class="pnl gr-z"><thead><tr><th class="l">Actividad operativa</th><th>Meta</th><th>Validado</th><th>Avance</th><th class="l">Sustento y medidas (SM4)</th></tr></thead><tbody>' + l.map(function (f) {
-      return '<tr><td class="l">' + esc(f.nom) + '<span class="uo"><b>' + esc(f.cc) + '</b> · ' + esc(codAoi(f.aoi) + (f.um ? ' · ' + f.um : '')) + '</span>' + (f.per ? '<span class="chip warn">Dos meses seguidos</span>' : '') + '</td><td class="num">' + fmt2(f.meta) + '</td><td class="num">' + fmt2(f.eje) + '</td><td class="num">' + pct(f.pct) + '</td><td class="l gr-s"><b>Sustento:</b> ' + esc(f.sustento || 'No informado') + '<br><b>Medidas:</b> ' + esc(f.medidas || 'No informadas') + '</td></tr>';
+    var ac = D.j.mes > 1;
+    return '<h3>Actividades rezagadas</h3>' + (l.length ? '<div class="tw"><table class="pnl gr-z"><thead><tr><th class="l">Actividad operativa</th><th>Meta</th><th>Validado</th><th>Avance</th>' + (ac ? '<th title="Validado y meta de enero al mes elegido">Acumulado</th>' : '') + '<th class="l">Sustento y medidas (SM4)</th></tr></thead><tbody>' + l.map(function (f) {
+      return '<tr><td class="l">' + esc(f.nom) + '<span class="uo"><b>' + esc(f.cc) + '</b> · ' + esc(codAoi(f.aoi) + (f.um ? ' · ' + f.um : '')) + '</span>' + (f.comp ? '<span class="chip ok">Meta acumulada alcanzada</span>' : f.per ? '<span class="chip warn">Dos meses seguidos</span>' : '') + '</td><td class="num">' + fmt2(f.meta) + '</td><td class="num">' + fmt2(f.eje) + '</td><td class="num">' + pct(f.pct) + '</td>' + (ac ? '<td class="num">' + (f.eje_ac == null ? '—' : fmt2(f.eje_ac) + '<span class="uo">de ' + fmt2(f.meta_ac) + '</span>') + '</td>' : '') + '<td class="l gr-s"><b>Sustento:</b> ' + esc(f.sustento || 'No informado') + '<br><b>Medidas:</b> ' + esc(f.medidas || 'No informadas') + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="empty">No hay actividades validadas por debajo de su meta.</p>');
   }
   function cuerpo() {
@@ -7121,23 +7149,25 @@ var POIGer = (function () {
     if (j.registro === 'SIN_ABRIR') av.push('OPP todavía no abre el registro de ' + mes + '. Las cifras aparecerán cuando UPO valide las fichas.');
     else {
       if (j.registro === 'ABIERTO') av.push('El registro de ' + mes + ' sigue abierto: las cifras pueden cambiar.');
-      if (raz(c.val, c.n) < COB) av.push('La cobertura es menor a ' + COB + ' %: todavía no se califica el cumplimiento. Falta registrar ' + c.reg + ', revisar ' + c.rev + ' y subsanar ' + c.obs + '.');
+      if (raz(c.val, c.n) < COB) av.push('La cobertura es menor a ' + COB + ' %: todavía no se califica el cumplimiento.');
       if (c.per) av.push(pl(c.per, 'actividad lleva', 'actividades llevan') + ' dos meses seguidos por debajo de su meta.');
     }
     return (av.length ? '<ul class="avs gr-a">' + av.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
-      '<div class="gr-ks">' + kpi('Cumplimiento de metas', pct(raz(c.cum, c.med)), c.med ? c.cum + ' de ' + pl(c.med, 'actividad evaluada', 'actividades evaluadas') : 'Sin actividades con meta y avance validado') +
-      kpi('Actividades rezagadas', c.med ? c.rez.length : '—', 'Avance validado menor a la meta del mes') + kpi('Cobertura validada', pct(raz(c.val, c.n)), c.val + ' de ' + pl(c.n, 'actividad', 'actividades')) +
+      resumen(c) + '<div class="gr-ks">' + kpi('Cumplimiento de metas', pct(raz(c.cum, c.med)), (c.med ? c.cum + ' de ' + pl(c.med, 'actividad evaluada', 'actividades evaluadas') : 'Sin actividades con meta y avance validado') + cambio('cum')) +
+      kpi('Actividades rezagadas', c.med ? c.rez.length : '—', 'Avance validado menor a la meta del mes') + kpi('Cobertura validada', pct(raz(c.val, c.n)), c.val + ' de ' + pl(c.n, 'actividad', 'actividades') + cambio('cob')) +
       kpi('Rezago en dos meses seguidos', c.dos ? c.per : '—', j.mes === 1 ? 'Enero no tiene mes anterior' : c.dos ? 'De ' + pl(c.dos, 'actividad comparable', 'actividades comparables') : 'Sin dos meses validados para comparar') + '</div>' +
-      '<p class="hint">Lectura del mes: ' + chip(c) + ' Por registrar: ' + c.reg + ' · Por revisar: ' + c.rev + ' · Por subsanar: ' + c.obs + (c.cero ? ' · Sin meta este mes: ' + c.cero : '') + '</p>' +
+      '<p class="hint">Lectura del mes: ' + chip(c) + (c.cero ? ' ' + pl(c.cero, 'actividad no tiene', 'actividades no tienen') + ' meta este mes y no se evalúa' + (c.cero === 1 ? '' : 'n') + '.' : '') + '</p>' + estados(c) +
       grafico(j.serie) + (j.ambito == null ? '<div class="h-top gr-u"><h3>Por centro de costo</h3><select class="inp" id="grO" aria-label="Ordenar centros de costo"><option value="rez">Más rezagadas primero</option><option value="cob">Menor cobertura primero</option><option value="cc">Por nombre</option></select></div><div id="grU">' + unidades() + '</div>' : '') + rezagos(c.rez) +
-      '<p class="hint">Se evalúan las actividades con meta mayor que cero y avance validado por UPO. Lectura de referencia: «En meta», todas cumplen; «En riesgo», desde ' + COB + ' %; «Rezagado», menos de ' + COB + ' %. Consultado el ' + esc(j.leido) + '.</p>';
+      '<p class="hint">Se evalúan las actividades con meta mayor que cero y avance validado por UPO. Lectura de referencia: «En meta», todas cumplen; «En riesgo», desde ' + COB + ' %; «Rezagado», menos de ' + COB + ' %. El acumulado se muestra si todos los meses están validados. Consultado el ' + esc(j.leido) + '.</p>';
   }
-  function clave() { return [S.token, S.cc, YS[0], D.mes, global() && D.todo].join('|'); }
-  function abrir() { if (!hay()) return; if (!S.cc) D.todo = true; pedir(); }
+  function clave() { return [S.token, S.cc, YS[0], D.mes, global() && D.cc].join('|'); }
+  function abrir() { if (!hay()) return; if (ccs().indexOf(D.cc) < 0) D.cc = ''; pedir(); }
+  function ccs() { return (S.sesion.rol === 'OPP' ? S.data.centros : rolPoi().centros) || []; }
+  function ir(cc) { D.cc = cc; pedir(); box().scrollIntoView(); }
   function pedir() {
     var k = clave(), sec = ++D.sec; if (k !== D.clave) { D.j = null; D.clave = k; }
     D.err = ''; pintar();
-    api('reporteGerencial', { mes: D.mes, institucional: global() && D.todo }).catch(function () { return { ok: false, error: 'Sin conexión. Inténtalo de nuevo.' }; }).then(function (j) {
+    api('reporteGerencial', Object.assign({ mes: D.mes, institucional: global() && !D.cc }, global() && D.cc ? { cc: D.cc } : {})).catch(function () { return { ok: false, error: 'Sin conexión. Inténtalo de nuevo.' }; }).then(function (j) {
       if (sec !== D.sec) return;
       if (!j.ok) { D.err = j.error || 'No se pudo consultar.'; D.j = null; } else D.j = j;
       pintar();
@@ -7147,12 +7177,39 @@ var POIGer = (function () {
     var j = D.j, g = global();
     box().innerHTML = '<div class="panel"><h2>Reporte Gerencial</h2><p class="sub">Avance físico del POI ' + YS[0] + ': cumplimiento de metas, rezagos y cobertura, con lo validado por UPO.</p>' +
       '<div class="pg-b"><select class="inp" id="grM" aria-label="Mes"><option value="">Último mes abierto' + (j && !D.mes ? ' (' + NM[j.mes - 1].toLowerCase() + ')' : '') + '</option>' + NM.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + ' ' + YS[0] + '</option>'; }).join('') + '</select>' +
-      (g && S.cc ? '<select class="inp" id="grA" aria-label="Ámbito"><option value="1">Toda la entidad</option><option value="">' + esc(S.cc) + '</option></select>' : '<span class="chip neu">' + esc(g ? 'Toda la entidad' : S.cc || 'Sin centro de costo') + '</span>') + '</div>' +
+      (g ? '<select class="inp" id="grA" aria-label="Ámbito"><option value="">Toda la entidad</option>' + ccs().map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>' + (D.cc ? '<button type="button" class="btn sec sm" id="grT">← Toda la entidad</button>' : '') : '<span class="chip neu">' + esc(S.cc || 'Sin centro de costo') + '</span>') +
+      (j && j.filas.length ? '<span class="gr-d"><button type="button" class="btn sec sm" id="grX">Excel</button><button type="button" class="btn sec sm" id="grP">Imprimir o PDF</button></span>' : '') + '</div>' +
+      (j ? '<p class="gr-i">' + NM[j.mes - 1] + ' de ' + j.periodo + ' · ' + esc(j.ambito == null ? 'Toda la entidad' : j.ambito) + '</p>' : '') +
       '<div id="grC" aria-live="polite">' + (D.err ? '<p class="msg bad" role="alert">' + esc(D.err) + ' <button type="button" class="mini" id="grRe">Reintentar</button></p>' : j ? cuerpo() : '<p class="empty">Consultando…</p>') + '</div></div>';
     $('grM').value = D.mes; $('grM').onchange = function () { D.mes = this.value; pedir(); };
-    if ($('grA')) { $('grA').value = D.todo ? '1' : ''; $('grA').onchange = function () { D.todo = !!this.value; pedir(); }; }
+    if ($('grA')) { $('grA').value = D.cc; $('grA').onchange = function () { D.cc = this.value; pedir(); }; }
+    if ($('grT')) $('grT').onclick = function () { ir(''); };
+    if ($('grX')) { $('grX').onclick = excel; $('grP').onclick = imprime; }
+    liga();
     if ($('grRe')) $('grRe').onclick = pedir;
-    if ($('grO')) { $('grO').value = D.orden; $('grO').onchange = function () { D.orden = this.value; $('grU').innerHTML = unidades(); }; }
+    if ($('grO')) { $('grO').value = D.orden; $('grO').onchange = function () { D.orden = this.value; $('grU').innerHTML = unidades(); liga(); }; }
+  }
+  function liga() { box().querySelectorAll('[data-gr-cc]').forEach(function (b) { b.onclick = function () { ir(b.dataset.grCc); }; }); }
+  function imprime() {
+    var b = document.body, fin = function () { b.classList.remove('gr-imp'); window.removeEventListener('afterprint', fin); };
+    b.classList.add('gr-imp'); window.addEventListener('afterprint', fin); window.print();
+  }
+  function excel() {
+    var j = D.j, mes = NM[j.mes - 1], g = {}, de = { '': 'Sin registro', BORRADOR: 'Borrador', REMITIDO: 'Por revisar', SUBSANADO: 'Por revisar (subsanado)', OBSERVADO: 'Observado', EN_CORRECCION: 'En corrección', VALIDADO: 'Validado' };
+    var d1 = function (v) { return v == null ? '' : Math.round(v * 10) / 10; }, v = function (x) { return x == null ? '' : Number(x); };
+    j.filas.forEach(function (f) { (g[f.cc] = g[f.cc] || []).push(f); });
+    var fila = function (n, l) { var c = calc(l, j.mes); return [n, c.n, c.val, d1(raz(c.val, c.n)), c.med, c.cum, c.med ? c.rez.length : '', d1(raz(c.cum, c.med)), c.reg, c.rev, c.obs, lectura(c)[1]]; };
+    var cab = ['Reporte Gerencial · avance físico del POI ' + j.periodo + ' · ' + mes + (j.registro === 'ABIERTO' ? ' (registro abierto)' : '') + ' · consultado el ' + j.leido];
+    var A = [cab, [], ['Centro de costo', 'Actividades', 'Validadas', 'Cobertura %', 'Evaluadas', 'Cumplen su meta', 'Rezagadas', 'Cumplimiento %', 'Por registrar', 'Por revisar', 'Por subsanar', 'Lectura']].concat(Object.keys(g).sort().map(function (k) { return fila(k, g[k]); }), j.ambito == null ? [fila('Toda la entidad', j.filas)] : []);
+    var B = [['Centro de costo', 'Actividad operativa', 'Nombre', 'Unidad de medida', 'Estado de la ficha', 'Meta del mes', 'Validado', 'Avance %', 'Meta acumulada', 'Validado acumulado', 'Sustento', 'Medidas']].concat(j.filas.map(function (f) {
+      return [f.cc, codAoi(f.aoi), f.nom, f.um, de[f.estado || ''], v(f.meta), v(f.eje), f.eje == null ? '' : d1(raz(f.eje, f.meta)), v(f.meta_ac), v(f.eje_ac), f.sustento || '', f.medidas || ''];
+    }));
+    cargarXlsx(function () {
+      var wb = XLSX.utils.book_new(), a = XLSX.utils.aoa_to_sheet(A), b = XLSX.utils.aoa_to_sheet(B), w = function (l) { return l.map(function (x) { return { wch: x }; }); };
+      a['!cols'] = w([18, 12, 11, 12, 11, 16, 11, 15, 13, 12, 13, 20]); b['!cols'] = w([16, 18, 50, 18, 22, 13, 11, 11, 15, 18, 50, 50]); b['!autofilter'] = { ref: 'A1:L' + B.length };
+      XLSX.utils.book_append_sheet(wb, a, 'Resumen'); XLSX.utils.book_append_sheet(wb, b, 'Actividades');
+      XLSX.writeFile(wb, 'Reporte_Gerencial_POI_' + j.periodo + '-' + ('0' + j.mes).slice(-2) + (j.ambito == null ? '' : '_' + j.ambito) + '.xlsx');
+    });
   }
   // El menú aparece solo si la base ya tiene el reporte
   function inicia() {
