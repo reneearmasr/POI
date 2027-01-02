@@ -89,6 +89,7 @@ var BotPOI = (() => {
   function seguimiento() {
     const box = $('tSgm'), q = s => uno(s, box), vis = k => !!visto['sm' + k], ya = k => () => { visto['sm' + k] = 1; };
     if (box.classList.contains('hidden')) return {id: 'sm-ir', x: uno('nav button[data-t="sgm"]') || uno('#bMenuModulos'), t: 'Entra a <b>Seguimiento físico</b>. Está en el menú.', hacer: ['Llévame', () => irTab('sgm')]};
+    if (typeof POISm2 !== 'undefined' && POISm2.activa()) return {id: 'sm-sm2', x: q('[data-sm-v=""]') || q('#s2Vol'), t: 'Estás en <b>Reprogramación</b>. Para registrar el avance, vuelve a la lista y presiona <b>Avance del mes</b>.'};
     const {mes, err, j, ficha: f} = POISeg.estado();
     if (err) return {id: 'sm-err', x: q('#smRe'), t: 'No se pudieron traer las fichas. Presiona <b>Reintentar</b>.'};
     if (!j || trayendo()) return {id: 'sm-esp', t: 'Estoy trayendo las fichas…'};

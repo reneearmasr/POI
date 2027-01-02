@@ -821,6 +821,11 @@ table.pm-t{font-size:12.5px}
 @media(prefers-reduced-motion:no-preference){.gp-luz{animation:gpluz 1.4s ease-in-out 3}@keyframes gpluz{50%{outline-offset:8px}}}
 @media(max-width:600px){.gp-pasos{right:12px;bottom:12px}}
 @media print{.gp-pasos{display:none}}
+/* Reprogramación física (SM2) */
+.sm-v{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+#tSgm .s2-m{font-size:11.5px}#tSgm .s2-m td,#tSgm .s2-m th{padding:5px 4px}#tSgm .s2-m td.l{min-width:190px;max-width:280px}.s2-m td input.mi{width:50px;padding:3px;font-size:11.5px}.s2-m input.mal{border-color:var(--bad)}
+.s2-m td s{display:block;color:var(--ink2);font-size:10.5px;font-weight:400}#tSgm .s2-m td.s2-c{background:var(--warnbg)}#tSgm .s2-m tr>:first-child{position:sticky;left:0;z-index:1}#tSgm .s2-m tbody tr>:first-child{background:#fff}
+#tSgm .s2-m .uo{display:block;font-weight:400}#tSgm .s2-m tr.n0 td:first-child,#tSgm .s2-m tr.n0 td:not(.s2-c),#tSgm .s2-m tr.n1 td:first-child,#tSgm .s2-m tr.n1 td:not(.s2-c){background:var(--acc2);font-weight:600}#tSgm .s2-m tr.n2 td:first-child{padding-left:14px}#tSgm .s2-m tr.n3 td:first-child{padding-left:26px}
 /* Seguimiento físico mensual (SM1 y SM4) */
 #tSgm .pg-b .inp{margin-left:0}#tSgm .pg-b input.inp{width:220px;padding:6px 10px;font-size:12px}.sm-o{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--warnbg);border-radius:8px;padding:10px 12px;font-size:13px}
 .sm-f h3{margin:18px 0 8px}#tSgm table.pnl td{vertical-align:top;cursor:default}#tSgm table.pnl td.l{white-space:normal;max-width:520px}#tSgm .sm-s .l{min-width:90px}#tSgm .sm-n .l+.l{min-width:100px}
@@ -1161,7 +1166,7 @@ $('fLogin').addEventListener('submit', function (ev) {
 $('bOut').onclick = function () { if (notaSucia() && !confirm('Tienes una nota de modificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; if (certSucia() && !confirm('Tienes una solicitud de certificación con cambios sin guardar. Si sales, se perderán. ¿Salir?')) return; if (POISeg.sucio() && !confirm('Tienes cambios sin guardar en la ficha de seguimiento. ¿Descartarlos?')) return; salir(''); };
 $('selCc').onchange = function () { if (POISeg.sucio() && !confirm('Tienes cambios sin guardar en la ficha de seguimiento. ¿Descartarlos?')) { this.value = S.cc; return; } POISeg.suelta(); S.cc = this.value; cargar(); };
 $('selPer').onchange = function () { if (POISeg.sucio() && !confirm('Tienes cambios sin guardar en la ficha de seguimiento. ¿Descartarlos?')) { this.value = S.per; return; } POISeg.suelta(); S.per = +this.value; S.anio = {}; cargar(); };
-var HACC = { crearActividad: 'Creó una actividad operativa', crearMeta: 'Creó una meta', codigoAOI: 'Asignó un código AOI', confirmarSecFunc: 'Confirmó un sec_func', eliminarNueva: 'Eliminó una actividad o meta nueva', guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación', contribucion: 'Actualizó una ficha de contribución', seguimientoFisico: 'Seguimiento físico' };
+var HACC = { crearActividad: 'Creó una actividad operativa', crearMeta: 'Creó una meta', codigoAOI: 'Asignó un código AOI', confirmarSecFunc: 'Confirmó un sec_func', eliminarNueva: 'Eliminó una actividad o meta nueva', guardarAO: 'Guardó la programación', enviarNMP: 'Envió una solicitud NMP', resolverNMP: 'Resolvió una NMP', cerrarVersion: 'Cerró una versión', nuevoPeriodo: 'Abrió un nuevo periodo', cambiarClave: 'Cambió su contraseña', restablecerClave: 'Restableció una contraseña', directo: 'Carga directa en la base de datos', cargarAPM: 'Cargó la APM del MEF', cargarCMN: 'Cargó el CMN', guardarAOI: 'Guardó la ficha PA 1 de una AOI', enviarCert: 'Envió una solicitud de certificación', resolverCert: 'Resolvió una certificación', contribucion: 'Actualizó una ficha de contribución', seguimientoFisico: 'Seguimiento físico', reprogramacionFisica: 'Reprogramación física' };
 var HCOLS = ['Fecha', 'Usuario', 'Acción', 'Origen', 'Centro de costo', 'Actividad', 'Sección', 'Registro', 'Descripción', 'Operación', 'Dato', 'Antes', 'Después'];
 S.hl = []; S.hOpen = {};
 function hFiltros() { return { usuario: $('hU').value, desde: $('hD').value, hasta: $('hH').value, q: $('hQ').value.trim() }; }
@@ -2496,6 +2501,14 @@ var GuiaPOI = (() => {
         ['Presiona «Eliminar actividad». Si la actividad tiene varias metas nuevas, también verás «Eliminar meta» dentro de cada meta.','.bDelN'],
         ['Lee el aviso y confirma.','']],
       n:'Se borran también sus tareas y recursos, y no se puede deshacer. Tu área puede hacerlo mientras el registro esté abierto y Presupuesto no haya confirmado el sec_func.', ir:['prog'], rel:['noelimina','actividad']},
+    repfis: {t:'prog', q:'¿Cómo reprogramo una meta física?', k:'reprogramacion fisica sm2 cambiar meta mensual calendario mover mes conformidad upo',
+      r:'En Seguimiento físico, pestaña «Reprogramación», tu unidad propone las nuevas metas del 20 al 25 de cada mes.',
+      p:[['Abre «Seguimiento físico» y presiona «Reprogramación».','nav button[data-t="sgm"]'],
+        ['Presiona «Reprogramar» en la actividad.','[data-s2-a]'],
+        ['Escribe la nueva meta en los meses que cambian.','[data-s2-i]'],
+        ['Escribe el sustento.','#s2Sus'],
+        ['Presiona «Enviar a UPO».','#s2Env']],
+      n:'UPO da conformidad y OPP aplica las metas al PA 2. Hasta entonces, la programación no cambia. Si también cambian montos, usa la nota de modificación.', ir:['sgm'], rel:['segfis']},
     segfis: {t:'prog', q:'¿Cómo registro el avance físico del mes?', k:'seguimiento fisico sm1 sm4 ejecucion avance evidencia pdf sustento enviar upo mensual',
       r:'En Seguimiento físico, tu unidad registra la ejecución de cada actividad y la envía a UPO para que la valide.',
       p:[['Abre «Seguimiento físico» y elige el mes. OPP abre el registro de cada mes.','nav button[data-t="sgm"]'],
@@ -2988,7 +3001,7 @@ function pintarInicioPoi() {
     ['01','20–25 de cada mes','SM2','Reprogramación física',
       'La unidad orgánica propone ajustes y Planeamiento revisa, observa o valida la solicitud.',
       'Programación física actualizada','La solicitud no modifica por sí sola la programación vigente.',
-      'Abrir notas de modificación','nmp'],
+      S.data.sm2 ? 'Abrir reprogramación' : 'Abrir notas de modificación', S.data.sm2 ? 'sgm2' : 'nmp'],
     ['02','1–10 del mes siguiente','SM1 · SM3 · SM4','Seguimiento mensual',
       'Presupuesto entrega la base financiera al cierre. La unidad orgánica reporta y Planeamiento revisa, valida y consolida.',
       'Seguimiento mensual consolidado','Avances, desviaciones y resultados del mes.',
@@ -3030,8 +3043,9 @@ function pintarInicioPoi() {
   root.querySelectorAll('[data-inicio-ir]').forEach(function (b) {
     b.onclick = function () {
       if (b.dataset.inicioIr === 'nmp') document.querySelector('[data-s="sNmp"]').click();
-      irTab(b.dataset.inicioIr);
-      var nav = document.querySelector('nav [data-t="' + b.dataset.inicioIr + '"]');
+      var t = b.dataset.inicioIr; if (t === 'sgm2') { POISm2.poner(); t = 'sgm'; }
+      irTab(t);
+      var nav = document.querySelector('nav [data-t="' + t + '"]');
       if (nav) nav.focus();
     };
   });
@@ -6739,6 +6753,183 @@ var POIContrib = (function () {
   return { hay: function () { return !!datos(); }, de: de, boton: boton, peiCaja: peiCaja, cumple: cumple, estado: estado };
 })();
 
+// ---------- Reprogramación física: SM2 (77_reprogramacion_fisica.sql) ----------
+// La unidad propone metas del 20 al 25; UPO da conformidad y OPP las aplica al PA 2. No cambia montos.
+var POISm2 = (function () {
+  var EST = { EN_REVISION: ['warn', 'Por revisar'], OBSERVADA: ['bad', 'Observada'], CONFORME: ['info', 'Conforme, por aplicar'], APLICADA: ['ok', 'Aplicada al PA 2'], RETIRADA: ['neu', 'Retirada'] };
+  var EV = { enviar: 'Envió a UPO', observar: 'Observó', conformar: 'Dio conformidad', aplicar: 'Aplicó al PA 2', retirar: 'Retiró' };
+  var D = { on: false, j: null, clave: '', err: '', f: 0, a: '', msg: '', sec: 0 }, base = '', cam = {};
+  var box = function () { return $('tSgm'); }, qs = function (s) { return Array.from(box().querySelectorAll(s)); };
+  var hay = function () { return !!(S.data && S.data.sm2); }, chip = function (e) { return '<span class="chip ' + EST[e][0] + '">' + EST[e][1] + '</span>'; };
+  var num = function (f) { return 'SM2-' + YS[0] + '-' + String(f).padStart(4, '0'); }, dia = function (d) { return d ? d.split('-').reverse().join('/') : ''; };
+  var tramite = function (e) { return e === 'EN_REVISION' || e === 'OBSERVADA' || e === 'CONFORME'; };
+  var anual = function (m, acum) { return acum ? r2(m.reduce(function (s, v) { return s + v; }, 0)) : Math.max.apply(null, m); };
+  var clave = function () { return [S.sesion && S.sesion.usuario, S.cc, YS[0]].join('|'); };
+  // Pestañas internas, comunes a SM1 y SM2
+  function pestanas() {
+    if (!hay()) return '';
+    return '<div class="sm-v">' + [['', 'Avance del mes'], ['1', 'Reprogramación']].map(function (x) { var on = !!x[0] === D.on; return '<button type="button" class="btn sm' + (on ? '' : ' sec') + '" data-sm-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  }
+  function ligaPestanas() { qs('[data-sm-v]').forEach(function (b) { b.onclick = function () { if (!!b.dataset.smV === D.on) return; D.on = !!b.dataset.smV; D.sec++; POISeg.abrir(); }; }); }
+  // Metas de cada nivel con los cambios propuestos. Los niveles superiores se suman como en el PA 2
+  function calcula(nodos, c) {
+    var o = {};
+    nodos.slice().sort(function (a, b) { return b.n - a.n; }).forEach(function (z) {
+      var h = z.t === 'd' ? [] : nodos.filter(function (x) { return x.p === z.k && (z.t === 's' || x.rep); });
+      o[z.k] = z.m.map(function (v, i) {
+        if (z.t === 'd') { var x = c[z.k + '|' + (i + 1)]; return x == null ? v : x; }
+        return h.some(function (y) { return o[y.k][i] !== y.m[i]; }) ? r2(h.reduce(function (s, y) { return s + o[y.k][i]; }, 0)) : v;
+      });
+    });
+    return o;
+  }
+  var mapa = function (l) { var o = {}; l.forEach(function (c) { o[c.k + '|' + c.mes] = c.meta; }); return o; };
+  function abrir() { if (!hay()) { D.on = false; return false; } if ((D.a || D.f) && sucio() && D.clave === clave()) return true; pedir(); return true; }
+  function pedir() {
+    var k = clave(), sec = ++D.sec, m = D.msg; if (k !== D.clave) { D.j = null; D.clave = k; if (!D.va) D.f = 0; D.a = ''; } D.va = 0;
+    D.err = ''; base = ''; pintar();
+    enviar({ op: 'ver' }).then(function (j) { if (sec !== D.sec) return; if (!j.ok) D.err = j.error || 'No se pudo consultar.'; else D.j = j; D.msg = m; pintar(); });
+  }
+  function enviar(b) { return api('reprogramacionFisica', b).catch(function () { return { ok: false, error: 'Sin conexión: no se confirmó el cambio. Inténtalo de nuevo.' }; }); }
+  function ventana() {
+    var v = D.j && D.j.ventana; if (!v) return '';
+    return '<p class="hint" id="s2Aviso">' + (v.abierta ? 'Envío abierto hasta el 25 de ' + 'enero,febrero,marzo,abril,mayo,junio,julio,agosto,setiembre,octubre,noviembre,diciembre'.split(',')[v.desde - 1] + '.' : 'Las solicitudes se envían del 20 al 25 de cada mes.' + (v.proxima ? ' Próxima apertura: ' + dia(v.proxima) + '.' : '')) + '</p>';
+  }
+  function pintar() {
+    var j = D.j, f = j && j.folios && j.folios.find(function (x) { return x.folio === D.f; }), a = j && j.actividades && j.actividades.find(function (x) { return x.aoi === D.a; });
+    if (a && (!f || f.reenviar)) return editor(a, f);
+    if (f) return solicitud(f);
+    if (j) D.f = 0; D.a = '';
+    box().innerHTML = '<div class="panel"><div class="h-top"><div><h2>Reprogramación física</h2><p class="sub">Cambios de las metas físicas mensuales (SM2). Si también cambian montos, usa la nota de modificación.</p></div></div>' + pestanas() + ventana() +
+      (D.err ? '<p class="msg bad" role="alert">' + esc(D.err) + ' <button type="button" class="mini" id="s2Re">Reintentar</button></p>' : !j ? '<p class="empty">Consultando…</p>' : j.todas ? tabla(j.todas, 1) : actividades(j) + '<h3>Solicitudes</h3>' + tabla(j.folios)) + '<p class="msg ok" id="s2Msg" role="status">' + esc(D.msg) + '</p></div>';
+    D.msg = ''; ligaPestanas(); if ($('s2Re')) $('s2Re').onclick = pedir;
+    qs('[data-s2-a]').forEach(function (b) { b.onclick = function () { D.a = b.dataset.s2A; D.f = 0; pintar(); window.scrollTo(0, 0); }; });
+    qs('[data-s2-f]').forEach(function (b) { b.onclick = function () { D.f = +b.dataset.s2F; D.a = ''; if (b.dataset.s2Cc) { D.va = 1; $('selCc').value = S.cc = b.dataset.s2Cc; cargar(); } else { pintar(); window.scrollTo(0, 0); } }; });
+  }
+  function actividades(j) {
+    var v = j.ventana; if (!j.actividades.length) return '<p class="empty">No hay actividades en este centro de costo.</p>';
+    return '<div class="tw"><table class="pnl sm-l"><thead><tr><th class="l">Actividad operativa</th><th>Meta ' + YS[0] + '</th><th></th></tr></thead><tbody>' + j.actividades.map(function (a) {
+      var z = a.nodos[0];
+      return '<tr><td class="l">' + esc(z.nom) + '<span class="uo">' + esc(a.aoi + ' · ' + z.um) + '</span></td><td class="num">' + fmt2(anual(z.m, z.acum)) + '</td><td>' + (a.tramite ? '<button type="button" class="mini" data-s2-f="' + a.tramite + '">Ver ' + num(a.tramite) + '</button>' : v.enviar ? '<button type="button" class="mini" data-s2-a="' + esc(a.aoi) + '"' + (!a.nodos.some(function (n) { return n.t === 'd'; }) ? ' disabled title="No tiene tareas con meta en el PA 2"' : v.abierta ? '' : ' disabled title="Se envía del 20 al 25 de cada mes"') + '>Reprogramar</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  function tabla(l, todas) {
+    if (!l.length) return '<p class="empty">No hay solicitudes de reprogramación.</p>';
+    return '<div class="tw"><table class="pnl sm-l"><thead><tr><th class="l">Solicitud</th>' + (todas ? '<th class="l">Centro de costo</th>' : '') + '<th class="l">Actividad operativa</th><th>Metas cambiadas</th><th class="l">Estado</th><th></th></tr></thead><tbody>' + l.map(function (f) {
+      return '<tr><td class="l"><b>' + num(f.folio) + '</b><span class="uo">' + esc(f.f) + '</span></td>' + (todas ? '<td class="l">' + esc(f.cc) + '</td>' : '') + '<td class="l">' + esc(f.nom || f.nodos[0].nom) + '<span class="uo">' + esc(f.aoi) + '</span></td><td class="num">' + (f.n || f.cambios.length) + '</td><td class="l">' + chip(f.estado) + '</td><td><button type="button" class="mini" data-s2-f="' + f.folio + '"' + (todas ? ' data-s2-cc="' + esc(f.cc) + '"' : '') + '>Ver</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  var celda = function (v, a) { return v === a ? fmt2(v) : '<b>' + fmt2(v) + '</b><s>' + fmt2(a) + '</s>'; };
+  // Matriz de niveles por mes. Con «ed» se escriben las metas; sin él, es consulta
+  function matriz(nodos, c, ed) {
+    var m = calcula(nodos, c);
+    return '<div class="tw"><table class="pnl s2-m"><thead><tr><th class="l">Nivel</th>' + MES.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' + nodos.map(function (z) {
+      return '<tr class="n' + z.n + '"><td class="l"><span class="mono">' + esc(z.cod) + '</span> ' + esc(z.nom) + '<span class="uo">' + esc(z.um) + (z.n && !z.rep ? ' · No contribuye' : '') + (z.acum ? '' : ' · No acumulable') + '</span></td>' + z.m.map(function (v, i) {
+        var k = z.k + '|' + (i + 1), x = m[z.k][i], abre = ed && z.t === 'd' && i + 1 >= ed.desde && ed.fijos.indexOf(i + 1) < 0;
+        return '<td class="num' + (x !== v ? ' s2-c' : '') + '" data-s2-k="' + esc(k) + '">' + (abre ? '<input class="mi" inputmode="decimal" data-s2-i="' + esc(k) + '" value="' + x + '" title="Meta vigente: ' + fmt2(v) + '" aria-label="' + esc(z.cod) + ', ' + MES[i] + '">' : celda(x, v)) + '</td>';
+      }).join('') + '<td class="num" data-s2-t="' + esc(z.k) + '">' + celda(anual(m[z.k], z.acum), anual(z.m, z.acum)) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  function cabeza(t, sub) { return '<div class="panel sm-f"><div class="h-top"><div><h2>' + esc(t) + '</h2><p class="sub">' + sub + '</p></div><button type="button" class="btn sec sm" id="s2Vol">Volver</button></div>'; }
+  function volver(f) { $('s2Vol').onclick = function () { if (sucio() && !confirm('Tienes cambios sin enviar en la reprogramación. ¿Descartarlos?')) return; D.a = ''; D.f = 0; base = ''; if (f) D.f = f; pintar(); }; }
+  function foto() { return JSON.stringify(qs('textarea, [data-s2-i], #s2Ref').map(function (e) { return e.value; })); }
+  function sucio() { return !!(D.on && base && $('s2Vol') && foto() !== base); }
+  function decir(t, c, e) { var m = $('s2Msg'); m.className = 'msg ' + (c || ''); m.textContent = t; if (e) e.focus(); }
+  function editor(a, f) {
+    var z = a.nodos[0], v = D.j.ventana, mal = null; cam = {};
+    var ini = f ? mapa(f.cambios) : {}, per = a.nodos.reduce(function (o, n) { if (n.t === 'd') n.m.forEach(function (_, i) { if (i + 1 >= v.desde && a.fijos.indexOf(i + 1) < 0) o[n.k + '|' + (i + 1)] = 1; }); return o; }, {});
+    Object.keys(ini).forEach(function (k) { if (per[k]) cam[k] = ini[k]; });
+    var fuera = Object.keys(ini).filter(function (k) { return !per[k]; }).length;
+    box().innerHTML = cabeza(z.nom, esc(a.aoi + ' · ' + S.cc + ' · ' + z.um) + (f ? ' · ' + num(f.folio) + ' ' + chip(f.estado) : '')) + ventana() +
+      (f ? '<p class="sm-o"><b>Observación de UPO:</b> ' + esc(f.observacion) + '</p>' : '') + (fuera ? '<p class="sm-o">' + fuera + ' metas de la solicitud ya no se pueden cambiar y se retiraron de la propuesta.</p>' : '') +
+      '<p class="hint">Escribe la nueva meta solo en los meses que cambian. Los niveles sin casilla se calculan solos.' + (a.fijos.length ? ' Con ficha de avance enviada: ' + a.fijos.map(function (i) { return MES[i - 1]; }).join(', ') + '.' : '') + '</p>' + matriz(a.nodos, cam, { desde: v.desde, fijos: a.fijos }) +
+      '<div class="ctr-f"><div class="ctr-h"><label for="s2Sus">Sustento de la reprogramación</label></div><textarea class="inp" id="s2Sus" rows="3" maxlength="2500">' + esc(f ? f.sustento : '') + '</textarea></div>' +
+      '<div class="acts"><button type="button" class="btn sm" id="s2Env">Enviar a UPO</button><button type="button" class="btn sec sm" id="s2Xls">Descargar Excel</button><span class="hint" id="s2N"></span></div><p class="msg" id="s2Msg" role="status"></p></div>';
+    function lee() {
+      cam = {}; mal = null;
+      qs('[data-s2-i]').forEach(function (e) {
+        var t = e.value.trim().replace(',', '.'), ok = /^\d{1,9}(\.\d{1,2})?$/.test(t), k = e.dataset.s2I, p = k.lastIndexOf('|'), nd = a.nodos.find(function (x) { return x.k === k.slice(0, p); }), v0 = nd.m[+k.slice(p + 1) - 1];
+        e.classList.toggle('mal', !ok); e.parentNode.classList.toggle('s2-c', ok && +t !== v0); if (!ok) mal = mal || e; else if (+t !== v0) cam[k] = +t;
+      });
+      var m = calcula(a.nodos, cam), c = Object.keys(cam).length;
+      a.nodos.forEach(function (x) {
+        x.m.forEach(function (v0, i) { var d = celdas[x.k + '|' + (i + 1)]; if (d && !d.firstElementChild?.matches('input')) { d.innerHTML = celda(m[x.k][i], v0); d.classList.toggle('s2-c', m[x.k][i] !== v0); } });
+        tot[x.k].innerHTML = celda(anual(m[x.k], x.acum), anual(x.m, x.acum));
+      });
+      $('s2N').textContent = c ? c + (c === 1 ? ' meta cambiada' : ' metas cambiadas') : 'Sin cambios';
+    }
+    var celdas = {}, tot = {}; qs('[data-s2-k]').forEach(function (e) { celdas[e.dataset.s2K] = e; }); qs('[data-s2-t]').forEach(function (e) { tot[e.dataset.s2T] = e; });
+    lee(); base = foto(); qs('[data-s2-i]').forEach(function (e) { e.oninput = lee; });
+    volver(f && f.folio);
+    $('s2Xls').onclick = function () { baja(this, a.nodos, cam, $('s2Sus').value.trim(), f ? num(f.folio) : 'Propuesta', f ? EST[f.estado][1] : 'Sin enviar', a.aoi); };
+    $('s2Env').onclick = function () {
+      lee(); var s = $('s2Sus').value.trim(), l = Object.keys(cam);
+      if (mal) return decir('La meta debe ser cero o un número positivo, con hasta dos decimales.', 'bad', mal);
+      if (!l.length) return decir('Cambia al menos una meta.', 'bad');
+      if (s.length < 20) return decir('Escribe el sustento (mínimo 20 caracteres).', 'bad', $('s2Sus'));
+      var x = calcula(a.nodos, cam)[z.k], t0 = anual(z.m, z.acum), t1 = anual(x, z.acum);
+      if (!confirm('¿Enviar la reprogramación a UPO? ' + (t0 === t1 ? 'La meta anual de la actividad se mantiene en ' + fmt2(t0) + '.' : 'La meta anual de la actividad pasaría de ' + fmt2(t0) + ' a ' + fmt2(t1) + '.'))) return;
+      graba({ op: 'enviar', aoi: a.aoi, folio: f ? f.folio : '', version: f ? f.version : '', sustento: s, cambios: l.map(function (k) { var p = k.lastIndexOf('|'), i = +k.slice(p + 1); return { k: k.slice(0, p), mes: i, base: a.nodos.find(function (n) { return n.k === k.slice(0, p); }).m[i - 1], meta: cam[k] }; }) }, 'enviada a UPO.');
+    };
+  }
+  function solicitud(f) {
+    var z = f.nodos[0], c = mapa(f.cambios), v = D.j.ventana, rev = f.conformar || f.observar;
+    box().innerHTML = cabeza(num(f.folio), esc(z.nom + ' · ' + f.aoi + ' · ' + S.cc) + ' ' + chip(f.estado)) + (f.reenviar ? ventana() : '') +
+      (f.estado === 'OBSERVADA' ? '<p class="sm-o"><b>Observación de UPO:</b> ' + esc(f.observacion) + '</p>' : '') + '<p class="hint">Las metas cambiadas muestran la propuesta y, tachada, la meta que estaba en el PA 2 al enviarla.</p>' + matriz(f.nodos, c) +
+      '<div class="ctr-f"><div class="ctr-h"><b>Sustento de la reprogramación</b></div><p class="ctr-x">' + esc(f.sustento) + '</p></div>' + (f.referencia ? '<div class="ctr-f"><div class="ctr-h"><b>Documento de aprobación</b></div><p class="ctr-x">' + esc(f.referencia) + '</p></div>' : '') +
+      (f.aplicar ? '<div class="ctr-f"><div class="ctr-h"><label for="s2Ref">Documento de aprobación</label></div><input class="inp" id="s2Ref" maxlength="300" placeholder="Por ejemplo, el número del informe o memorando"></div>' : '') +
+      (f.observar ? '<div class="ctr-f"><div class="ctr-h"><label for="s2Obs">Observación para la unidad</label></div><textarea class="inp" id="s2Obs" rows="2" maxlength="1000"></textarea></div>' : '') +
+      '<div class="acts">' + (f.reenviar ? '<button type="button" class="btn sm" id="s2Cor"' + (v.abierta ? '' : ' disabled title="Se envía del 20 al 25 de cada mes"') + '>Corregir y enviar</button>' : '') + (f.conformar ? '<button type="button" class="btn sm" data-s2-op="conformar">Dar conformidad</button>' : '') + (f.aplicar ? '<button type="button" class="btn sm" data-s2-op="aplicar">Aplicar al PA 2</button>' : '') +
+      (f.observar ? '<button type="button" class="btn sec sm" data-s2-op="observar">Observar y devolver</button>' : '') + (f.retirar ? '<button type="button" class="btn sec sm" data-s2-op="retirar">Retirar solicitud</button>' : '') + '<button type="button" class="btn sec sm" id="s2Xls">Descargar Excel</button></div><p class="msg ok" id="s2Msg" role="status">' + esc(D.msg) + '</p>' +
+      '<details class="sm-h"><summary>Movimientos de la solicitud</summary><ul>' + (f.hist || []).map(function (h) { return '<li><b>' + (EV[h.e] || 'Actualizó') + '</b> · ' + esc(h.u) + ' · ' + esc(h.f) + (h.m ? '<br>' + esc(h.m) : '') + '</li>'; }).join('') + '</ul></details></div>';
+    D.msg = ''; base = foto(); volver();
+    if ($('s2Cor')) $('s2Cor').onclick = function () { D.a = f.aoi; pintar(); window.scrollTo(0, 0); };
+    $('s2Xls').onclick = function () { baja(this, f.nodos, c, f.sustento, num(f.folio), EST[f.estado][1], f.aoi); };
+    qs('[data-s2-op]').forEach(function (b) { b.onclick = function () {
+      var op = b.dataset.s2Op, o = $('s2Obs') ? $('s2Obs').value.trim() : '', r = $('s2Ref') ? $('s2Ref').value.trim() : '', x = { op: op, folio: f.folio, version: f.version };
+      if (op === 'observar') { if (o.length < 10) return decir('Escribe la observación (mínimo 10 caracteres).', 'bad', $('s2Obs')); x.observacion = o; if (f.estado === 'CONFORME' && !confirm('La solicitud ya tiene conformidad. ¿Devolverla a la unidad?')) return; }
+      else if (o) return decir('Escribiste una observación: usa «Observar y devolver» o bórrala para continuar.', 'bad', $('s2Obs'));
+      if (op === 'aplicar') { if (r.length < 3) return decir('Indica el documento de aprobación.', 'bad', $('s2Ref')); x.referencia = r; if (!confirm('¿Aplicar ' + num(f.folio) + ' al PA 2? Las metas físicas vigentes cambiarán.')) return; }
+      if (op === 'retirar' && !confirm('¿Retirar ' + num(f.folio) + '? Ya no se podrá reactivar.')) return;
+      graba(x, { observar: 'devuelta a la unidad.', conformar: 'con conformidad. Falta que OPP la aplique al PA 2.', aplicar: 'aplicada al PA 2.', retirar: 'retirada.' }[op]);
+    }; });
+  }
+  function graba(b, txt) {
+    var ctl = qs('button, textarea, input').filter(function (e) { return !e.disabled; }), sec = D.sec; ctl.forEach(function (e) { e.disabled = true; }); decir('Guardando…');
+    enviar(b).then(function (j) {
+      if (sec !== D.sec) return;
+      if (!j.ok) { ctl.forEach(function (e) { e.disabled = false; }); decir(j.error || 'No se pudo guardar.', 'bad'); return; }
+      D.j = j; D.f = j.folio; D.a = ''; base = ''; D.msg = 'Solicitud ' + txt; pintar();
+      if (b.op === 'aplicar') { D.msg = 'Solicitud ' + txt; cargar(); } // el PA 2 cambió: se vuelve a leer
+    });
+  }
+  // Anexo SM2: programación vigente y reprogramación por mes
+  function baja(b, nodos, c, sus, id, est, aoi) {
+    b.disabled = true; var fin = function () { b.disabled = false; }; setTimeout(fin, 20000);
+    cargarExcelJS(function () {
+      var wb = new ExcelJS.Workbook(), AZ = 'FF203764', BL = 'FFFFFFFF', NE = 'FF000000', GR = 'FFD9D9D9', FON = [AZ, 'FF8EA9DB', 'FFD9E1F2', 'FFD9E1F2'], li = { style: 'thin', color: { argb: 'FF7D8DA3' } }, m = calcula(nodos, c);
+      var ws = wb.addWorksheet('SM2', { pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: .22, right: .22, top: .3, bottom: .3, header: .15, footer: .15 } }, views: [{ state: 'frozen', xSplit: 2, ySplit: 7, showGridLines: false }] });
+      [12, 58, 7, 8, 18, 16].concat(ceros().map(function () { return 8; }), 11).forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
+      var put = function (r, k, r1, k1, v, bg, o) { o = o || {}; if (r !== r1 || k !== k1) ws.mergeCells(r, k, r1, k1); var x = ws.getCell(r, k); x.value = v; x.font = { name: 'Calibri', size: o.t || 11, bold: !!o.b, color: { argb: o.c || NE } }; x.alignment = { vertical: 'middle', horizontal: o.i ? 'left' : 'center', wrapText: true }; x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg || BL } }; if (!o.s) x.border = { top: li, bottom: li, left: li, right: li }; };
+      put(1, 1, 1, 19, 'ANEXO SM2: REPROGRAMACIÓN FÍSICA', AZ, { c: BL, b: 1, t: 14, s: 1 }); put(2, 1, 2, 19, 'Centro de costo: ' + S.cc + ' · Año: ' + YS[0], BL, { i: 1, b: 1, s: 1 }); put(3, 1, 3, 19, 'Solicitud: ' + id + ' · Estado: ' + est, BL, { i: 1, s: 1 });
+      put(4, 1, 4, 19, 'Sustento: ' + (sus || '—'), BL, { i: 1, s: 1 }); ws.getRow(4).height = Math.min(245, Math.max(20, String(sus).split('\n').reduce(function (s, l) { return s + Math.max(1, Math.ceil(l.length / 190)); }, 0) * 15 + 5));
+      ['Código', 'Actividad / Meta / Tareas / Acciones', 'Repr.*', 'Acum.**', 'Unidad de medida', 'Tipo'].forEach(function (t, i) { put(6, i + 1, 7, i + 1, t, GR, { b: 1 }); }); put(6, 7, 6, 19, 'Programación y reprogramación física', GR, { b: 1 }); MES.concat('Total').forEach(function (t, i) { put(7, i + 7, 7, i + 7, t, GR, { b: 1 }); });
+      var r = 8;
+      nodos.forEach(function (z) {
+        var bg = FON[z.n], co = z.n ? NE : BL; ws.getRow(r).height = ws.getRow(r + 1).height = Math.min(100, Math.max(17, Math.ceil(z.nom.length / 56) * 8 + 10));
+        [z.cod, z.nom, z.rep ? 1 : '', z.acum ? 1 : '', z.um].forEach(function (t, i) { put(r, i + 1, r + 1, i + 1, t, bg, { c: co, i: i === 1, b: z.n < 2 }); });
+        [z.m, m[z.k]].forEach(function (s, e) { put(r + e, 6, r + e, 6, e ? 'Reprogramación' : 'Programación', e ? BL : bg, { c: e ? NE : co }); s.concat(anual(s, z.acum)).forEach(function (v, i) { var d = e && v !== (i < 12 ? z.m[i] : anual(z.m, z.acum)); put(r + e, i + 7, r + e, i + 7, v, d ? 'FFFFE196' : e ? BL : bg, { c: e ? NE : co, b: d || i === 12 }); }); });
+        r += 2;
+      });
+      put(r, 1, r, 19, '* Repr.: 1 = contribuye al nivel superior según el PA 2. ** Acum.: 1 = la meta se acumula por suma; si no, el total es el mayor valor. Las celdas resaltadas muestran los cambios.', BL, { i: 1, s: 1 }); ws.getRow(r).height = 32; ws.pageSetup.printArea = 'A1:S' + r; ws.pageSetup.printTitlesRow = '6:7';
+      wb.xlsx.writeBuffer().then(function (bf) { var u = URL.createObjectURL(new Blob([bf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), a = document.createElement('a'); a.href = u; a.download = (/^SM2/.test(id) ? id : 'SM2_Propuesta') + '_' + S.cc + '_' + aoi.replace(/[^A-Za-z0-9-]/g, '-') + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 2000); fin(); }, function () { fin(); decir('No se pudo generar el Excel.', 'bad'); });
+    });
+  }
+  window.addEventListener('beforeunload', function (ev) { if (sucio()) { ev.preventDefault(); ev.returnValue = ''; } });
+  return { activa: function () { return D.on && hay(); }, poner: function () { if (hay()) { D.on = true; D.sec++; } }, abrir: abrir, sucio: sucio, pestanas: pestanas, ligaPestanas: ligaPestanas, calcula: calcula,
+    suelta: function () { D.f = 0; D.a = ''; D.j = null; D.clave = ''; D.msg = ''; base = ''; D.sec++; } };
+})();
+
 // ---------- Seguimiento físico mensual: SM1 avance físico y SM4 sustento (76_seguimiento_fisico.sql) ----------
 // La base entrega las metas del PA 2 y dice qué niveles se registran y cuáles se suman. No cambia metas ni montos.
 var POISeg = (function () {
@@ -6770,7 +6961,7 @@ var POISeg = (function () {
   // Metas de la actividad: las enviadas a UPO conservan la meta de ese momento
   var metas = function (f) { return f.nodos[0].m.map(function (v, i) { var m = f.meses[i + 1]; return m && gr(m.e) !== 'reg' && gr(m.e) !== 'obs' ? m.m : v; }); };
 
-  function abrirTab() { if (!hay() || (D.f && sucio() && D.clave === clave())) return; pedir(); }
+  function abrirTab() { if (POISm2.activa()) { D.sec++; POISm2.abrir(); return; } if (!hay() || (D.f && sucio() && D.clave === clave())) return; pedir(); }
   function clave() { return [S.sesion && S.sesion.usuario, S.cc, YS[0], D.mes].join('|'); }
   function pedir() {
     if (!D.mes) D.mes = new Date().getFullYear() > +YS[0] ? 12 : new Date().getFullYear() < +YS[0] ? 1 : new Date().getMonth() + 1;
@@ -6792,12 +6983,12 @@ var POISeg = (function () {
     var j = D.j, f = j && j.fichas && j.fichas.find(function (x) { return x.aoi === D.f; });
     if (f) { ficha(f); return; }
     D.f = '';
-    box().innerHTML = '<div class="panel"><div class="h-top"><div><h2>Seguimiento físico</h2><p class="sub">Avance mensual de cada actividad operativa (SM1) y su sustento (SM4). Las metas se leen del PA 2.</p></div></div>' +
+    box().innerHTML = '<div class="panel"><div class="h-top"><div><h2>Seguimiento físico</h2><p class="sub">Avance mensual de cada actividad operativa (SM1) y su sustento (SM4). Las metas se leen del PA 2.</p></div></div>' + POISm2.pestanas() +
       '<div class="pg-b"><select class="inp" id="smMes" aria-label="Mes">' + opMes() + '</select>' +
       (j && j.puede_mes ? '<button type="button" class="btn sec sm" id="smAbre">' + (j.abierto ? 'Cerrar registro' : 'Abrir registro') + ' de ' + MESL[D.mes - 1] + '</button>' : '') +
       (j && j.fichas ? '<select class="inp" id="smG" aria-label="Estado de la ficha">' + Object.keys(GR).map(function (g) { return '<option value="' + g + '"' + (D.g === g ? ' selected' : '') + '>' + GR[g] + '</option>'; }).join('') + '</select><input class="inp" id="smQ" placeholder="Buscar actividad" aria-label="Buscar actividad" value="' + esc(D.q) + '">' : '') + '</div>' + aviso() +
       '<div id="smT">' + (D.err ? '<p class="msg bad" role="alert">' + esc(D.err) + ' <button type="button" class="mini" id="smRe">Reintentar</button></p>' : !j ? '<p class="empty">Consultando…</p>' : j.resumen ? resumen(j.resumen) : lista()) + '</div><p class="msg" id="smMsg" role="status"></p></div>';
-    $('smMes').onchange = function () { D.mes = +this.value; pedir(); };
+    POISm2.ligaPestanas(); $('smMes').onchange = function () { D.mes = +this.value; pedir(); };
     if ($('smRe')) $('smRe').onclick = pedir;
     if ($('smAbre')) $('smAbre').onclick = mes;
     if ($('smG')) { $('smG').onchange = function () { D.g = this.value; $('smT').innerHTML = lista(); liga(); }; $('smQ').oninput = function () { D.q = this.value; $('smT').innerHTML = lista(); liga(); }; }
@@ -6943,7 +7134,7 @@ var POISeg = (function () {
   window.addEventListener('beforeunload', function (ev) { if (sucio()) { ev.preventDefault(); ev.returnValue = ''; } });
   // Lo que está en pantalla, solo para leer (bot-poi.js)
   function estado() { var ok = hay() && D.clave === clave(), j = ok ? D.j : null; return { mes: D.mes, err: ok ? D.err : '', j: j, ficha: j && j.fichas && $('smVol') ? j.fichas.find(function (x) { return x.aoi === D.f; }) : null }; }
-  return { abrir: abrirTab, sucio: sucio, total: total, lee: lee, estado: estado, suelta: function () { D.f = D.g = D.q = ''; D.j = null; D.clave = ''; base = ''; D.sec++; } };
+  return { abrir: abrirTab, sucio: function () { return sucio() || POISm2.sucio(); }, total: total, lee: lee, estado: estado, suelta: function () { POISm2.suelta(); D.f = D.g = D.q = ''; D.j = null; D.clave = ''; base = ''; D.sec++; } };
 })();
 
 // ---------- Plan de gestión: intervenciones vinculadas con las acciones del PA 2 ----------
@@ -7123,6 +7314,6 @@ $('bRst').onclick = function () {
 
 if (S.token) cargar();
 </script>
-<script src="bot-poi.js?v=2"></script>
+<script src="bot-poi.js?v=3"></script>
 </body>
 </html>
