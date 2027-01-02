@@ -826,6 +826,13 @@ table.pm-t{font-size:12.5px}
 #tSgm .s2-m{font-size:11.5px}#tSgm .s2-m td,#tSgm .s2-m th{padding:5px 4px}#tSgm .s2-m td.l{min-width:190px;max-width:280px}.s2-m td input.mi{width:50px;padding:3px;font-size:11.5px}.s2-m input.mal{border-color:var(--bad)}
 .s2-m td s{display:block;color:var(--ink2);font-size:10.5px;font-weight:400}#tSgm .s2-m td.s2-c{background:var(--warnbg)}#tSgm .s2-m tr>:first-child{position:sticky;left:0;z-index:1}#tSgm .s2-m tbody tr>:first-child{background:#fff}
 #tSgm .s2-m .uo{display:block;font-weight:400}#tSgm .s2-m tr.n0 td:first-child,#tSgm .s2-m tr.n0 td:not(.s2-c),#tSgm .s2-m tr.n1 td:first-child,#tSgm .s2-m tr.n1 td:not(.s2-c){background:var(--acc2);font-weight:600}#tSgm .s2-m tr.n2 td:first-child{padding-left:14px}#tSgm .s2-m tr.n3 td:first-child{padding-left:26px}
+/* Reporte Gerencial, parte física */
+.gr-ks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 12px}.gr-k{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}.gr-k span{display:block;font-size:13px;color:var(--ink2);font-weight:600}.gr-k b{display:block;font-size:26px;line-height:1.3;color:var(--ink)}.gr-k small{font-size:12px;color:var(--mut)}
+#tGer ul.gr-a{background:var(--warnbg);border-radius:8px;padding:10px 12px 10px 30px;margin:0 0 12px;font-size:13px}#tGer h3{margin:20px 0 4px}#tGer table.pnl td{cursor:default}#tGer .gr-u{align-items:center;margin-top:12px}#tGer .gr-u .inp{width:auto}
+.gr-ly{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:8px 0 4px}.gr-ly i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.gr-ly i.c{border-radius:2px}.gr-gw{overflow-x:auto}.gr-gw svg{display:block;width:100%;min-width:520px;max-width:900px}.gr-gw text{font-size:11.5px;fill:var(--mut)}.gr-g{stroke:var(--line);stroke-width:1}.gr-p{stroke:#fff;stroke-width:2}
+.gr-b span{white-space:nowrap}.gr-b{display:flex;align-items:center;gap:8px;justify-content:flex-end}.gr-b i{width:60px;height:7px;border-radius:5px;background:var(--line);overflow:hidden;flex:none}.gr-b b{display:block;height:100%;background:#1259C3}
+#tGer .gr-z td{vertical-align:top}#tGer .gr-z td.l{white-space:normal;min-width:110px;max-width:420px}#tGer .uo{display:block;max-width:none}#tGer #grU th,#tGer #grU td{min-width:0;white-space:normal}#tGer #grU .chip{white-space:nowrap}#tGer .gr-s{min-width:240px;overflow-wrap:anywhere;font-size:12.5px}
+@media(max-width:900px){.gr-ks{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.gr-ks{grid-template-columns:1fr}}
 /* Seguimiento físico mensual (SM1 y SM4) */
 #tSgm .pg-b .inp{margin-left:0}#tSgm .pg-b input.inp{width:220px;padding:6px 10px;font-size:12px}.sm-o{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--warnbg);border-radius:8px;padding:10px 12px;font-size:13px}
 .sm-f h3{margin:18px 0 8px}#tSgm table.pnl td{vertical-align:top;cursor:default}#tSgm table.pnl td.l{white-space:normal;max-width:520px}#tSgm .sm-s .l{min-width:90px}#tSgm .sm-n .l+.l{min-width:100px}
@@ -1002,6 +1009,7 @@ table.pm-t{font-size:12.5px}
       </div>
       <div class="poi-menu-grupo" role="group" aria-labelledby="poiMenuAnalisis">
         <p id="poiMenuAnalisis" class="poi-menu-titulo">Análisis y reportes</p>
+        <button type="button" data-t="ger" class="hidden">Reporte Gerencial</button>
         <button type="button" data-t="plan">Plan de Gestión</button>
         <button type="button" data-t="pei">Articulación al PEI</button>
         <button type="button" data-t="rep">Reportes y descargas</button>
@@ -1082,6 +1090,7 @@ table.pm-t{font-size:12.5px}
     <div id="tPlan" class="hidden"><div id="planBox"></div></div>
     <div id="tSeg" class="hidden"><div class="panel"><h2>Ejecución del POI</h2><p class="empty">Todavía no hay ejecución del SIAF. Se mostrará con el primer corte de 2027.</p></div></div>
     <div id="tRep" class="hidden"></div>
+    <div id="tGer" class="hidden"></div>
     <div id="tGuia" class="hidden"></div>
     <div id="tSgm" class="hidden"><div class="panel"><h2>Seguimiento del POI</h2><p class="sub">Formatos de seguimiento de la ejecución física y financiera de las actividades operativas e inversiones.</p><p class="empty">Apartado en preparación: la UP enviará los formatos de seguimiento a fines de enero de 2027.</p></div></div>
   </main>
@@ -2108,7 +2117,7 @@ function soloLectura() {
   bn.textContent = con ? POIAcceso.ROL[rolPoi().rol].replace(' (consulta)', '') + (atencion().puede ? ': atiendes las notas, las certificaciones y el sec_func de las metas nuevas de tus centros de costo. La programación es solo consulta.' : atencion().prepara ? ': preparas la revisión de notas y certificaciones; el sectorista decide. Lo demás es solo consulta.' : S.data.sm_bandeja && rolPoi().rol === 'SEC_UPO' ? ': atiendes el avance físico y las reprogramaciones de tus centros de costo. La programación es solo consulta.' : S.data.sm_bandeja && rolPoi().rol === 'ASIS_UPO' ? ': preparas la revisión del avance físico y las reprogramaciones; el sectorista decide. Lo demás es solo consulta.' : ': solo consulta' + (S.data.sf_confirma ? ', y confirmas el sec_func de las metas nuevas' : '') + '.') : ro ? 'Periodo ' + YS[0] + '–' + YS[2] + ' cerrado: solo consulta. Para programar, elige el periodo vigente arriba.' : '';
   if (ro) document.querySelectorAll('.bSave, .addL, .bMetaN, .bCod, .bDelN, #bActN, #bSendNmp, #bGuaNmp, #bAddRow, #fImp, #bVer, #bPer, #fCmn, #bCmnUp, .bAoi, #bCertGo').forEach(function (b) { b.disabled = true; });
 }
-var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep'], ['guia', 'tGuia']];
+var TABS = [['inicio', 'tInicio'], ['prog', 'tProg'], ['nmp', 'tNmp'], ['cmn', 'tCmn'], ['pei', 'tPei'], ['plan', 'tPlan'], ['seg', 'tSeg'], ['sgm', 'tSgm'], ['rep', 'tRep'], ['ger', 'tGer'], ['guia', 'tGuia']];
 function irTab(t) { document.querySelector('nav button[data-t="' + t + '"]').click(); }
 document.querySelectorAll('.subt button').forEach(function (b) {
   b.onclick = function () { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); $(x.dataset.s).classList.toggle('hidden', x !== b); }); if (b.dataset.s === 'sAcc') pintarAcc(); };
@@ -2128,6 +2137,7 @@ document.querySelectorAll('nav button[data-t]').forEach(function (b) {
     if (b.dataset.t === 'sgm') POISeg.abrir();
     if (b.dataset.t === 'nmp') POIFis.traer();
     if (b.dataset.t === 'rep') pintarRep();
+    if (b.dataset.t === 'ger') POIGer.abrir();
     if (b.dataset.t === 'guia' && S.data) GuiaPOI.montar($('tGuia'));
     $('tHist').classList.add('hidden'); $('bHist').setAttribute('aria-pressed', 'false'); cerrarMenuModulos();
   };
@@ -2609,6 +2619,12 @@ var GuiaPOI = (() => {
         ['Adjunta el PDF de evidencia, de hasta 2 MB, o escribe el número de expediente.','#smEvi'],
         ['Presiona «Enviar a UPO».','[data-sm-op="remitir"]']],
       n:'Si UPO observa la ficha, corrígela, responde la observación y vuelve a enviarla. El registro no cambia metas ni montos.', ir:['sgm'], rel:['contrib','tarea']},
+    gerencial: {t:'prog', q:'¿Cómo leo el Reporte Gerencial?', k:'gerencial cumplimiento rezago cobertura avance metas mensual jefatura indicador',
+      r:'Resume el avance físico del mes con las fichas que UPO ya validó en Seguimiento físico.',
+      p:[['Abre «Reporte Gerencial» y elige el mes.','nav button[data-t="ger"]'],
+        ['Mira primero la cobertura: si es menor a 80 %, el cumplimiento todavía no se califica.','.gr-ks'],
+        ['Revisa las actividades rezagadas, con su sustento y sus medidas.','.gr-z']],
+      n:'OPP y las jefaturas ven toda la entidad; los demás, su centro de costo. El reporte no incluye ejecución financiera.', ir:['ger'], rel:['segfis']},
     contrib: {t:'prog', q:'¿Cómo lleno la ficha de contribución al Plan de Gestión y al PEI?', k:'mecanismo producto medio verificacion componente variable tipo indicador vinculo upo validar',
       r:'Cada acción vinculada con una intervención del Plan de Gestión o con un indicador del PEI tiene una ficha de cinco campos.',
       p:[['En Plan de Gestión, busca tu acción y presiona «Ficha de contribución».','[data-ctr]'],
@@ -3176,7 +3192,7 @@ function cargar() {
     $('app').classList.toggle('consulta', consultaPoi()); $('bAccTab').classList.toggle('hidden', !rolPoi().revisa);
     if (!$('sAcc').classList.contains('hidden')) { if (rolPoi().revisa) pintarAcc(); else document.querySelector('[data-s="sNmp"]').click(); }
     ['bExp', 'bUsr'].forEach(function (k) { $(k).classList.toggle('hidden', j.sesion.rol !== 'OPP'); });
-    pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); pintarAltas(); soloLectura(); POIFis.inicia();
+    pintarProg(); pintarNmp(); pintarBandeja(); pintarCert(); pintarAltas(); soloLectura(); POIFis.inicia(); POIGer.inicia();
     if (!$('tHist').classList.contains('hidden')) cargarHist(false);
     if (!$('tInicio').classList.contains('hidden')) pintarInicioPoi();
     if (!$('tCmn').classList.contains('hidden')) pintarCmn();
@@ -7038,6 +7054,114 @@ var POISm2 = (function () {
 
 // ---------- Seguimiento físico mensual: SM1 avance físico y SM4 sustento (76_seguimiento_fisico.sql) ----------
 // La base entrega las metas del PA 2 y dice qué niveles se registran y cuáles se suman. No cambia metas ni montos.
+/* Reporte Gerencial, parte física (80_reporte_gerencial_fisico.sql). Solo lee lo validado en Seguimiento físico. Lo que falta se muestra como falta, nunca como cero. */
+var POIGer = (function () {
+  var NM = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  var COB = 80; // cobertura mínima (%) para calificar el cumplimiento; también separa «En riesgo» de «Rezagado»
+  var D = { mes: '', todo: true, orden: 'rez', j: null, clave: '', err: '', sec: 0 };
+  var box = function () { return $('tGer'); };
+  var hay = function () { return !!(S.data && S.data.ger); };
+  var global = function () { return S.sesion.rol === 'OPP' || ['JEFE_OPP', 'JEFE_UPO', 'JEFE_UP'].indexOf(rolPoi().rol) >= 0; };
+  var raz = function (a, b) { return b > 0 ? a * 100 / b : null; };
+  var pct = function (v) { return v == null ? '—' : Number(v).toLocaleString('es-PE', { maximumFractionDigits: 1 }) + ' %'; };
+  var pl = function (n, uno, mas) { return n + ' ' + (n === 1 ? uno : mas); };
+  function calc(l, mes) {
+    var med = l.filter(function (f) { return f.estado === 'VALIDADO' && f.meta > 0 && f.eje != null; }), rez = med.filter(function (f) { return f.eje < f.meta; });
+    var c = function (es) { return l.filter(function (f) { return es.indexOf(f.estado || '') >= 0; }).length; };
+    rez.forEach(function (f) { f.pct = raz(f.eje, f.meta); f.per = mes > 1 && f.meta_ant > 0 && f.eje_ant != null && f.eje_ant < f.meta_ant; });
+    rez.sort(function (a, b) { return b.per - a.per || a.pct - b.pct || a.cc.localeCompare(b.cc); });
+    return { n: l.length, val: c(['VALIDADO']), med: med.length, cum: med.length - rez.length, rez: rez, per: rez.filter(function (f) { return f.per; }).length, dos: med.filter(function (f) { return mes > 1 && f.meta_ant > 0 && f.eje_ant != null; }).length,
+      reg: c(['', 'BORRADOR']), rev: c(['REMITIDO', 'SUBSANADO']), obs: c(['OBSERVADO', 'EN_CORRECCION']), cero: l.filter(function (f) { return !(f.meta > 0); }).length };
+  }
+  // Sin cobertura suficiente no se califica
+  function lectura(c) {
+    var k = raz(c.cum, c.med), cob = raz(c.val, c.n);
+    return k == null || cob < COB ? ['neu', 'Sin base suficiente'] : k >= 100 ? ['ok', 'En meta'] : k >= COB ? ['warn', 'En riesgo'] : ['bad', 'Rezagado'];
+  }
+  var chip = function (c) { var l = lectura(c); return '<span class="chip ' + l[0] + '">' + l[1] + '</span>'; };
+  function kpi(t, v, n) { return '<div class="gr-k"><span>' + t + '</span><b>' + v + '</b><small>' + n + '</small></div>'; }
+
+  function grafico(s) {
+    var X = function (i) { return 52 + i * 56; }, Y = function (v) { return 190 - v * 1.6; };
+    var L = [['Cumplimiento de metas', '#1259C3', '', function (x) { return raz(x.cum, x.med); }], ['Cobertura validada', '#B45309', '6 4', function (x) { return x.hubo ? raz(x.val, x.n) : null; }]];
+    var h = [0, 25, 50, 75, 100].map(function (v) { return '<line x1="44" x2="676" y1="' + Y(v) + '" y2="' + Y(v) + '" class="gr-g"/><text x="38" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + ' %</text>'; }).join('') +
+      NM.map(function (m, i) { return '<text x="' + X(i) + '" y="210" text-anchor="middle">' + m.slice(0, 3) + '</text>'; }).join('');
+    L.forEach(function (l, k) {
+      var d = '', sigue = false, pt = '';
+      s.forEach(function (x) {
+        var v = l[3](x), i = x.m - 1; if (v == null) { sigue = false; return; }
+        d += (sigue ? ' L' : ' M') + X(i) + ' ' + Y(v); sigue = true;
+        pt += '<g>' + (k ? '<rect x="' + (X(i) - 4.5) + '" y="' + (Y(v) - 4.5) + '" width="9" height="9" rx="1.5" fill="' + l[1] + '" class="gr-p"/>' : '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="5" fill="' + l[1] + '" class="gr-p"/>') +
+          '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="14" fill="transparent"><' + 'title>' + NM[i] + ' · ' + l[0] + ': ' + pct(v) + ' (' + (k ? x.val + ' de ' + x.n + ' actividades validadas' : x.cum + ' de ' + x.med + ' actividades evaluadas') + ')</title></circle></g>';
+      });
+      h += '<path d="' + d + '" fill="none" stroke="' + l[1] + '" stroke-width="2.5"' + (l[2] ? ' stroke-dasharray="' + l[2] + '"' : '') + '/>' + pt;
+    });
+    return '<h3>Evolución mensual</h3><p class="hint">Cada mes usa la meta con la que se validó. La cobertura indica cuán representativo es el cumplimiento.</p><div class="gr-ly">' + L.map(function (l, k) { return '<span><i class="' + (k ? 'c' : '') + '" style="background:' + l[1] + '"></i>' + l[0] + '</span>'; }).join('') + '</div>' +
+      (s.some(function (x) { return x.hubo; }) ? '<div class="gr-gw"><svg viewBox="0 0 690 218" role="img" aria-label="Evolución mensual del cumplimiento y la cobertura. Los valores están en la tabla.">' + h + '</svg></div>' : '<p class="empty">Todavía no hay meses con registro abierto.</p>') +
+      '<details class="sm-h"><summary>Ver los valores por mes</summary><div class="tw"><table class="pnl"><thead><tr><th class="l">Mes</th><th>Cumplimiento</th><th>Cumplen / evaluadas</th><th>Cobertura</th><th>Validadas / total</th></tr></thead><tbody>' +
+      s.map(function (x) { return '<tr><td class="l">' + NM[x.m - 1] + '</td><td class="num">' + pct(L[0][3](x)) + '</td><td class="num">' + x.cum + ' de ' + x.med + '</td><td class="num">' + pct(L[1][3](x)) + '</td><td class="num">' + (x.hubo ? x.val + ' de ' + x.n : 'Sin abrir') + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+  }
+  function unidades() {
+    var g = {}; D.j.filas.forEach(function (f) { (g[f.cc] = g[f.cc] || []).push(f); });
+    var l = Object.keys(g).map(function (cc) { var c = calc(g[cc], D.j.mes); c.cc = cc; return c; }), nom = function (a, b) { return a.cc.localeCompare(b.cc); };
+    l.sort(function (a, b) { return D.orden === 'cob' ? raz(a.val, a.n) - raz(b.val, b.n) || nom(a, b) : D.orden === 'cc' ? nom(a, b) : b.rez.length - a.rez.length || (raz(a.cum, a.med) == null ? 101 : raz(a.cum, a.med)) - (raz(b.cum, b.med) == null ? 101 : raz(b.cum, b.med)) || nom(a, b); });
+    return '<div class="tw"><table class="pnl"><thead><tr><th class="l">Centro de costo</th><th>Cobertura validada</th><th>Cumplimiento de metas</th><th>Rezagadas</th><th class="l">Lectura</th></tr></thead><tbody>' + l.map(function (c) {
+      var k = raz(c.cum, c.med);
+      return '<tr><td class="l"><b>' + esc(c.cc) + '</b></td><td class="num">' + pct(raz(c.val, c.n)) + '<span class="uo">' + c.val + ' de ' + c.n + '</span></td><td class="num"><div class="gr-b"><i>' + (k == null ? '' : '<b style="width:' + k + '%"></b>') + '</i><span>' + pct(k) + '</span></div><span class="uo">' + (c.med ? c.cum + ' de ' + c.med : 'Sin evaluar') + '</span></td><td class="num">' + (c.med ? c.rez.length : '—') + '</td><td class="l">' + chip(c) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  function rezagos(l) {
+    return '<h3>Actividades rezagadas</h3>' + (l.length ? '<div class="tw"><table class="pnl gr-z"><thead><tr><th class="l">Actividad operativa</th><th>Meta</th><th>Validado</th><th>Avance</th><th class="l">Sustento y medidas (SM4)</th></tr></thead><tbody>' + l.map(function (f) {
+      return '<tr><td class="l">' + esc(f.nom) + '<span class="uo"><b>' + esc(f.cc) + '</b> · ' + esc(codAoi(f.aoi) + (f.um ? ' · ' + f.um : '')) + '</span>' + (f.per ? '<span class="chip warn">Dos meses seguidos</span>' : '') + '</td><td class="num">' + fmt2(f.meta) + '</td><td class="num">' + fmt2(f.eje) + '</td><td class="num">' + pct(f.pct) + '</td><td class="l gr-s"><b>Sustento:</b> ' + esc(f.sustento || 'No informado') + '<br><b>Medidas:</b> ' + esc(f.medidas || 'No informadas') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="empty">No hay actividades validadas por debajo de su meta.</p>');
+  }
+  function cuerpo() {
+    var j = D.j, c = calc(j.filas, j.mes), mes = NM[j.mes - 1].toLowerCase(), av = [];
+    if (!c.n) return '<p class="empty">No hay actividades en este ámbito.</p>';
+    if (j.registro === 'SIN_ABRIR') av.push('OPP todavía no abre el registro de ' + mes + '. Las cifras aparecerán cuando UPO valide las fichas.');
+    else {
+      if (j.registro === 'ABIERTO') av.push('El registro de ' + mes + ' sigue abierto: las cifras pueden cambiar.');
+      if (raz(c.val, c.n) < COB) av.push('La cobertura es menor a ' + COB + ' %: todavía no se califica el cumplimiento. Falta registrar ' + c.reg + ', revisar ' + c.rev + ' y subsanar ' + c.obs + '.');
+      if (c.per) av.push(pl(c.per, 'actividad lleva', 'actividades llevan') + ' dos meses seguidos por debajo de su meta.');
+    }
+    return (av.length ? '<ul class="avs gr-a">' + av.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="gr-ks">' + kpi('Cumplimiento de metas', pct(raz(c.cum, c.med)), c.med ? c.cum + ' de ' + pl(c.med, 'actividad evaluada', 'actividades evaluadas') : 'Sin actividades con meta y avance validado') +
+      kpi('Actividades rezagadas', c.med ? c.rez.length : '—', 'Avance validado menor a la meta del mes') + kpi('Cobertura validada', pct(raz(c.val, c.n)), c.val + ' de ' + pl(c.n, 'actividad', 'actividades')) +
+      kpi('Rezago en dos meses seguidos', c.dos ? c.per : '—', j.mes === 1 ? 'Enero no tiene mes anterior' : c.dos ? 'De ' + pl(c.dos, 'actividad comparable', 'actividades comparables') : 'Sin dos meses validados para comparar') + '</div>' +
+      '<p class="hint">Lectura del mes: ' + chip(c) + ' Por registrar: ' + c.reg + ' · Por revisar: ' + c.rev + ' · Por subsanar: ' + c.obs + (c.cero ? ' · Sin meta este mes: ' + c.cero : '') + '</p>' +
+      grafico(j.serie) + (j.ambito == null ? '<div class="h-top gr-u"><h3>Por centro de costo</h3><select class="inp" id="grO" aria-label="Ordenar centros de costo"><option value="rez">Más rezagadas primero</option><option value="cob">Menor cobertura primero</option><option value="cc">Por nombre</option></select></div><div id="grU">' + unidades() + '</div>' : '') + rezagos(c.rez) +
+      '<p class="hint">Se evalúan las actividades con meta mayor que cero y avance validado por UPO. Lectura de referencia: «En meta», todas cumplen; «En riesgo», desde ' + COB + ' %; «Rezagado», menos de ' + COB + ' %. Consultado el ' + esc(j.leido) + '.</p>';
+  }
+  function clave() { return [S.token, S.cc, YS[0], D.mes, global() && D.todo].join('|'); }
+  function abrir() { if (!hay()) return; if (!S.cc) D.todo = true; pedir(); }
+  function pedir() {
+    var k = clave(), sec = ++D.sec; if (k !== D.clave) { D.j = null; D.clave = k; }
+    D.err = ''; pintar();
+    api('reporteGerencial', { mes: D.mes, institucional: global() && D.todo }).catch(function () { return { ok: false, error: 'Sin conexión. Inténtalo de nuevo.' }; }).then(function (j) {
+      if (sec !== D.sec) return;
+      if (!j.ok) { D.err = j.error || 'No se pudo consultar.'; D.j = null; } else D.j = j;
+      pintar();
+    });
+  }
+  function pintar() {
+    var j = D.j, g = global();
+    box().innerHTML = '<div class="panel"><h2>Reporte Gerencial</h2><p class="sub">Avance físico del POI ' + YS[0] + ': cumplimiento de metas, rezagos y cobertura, con lo validado por UPO.</p>' +
+      '<div class="pg-b"><select class="inp" id="grM" aria-label="Mes"><option value="">Último mes abierto' + (j && !D.mes ? ' (' + NM[j.mes - 1].toLowerCase() + ')' : '') + '</option>' + NM.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + ' ' + YS[0] + '</option>'; }).join('') + '</select>' +
+      (g && S.cc ? '<select class="inp" id="grA" aria-label="Ámbito"><option value="1">Toda la entidad</option><option value="">' + esc(S.cc) + '</option></select>' : '<span class="chip neu">' + esc(g ? 'Toda la entidad' : S.cc || 'Sin centro de costo') + '</span>') + '</div>' +
+      '<div id="grC" aria-live="polite">' + (D.err ? '<p class="msg bad" role="alert">' + esc(D.err) + ' <button type="button" class="mini" id="grRe">Reintentar</button></p>' : j ? cuerpo() : '<p class="empty">Consultando…</p>') + '</div></div>';
+    $('grM').value = D.mes; $('grM').onchange = function () { D.mes = this.value; pedir(); };
+    if ($('grA')) { $('grA').value = D.todo ? '1' : ''; $('grA').onchange = function () { D.todo = !!this.value; pedir(); }; }
+    if ($('grRe')) $('grRe').onclick = pedir;
+    if ($('grO')) { $('grO').value = D.orden; $('grO').onchange = function () { D.orden = this.value; $('grU').innerHTML = unidades(); }; }
+  }
+  // El menú aparece solo si la base ya tiene el reporte
+  function inicia() {
+    document.querySelector('nav button[data-t="ger"]').classList.toggle('hidden', !hay());
+    if (!box().classList.contains('hidden')) { if (hay()) abrir(); else irTab('inicio'); }
+  }
+  return { abrir: abrir, inicia: inicia };
+})();
+
 var POISeg = (function () {
   var MESL = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
   var EST = { SIN_REGISTRO: ['neu', 'Sin registro'], BORRADOR: ['info', 'Borrador'], REMITIDO: ['warn', 'Por revisar'], SUBSANADO: ['warn', 'Por revisar (subsanado)'], OBSERVADO: ['bad', 'Observado'], EN_CORRECCION: ['bad', 'En corrección'], VALIDADO: ['ok', 'Validado'] };
